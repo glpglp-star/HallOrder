@@ -1,0 +1,2087 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""홀주문 SaaS · Flask + SQLite 서버
+
+같은 파일 하나를 두 곳에서 쓴다.
+  1) 피클 미니앱 백엔드        restaurant-order-saas/app.py  (페이지가 fetch("api/...") 로 호출)
+  2) 공개 웹서버 배포팩         work/hall-order-saas-web/app.py (같은 폴더의 index.html 을 "/" 에서 서빙)
+
+설계 원칙
+  · 모든 상태(지점·메뉴·주문·카운터 항목·정산·주문번호·시드 플래그)는 DATA_DIR 의
+    SQLite 파일(hall_order.db)에 영구 저장한다. 프로세스가 매 요청 새로 떠도 남는다.
+  · 변경은 전부 트랜잭션(BEGIN IMMEDIATE)으로 원자적으로 저장하고, 저장할 때마다
+    전역 rev(정수)를 하나 올린다. 프론트엔드는 GET /api/sync?since=<rev> 로
+    바뀐 것만 받아 간다(2.5초 폴링 + visibilitychange).
+  · GET /api/load 는 호출할 때마다 똑같은 답을 준다(현재 시각·난수 없음).
+    그래야 미니앱이 "새 답이 지난 답과 다르면 새로 고침" 판단을 할 수 있다.
+  · 사용자 개인 파일이나 외부 계정 명령(gog·device 등)은 절대 부르지 않는다.
+    누구와 공유해도 권한 오류 없이 그대로 동작한다.
+  · DB 전체 백업(v11): GET /api/backup 이 {version, created_at_iso, rev, data, blobs} 스냅샷을
+    한 파일로 주고, POST /api/restore 가 그 파일로 DB 를 통째로 되돌린다(트랜잭션 · rev +1).
+    매일 자동 백업은 요청이 올 때 하루 한 번 backups/ 에 최근 7일치로 쌓인다.
+
+환경변수
+  DATA_DIR   데이터 폴더(기본값: 이 파일이 있는 폴더)
+  BACKUP_DIR 백업 스냅샷 폴더(기본값: DATA_DIR/backups)
+  PORT       웹서버 포트(기본 8000)
+"""
+
+import json
+import os
+import random
+import re
+import sqlite3
+import time
+import uuid
+from datetime import datetime, timedelta
+
+from flask import Flask, Response, jsonify, request, send_from_directory
+
+try:  # 시드 상수(같은 폴더)
+    from seed_data import MENUS as SEED_MENUS, STORES as SEED_STORES
+except Exception:  # pragma: no cover - 시드 파일이 없어도 빈 상태로 뜬다
+    SEED_MENUS, SEED_STORES = [], []
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_DIR = os.environ.get("DATA_DIR") or BASE_DIR
+DB_PATH = os.path.join(DATA_DIR, "hall_order.db")
+
+app = Flask(__name__)
+# v11 · 백업 파일(사진 blobs 포함)을 통째로 되돌려 올릴 수 있게 여유를 둔다(사진 1장은 /api/blob 으로 따로)
+app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
+try:  # 한글이 \uXXXX 로 새지 않게
+    app.json.ensure_ascii = False
+except Exception:  # pragma: no cover
+    pass
+
+KINDS = ("stores", "menus", "orders", "extras", "settles", "meta")
+KIND_ALIAS = {
+    "store": "stores", "stores": "stores",
+    "menu": "menus", "menus": "menus", "mitem": "menus",
+    "order": "orders", "orders": "orders",
+    "extra": "extras", "extras": "extras",
+    "settle": "settles", "settles": "settles", "settlements": "settles",
+    "meta": "meta",
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS entities(
+  kind TEXT NOT NULL,
+  id   TEXT NOT NULL,
+  json TEXT NOT NULL,
+  rev  INTEGER NOT NULL,
+  PRIMARY KEY(kind, id)
+);
+CREATE INDEX IF NOT EXISTS idx_entities_rev ON entities(rev);
+CREATE TABLE IF NOT EXISTS tombstones(
+  kind TEXT NOT NULL,
+  id   TEXT NOT NULL,
+  rev  INTEGER NOT NULL,
+  PRIMARY KEY(kind, id)
+);
+CREATE TABLE IF NOT EXISTS state(
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS blobs(
+  key  TEXT PRIMARY KEY,
+  mime TEXT,
+  data TEXT NOT NULL,
+  rev  INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS billing_events(
+  id           TEXT PRIMARY KEY,
+  at           TEXT NOT NULL,
+  type         TEXT NOT NULL,
+  store_id     TEXT,
+  store_code   TEXT,
+  store_name   TEXT,
+  deposit_name TEXT,
+  amount       INTEGER,
+  method       TEXT,
+  status       TEXT,
+  expires_at   TEXT,
+  note         TEXT,
+  source       TEXT,
+  dedupe       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_billing_at ON billing_events(at);
+CREATE INDEX IF NOT EXISTS idx_billing_dedupe ON billing_events(dedupe);
+"""
+
+
+# ────────────────────────────────────────────────────────────
+# DB helpers
+# ────────────────────────────────────────────────────────────
+def db():
+    """요청마다 새 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout."""
+    os.makedirs(DATA_DIR, exist_ok=True)
+    conn = sqlite3.connect(DB_PATH, timeout=15, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=8000")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA synchronous=NORMAL")
+    return conn
+
+
+def dumps(obj):
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+
+
+def now_iso():
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+
+def get_state(c, key, default=None):
+    row = c.execute("SELECT value FROM state WHERE key=?", (key,)).fetchone()
+    return row["value"] if row else default
+
+
+def set_state(c, key, value):
+    c.execute("INSERT OR REPLACE INTO state(key,value) VALUES(?,?)", (key, str(value)))
+
+
+def get_rev(c):
+    return int(get_state(c, "rev", "0") or 0)
+
+
+def bump(c):
+    """전역 rev +1 (BEGIN IMMEDIATE 안에서만 부른다)."""
+    r = get_rev(c) + 1
+    set_state(c, "rev", r)
+    return r
+
+
+def put(c, kind, eid, obj, rev):
+    c.execute(
+        "INSERT INTO entities(kind,id,json,rev) VALUES(?,?,?,?) "
+        "ON CONFLICT(kind,id) DO UPDATE SET json=excluded.json, rev=excluded.rev",
+        (kind, str(eid), dumps(obj), rev),
+    )
+    c.execute("DELETE FROM tombstones WHERE kind=? AND id=?", (kind, str(eid)))
+
+
+def drop(c, kind, eid, rev):
+    c.execute("DELETE FROM entities WHERE kind=? AND id=?", (kind, str(eid)))
+    c.execute(
+        "INSERT INTO tombstones(kind,id,rev) VALUES(?,?,?) "
+        "ON CONFLICT(kind,id) DO UPDATE SET rev=excluded.rev",
+        (kind, str(eid), rev),
+    )
+
+
+def find(c, kind, eid):
+    row = c.execute("SELECT json FROM entities WHERE kind=? AND id=?", (kind, str(eid))).fetchone()
+    return json.loads(row["json"]) if row else None
+
+
+def all_of(c, kind):
+    return [json.loads(r["json"]) for r in c.execute(
+        "SELECT json FROM entities WHERE kind=? ORDER BY id", (kind,))]
+
+
+def seeded(c):
+    return (get_state(c, "seeded", "0") == "1")
+
+
+def out_rows(kind, rows):
+    """응답에 내보내는 레코드 — 지점은 항상 license 가 채워진 모습으로 나간다."""
+    if kind != "stores":
+        return rows
+    return [ensure_license(r) for r in rows]
+
+
+def snapshot(c, since=None):
+    """전체 상태(또는 since 이후 바뀐 것만). 현재 시각·난수를 넣지 않는다."""
+    out = {"rev": get_rev(c)}
+    if since is None:
+        out["full"] = True
+        out["seeded"] = seeded(c)
+        for kind in KINDS:
+            out[kind] = out_rows(kind, all_of(c, kind))
+        out["deleted"] = []
+    else:
+        out["full"] = False
+        since = int(since)
+        for kind in KINDS:
+            out[kind] = out_rows(kind, [json.loads(r["json"]) for r in c.execute(
+                "SELECT json FROM entities WHERE kind=? AND rev>? ORDER BY id", (kind, since))])
+        out["deleted"] = [{"kind": r["kind"], "id": r["id"]} for r in c.execute(
+            "SELECT kind,id FROM tombstones WHERE rev>? ORDER BY kind,id", (since,))]
+    return out
+
+
+def reply_dict(c, rev, saved=None):
+    """변경 라우트 공통 응답 본문 — 최신 rev + (since 를 줬으면) 바뀐 것만."""
+    since = request.args.get("since")
+    out = {"ok": True, "rev": rev, "saved": saved or []}
+    try:
+        out["data"] = snapshot(c, None if since in (None, "") else int(since))
+    except (TypeError, ValueError):
+        out["data"] = snapshot(c)
+    return out
+
+
+def reply(c, rev, saved=None, **extra):
+    out = reply_dict(c, rev, saved)
+    out.update(extra)
+    return jsonify(out)
+
+
+def body():
+    d = request.get_json(silent=True)
+    if isinstance(d, dict):
+        return d
+    try:  # 폼/텍스트로 온 경우도 받아 준다
+        raw = request.get_data(as_text=True) or ""
+        d = json.loads(raw) if raw.strip() else {}
+    except Exception:
+        d = {}
+    return d if isinstance(d, dict) else {}
+
+
+def uid(prefix):
+    return "%s_%s" % (prefix, uuid.uuid4().hex[:12])
+
+
+class ApiError(Exception):
+    """라우트 안에서 검증 실패를 알릴 때(트랜잭션은 롤백된다)."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.message = message
+        self.status = status
+
+
+# ────────────────────────────────────────────────────────
+# v12 · 가맹점 라이선스(본사 승인)
+#   각 지점(store)은 license = {status, planName, maxTables, monthlyFee, expiresAt,
+#                              ownerName, ownerPhone, storeCode, lastPaidAt, depositName}
+#   를 갖는다. 저장된 값이 정본이고, 빠진 항목만 지점 정보에서 기본값을 채운다.
+#   GET /api/load 는 여전히 결정론적이다 — 만료 판단("지금")은 화면과 쓰기 라우트에서만 한다.
+# ────────────────────────────────────────────────────────
+LICENSE_STATUSES = ("approved", "pending", "suspended")
+SEED_STORE_CODES = {"s1": "HS-1001", "s2": "HS-1002", "s3": "HS-1003"}
+DEFAULT_LICENSE_FEE = 33000
+LICENSE_TERM_DAYS = 30
+BILLING_KEEP = 500
+BILLING_TYPES = {
+    "register": "가입 신청",
+    "approve": "본사 승인",
+    "suspend": "이용 정지",
+    "pending": "승인 대기",
+    "webhook": "입금 자동 승인",
+    "underpaid": "입금액 부족",
+    "unmatched": "미매칭 입금",
+}
+
+
+def _today():
+    return datetime.now().strftime("%Y-%m-%d")
+
+
+def _date_plus(base, days):
+    """'YYYY-MM-DD' + 일수 → 'YYYY-MM-DD' (형식이 틀리면 오늘부터)."""
+    try:
+        d = datetime.strptime(str(base or "")[:10], "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        d = datetime.now().date()
+    try:
+        n = int(days)
+    except (TypeError, ValueError):
+        n = LICENSE_TERM_DAYS
+    return (d + timedelta(days=n)).strftime("%Y-%m-%d")
+
+
+def _store_code_from_id(sid):
+    """id 로 만드는 고정 매장코드(예전에 저장된 지점도 늘 같은 코드가 나온다)."""
+    h = 0
+    for ch in str(sid or "s"):
+        h = (h * 131 + ord(ch)) % 10000
+    return "HS-%04d" % (1000 + h % 9000)
+
+
+def license_defaults(st):
+    st = st or {}
+    name = str(st.get("name") or st.get("short") or "가게")
+    try:
+        fee_year = int(st.get("fee") or 0)
+    except (TypeError, ValueError):
+        fee_year = 0
+    try:
+        tables = int(st.get("tables") or 10)
+    except (TypeError, ValueError):
+        tables = 10
+    sid = str(st.get("id") or "")
+    return {
+        "status": "approved",
+        "planName": str(st.get("plan") or "연간 이용"),
+        "maxTables": max(1, min(60, tables)),
+        "monthlyFee": (fee_year // 12) if fee_year >= 12 else DEFAULT_LICENSE_FEE,
+        "expiresAt": "2027-12-31" if sid in SEED_STORE_CODES else "",
+        "ownerName": "",
+        "ownerPhone": "",
+        "storeCode": SEED_STORE_CODES.get(sid) or _store_code_from_id(sid),
+        "lastPaidAt": "",
+        "depositName": re.sub(r"\s+", "", name),
+    }
+
+
+def ensure_license(st):
+    """지점 레코드 사본에 license 를 채워 돌려준다(저장된 값 우선 · 현재 시각 비교 없음)."""
+    base = license_defaults(st)
+    raw = st.get("license") if isinstance(st, dict) else None
+    out = dict(base)
+    if isinstance(raw, dict):
+        for k in base:
+            v = raw.get(k)
+            if v is None:
+                continue
+            if isinstance(v, str) and not v.strip():
+                continue
+            out[k] = v
+        status = str(raw.get("status") or "").strip().lower()
+        out["status"] = status if status in LICENSE_STATUSES else base["status"]
+        # 만료일·최근 입금일은 "비어 있음" 자체가 뜻이 있다(승인 전 매장) — 빈 값도 그대로 존중한다
+        for k in ("expiresAt", "lastPaidAt"):
+            if k in raw:
+                out[k] = str(raw.get(k) or "")
+    for k in ("maxTables", "monthlyFee"):
+        try:
+            out[k] = int(out[k])
+        except (TypeError, ValueError):
+            out[k] = base[k]
+    out["maxTables"] = max(1, min(60, out["maxTables"]))
+    out["monthlyFee"] = max(0, out["monthlyFee"])
+    out["storeCode"] = str(out.get("storeCode") or base["storeCode"]).strip().upper()
+    out["expiresAt"] = str(out.get("expiresAt") or "").strip()[:10]
+    for k in ("planName", "ownerName", "ownerPhone", "depositName", "lastPaidAt"):
+        out[k] = str(out.get(k) or "")
+    rec = dict(st or {})
+    rec["license"] = out
+    return rec
+
+
+def license_state(st, today=None):
+    """approved · pending · suspended · expired 중 하나(만료 = 승인됐지만 날짜가 지난 상태)."""
+    lic = ensure_license(st)["license"]
+    if lic["status"] == "pending":
+        return "pending"
+    if lic["status"] == "suspended":
+        return "suspended"
+    exp = lic.get("expiresAt") or ""
+    if exp and exp < (today or _today()):
+        return "expired"
+    return "approved"
+
+
+def new_store_code(used):
+    """HS-4821 같은 고유 매장코드."""
+    used = {str(u).upper() for u in (used or set())}
+    for _ in range(300):
+        code = "HS-%04d" % random.randint(1000, 9999)
+        if code not in used:
+            return code
+    n = 1000 + len(used)
+    while ("HS-%04d" % n) in used:
+        n += 1
+    return "HS-%04d" % n
+
+
+def find_store_by_code(c, code):
+    want = str(code or "").strip().upper()
+    if not want:
+        return None
+    for st in all_of(c, "stores"):
+        if str(ensure_license(st)["license"]["storeCode"]).upper() == want:
+            return st
+    return None
+
+
+def _norm_name(v):
+    return re.sub(r"\s+", "", str(v or "")).lower()
+
+
+def find_store_by_deposit(c, deposit):
+    """입금자명으로 매장 찾기 — 대기 → 만료 → 정지 → 이용중 순으로 먼저 맞는 곳."""
+    want = _norm_name(deposit)
+    if not want:
+        return None
+    rank = {"pending": 0, "expired": 1, "suspended": 2, "approved": 3}
+    best, best_rank = None, 9
+    for st in all_of(c, "stores"):
+        lic = ensure_license(st)["license"]
+        if _norm_name(st.get("name")) == want or _norm_name(lic.get("depositName")) == want:
+            r = rank.get(license_state(st), 3)
+            if r < best_rank:
+                best, best_rank = st, r
+    return best
+
+
+# ── 결제/승인 로그(billing_events) ──
+def _insert_billing_row(c, ev):
+    c.execute(
+        "INSERT OR REPLACE INTO billing_events(id,at,type,store_id,store_code,store_name,"
+        "deposit_name,amount,method,status,expires_at,note,source,dedupe) "
+        "VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (str(ev.get("id") or uid("be")), str(ev.get("at") or now_iso()),
+         str(ev.get("type") or "event"), str(ev.get("storeId") or ""),
+         str(ev.get("storeCode") or ""), str(ev.get("storeName") or ""),
+         str(ev.get("depositName") or ""), int(ev.get("amount") or 0),
+         str(ev.get("method") or ""), str(ev.get("status") or ""),
+         str(ev.get("expiresAt") or ""), str(ev.get("note") or ""),
+         str(ev.get("source") or ""), str(ev.get("dedupe") or "")))
+
+
+def log_billing(c, **fields):
+    """결제·승인 이력 한 건 기록(호출한 트랜잭션 안). 오래된 것은 500건만 남긴다."""
+    ev = {
+        "id": uid("be"),
+        "at": now_iso(),
+        "type": str(fields.get("type") or "event"),
+        "storeId": str(fields.get("storeId") or ""),
+        "storeCode": str(fields.get("storeCode") or ""),
+        "storeName": str(fields.get("storeName") or ""),
+        "depositName": str(fields.get("depositName") or ""),
+        "amount": int(fields.get("amount") or 0),
+        "method": str(fields.get("method") or ""),
+        "status": str(fields.get("status") or ""),
+        "expiresAt": str(fields.get("expiresAt") or ""),
+        "note": str(fields.get("note") or ""),
+        "source": str(fields.get("source") or ""),
+        "dedupe": str(fields.get("dedupe") or ""),
+    }
+    _insert_billing_row(c, ev)
+    c.execute("DELETE FROM billing_events WHERE id NOT IN "
+              "(SELECT id FROM billing_events ORDER BY at DESC, rowid DESC LIMIT ?)",
+              (BILLING_KEEP,))
+    return ev
+
+
+def billing_events_list(c, limit=50):
+    try:
+        limit = max(1, min(BILLING_KEEP, int(limit)))
+    except (TypeError, ValueError):
+        limit = 50
+    rows = c.execute("SELECT * FROM billing_events ORDER BY at DESC, rowid DESC LIMIT ?",
+                     (limit,)).fetchall()
+    out = []
+    for r in rows:
+        out.append({
+            "id": r["id"], "at": r["at"], "type": r["type"],
+            "storeId": r["store_id"], "storeCode": r["store_code"],
+            "storeName": r["store_name"], "depositName": r["deposit_name"],
+            "amount": r["amount"], "method": r["method"], "status": r["status"],
+            "expiresAt": r["expires_at"], "note": r["note"], "source": r["source"],
+        })
+    return out
+
+
+def tenant_kpi(c):
+    k = {"total": 0, "approved": 0, "pending": 0, "suspended": 0, "expired": 0,
+         "blocked": 0, "mrr": 0, "tables": 0}
+    for st in all_of(c, "stores"):
+        lic = ensure_license(st)["license"]
+        state = license_state(st)
+        k["total"] += 1
+        k["tables"] += int(lic.get("maxTables") or 0)
+        if state == "approved":
+            k["approved"] += 1
+            k["mrr"] += int(lic.get("monthlyFee") or 0)
+        elif state == "expired":
+            k["expired"] += 1
+        elif state == "pending":
+            k["pending"] += 1
+        else:
+            k["suspended"] += 1
+    k["blocked"] = k["pending"] + k["suspended"] + k["expired"]
+    return k
+
+
+# ────────────────────────────────────────────────────────────
+# 시드 (데모 데이터) — index.html 의 seedData() 와 같은 구성
+# ────────────────────────────────────────────────────────────
+def _iso(dt):
+    return dt.astimezone().isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _seed_lines(total):
+    """정산 항목 내역(데모) — 금액과 맞는 구성만."""
+    best, best_score = None, 1e9
+    for a in range(6):
+        for b in range(8):
+            for cc in range(8):
+                if 9000 * a + 5000 * b + 1000 * cc == total and (a + b + cc) >= 1:
+                    n, sc = a + b + cc, abs(a + b + cc - 4)
+                    if sc < best_score:
+                        best_score, best = sc, (a, b, cc)
+    if not best:
+        return [{"name": "정산 금액", "qty": 1, "price": total}]
+    out = []
+    if best[0]:
+        out.append({"name": "김치찌개", "qty": best[0], "price": 9000})
+    if best[1]:
+        out.append({"name": "소주", "qty": best[1], "price": 5000})
+    if best[2]:
+        out.append({"name": "공기밥", "qty": best[2], "price": 1000})
+    return out
+
+
+def seed_db(c, rev=0):
+    """DB 가 비어 있을 때 한 번만 넣는 데모 데이터(지점 3 · 메뉴 16 · 주문 등).
+
+    rev 는 이 시드를 넣은 변경 번호 — 리셋으로 다시 넣을 때는 현재 rev 를 주어
+    다른 기기의 /api/sync 가 바뀐 것을 받아 갈 수 있게 한다.
+    """
+    now = datetime.now().astimezone()
+    today = now.strftime("%Y-%m-%d")
+
+    def at(min_ago):
+        return _iso(now - timedelta(minutes=min_ago))
+
+    def day_ago(d, h, mi):
+        x = (now - timedelta(days=d)).replace(hour=h, minute=mi, second=0, microsecond=0)
+        return _iso(x)
+
+    price_of = {m["id"]: (m.get("name"), int(m.get("price") or 0)) for m in SEED_MENUS}
+
+    def it(mid, q):
+        nm, pr = price_of.get(mid, (mid, 0))
+        return {"mid": mid, "name": nm, "price": pr, "qty": q}
+
+    for st in SEED_STORES:
+        put(c, "stores", st["id"], ensure_license(st), rev)
+    for m in SEED_MENUS:
+        put(c, "menus", m["id"], m, rev)
+
+    orders = [
+        ("ord_s1_12", "s1", 5, 12, [it("m1", 2), it("m16", 2), it("m13", 1)], "덜 맵게 부탁드려요", at(9), None, "qr"),
+        ("ord_s1_13", "s1", 2, 13, [it("m4", 1), it("m5", 1), it("m10", 2)], "", at(6), None, "voice"),
+        ("ord_s1_14", "s1", 7, 14, [it("m7", 1), it("m12", 2)], "막걸리 먼저 주세요", at(2), None, "qr"),
+        ("ord_s1_9", "s1", 4, 9, [it("m9", 1), it("m10", 3)], "", at(31), at(25), "qr"),
+        ("ord_s1_10", "s1", 1, 10, [it("m3", 1), it("m16", 1), it("m14", 1)], "", at(22), at(15), "qr"),
+        ("ord_s1_11", "s1", 3, 11, [it("m2", 2), it("m6", 1), it("m15", 2)], "수저 3개 주세요", at(18), at(11), "qr"),
+        ("ord_s1_8", "s1", 6, 8, [it("m1", 1), it("m5", 1)], "", at(41), at(34), "qr"),
+        ("ord_s2_3", "s2", 2, 4, [it("m1", 1), it("m13", 1)], "", at(3), None, "qr"),
+        ("ord_s2_2", "s2", 5, 3, [it("m4", 2), it("m11", 2)], "", at(26), at(19), "qr"),
+        ("ord_s3_1", "s3", 1, 1, [it("m7", 1), it("m12", 1)], "처음 방문했어요", at(4), None, "qr"),
+    ]
+    for oid, store, table, no, items, memo, created, confirmed, src in orders:
+        put(c, "orders", oid, {
+            "id": oid, "storeId": store, "table": table, "no": no, "items": items,
+            "memo": memo or "", "createdAt": created, "confirmedAt": confirmed, "source": src,
+        }, rev)
+
+    extras = [
+        ("ext_s1_a", "s1", 3, "공기밥", 1000, 2, 9),
+        ("ext_s1_b", "s1", 3, "사이다", 2000, 1, 7),
+        ("ext_s1_c", "s1", 6, "소주", 5000, 1, 20),
+        ("ext_s2_a", "s2", 5, "공기밥", 1000, 2, 14),
+    ]
+    for eid, store, table, name, price, qty, min_ago in extras:
+        put(c, "extras", eid, {
+            "id": eid, "storeId": store, "table": table, "name": name,
+            "price": price, "qty": qty, "at": at(min_ago),
+        }, rev)
+
+    for sid, seq in (("s1", 14), ("s2", 4), ("s3", 1)):
+        put(c, "meta", sid, {"id": sid, "day": today, "seq": seq}, rev)
+
+    settles = [
+        ("stl_1", "s1", 8, 34000, at(95), "카드"),
+        ("stl_2", "s1", 6, 22000, at(150), "현금"),
+        ("stl_3", "s2", 3, 28000, at(70), "카드"),
+        ("stl_4", "s1", 2, 41000, day_ago(1, 19, 40), "카드"),
+        ("stl_5", "s1", 5, 27000, day_ago(1, 20, 15), "현금"),
+        ("stl_6", "s1", 7, 63000, day_ago(1, 21, 5), "카드"),
+        ("stl_7", "s2", 1, 19000, day_ago(1, 13, 10), "카드"),
+        ("stl_8", "s1", 3, 52000, day_ago(2, 19, 20), "카드"),
+        ("stl_9", "s1", 4, 33000, day_ago(2, 20, 40), "현금"),
+        ("stl_10", "s1", 1, 88000, day_ago(3, 19, 0), "카드"),
+        ("stl_11", "s1", 6, 24000, day_ago(3, 12, 30), "카드"),
+        ("stl_12", "s1", 8, 47000, day_ago(5, 19, 50), "카드"),
+        ("stl_13", "s1", 2, 71000, day_ago(5, 20, 30), "카드"),
+        ("stl_14", "s1", 5, 26000, day_ago(5, 21, 10), "현금"),
+        ("stl_15", "s1", 7, 39000, day_ago(8, 19, 15), "카드"),
+        ("stl_16", "s1", 3, 58000, day_ago(8, 20, 25), "카드"),
+        ("stl_17", "s1", 1, 66000, day_ago(12, 19, 35), "카드"),
+        ("stl_18", "s1", 4, 31000, day_ago(12, 20, 5), "현금"),
+        ("stl_19", "s1", 6, 44000, day_ago(20, 19, 45), "카드"),
+        ("stl_20", "s2", 2, 51000, day_ago(34, 13, 20), "카드"),
+    ]
+    for sid, store, table, total, when, method in settles:
+        lines = _seed_lines(total)
+        put(c, "settles", sid, {
+            "id": sid, "storeId": store, "table": table, "total": total,
+            "count": sum(l["qty"] for l in lines), "lines": lines,
+            "at": when, "method": method,
+        }, rev)
+
+    set_state(c, "seeded", "1")
+
+
+def init_db(conn=None):
+    own = conn is None
+    c = conn or db()
+    try:
+        c.executescript(SCHEMA)
+        if get_state(c, "rev") is None:
+            set_state(c, "rev", 0)
+        if not seeded(c) and not c.execute("SELECT 1 FROM entities LIMIT 1").fetchone():
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                seed_db(c, 0)
+                set_state(c, "rev", max(1, get_rev(c)))
+                c.commit()
+            except Exception:
+                c.rollback()
+                raise
+    finally:
+        if own:
+            c.close()
+
+
+# ────────────────────────────────────────────────────────────
+# 주문번호(지점별 · 날짜별)
+# ────────────────────────────────────────────────────────────
+def next_no(c, store_id):
+    today = datetime.now().strftime("%Y-%m-%d")
+    m = find(c, "meta", store_id) or {"id": store_id, "day": today, "seq": 0}
+    if m.get("day") != today:
+        m = {"id": store_id, "day": today, "seq": 0}
+    m["seq"] = int(m.get("seq") or 0) + 1
+    return m
+
+
+def unique_order_no(c, rec, rev=0):
+    """여러 기기가 동시에 주문해도 주문번호가 겹치지 않게 같은 날·같은 지점에서 비켜 준다."""
+    try:
+        no = int(rec.get("no") or 0)
+    except (TypeError, ValueError):
+        return rec
+    day = str(rec.get("createdAt") or "")[:10]
+    used = set()
+    for o in all_of(c, "orders"):
+        if o.get("id") == rec.get("id"):
+            continue
+        if o.get("storeId") != rec.get("storeId"):
+            continue
+        if day and str(o.get("createdAt") or "")[:10] != day:
+            continue
+        try:
+            used.add(int(o.get("no") or 0))
+        except (TypeError, ValueError):
+            pass
+    if no in used:
+        no = (max(used) + 1) if used else 1
+        rec["no"] = no
+    store_id = str(rec.get("storeId") or "")
+    m = find(c, "meta", store_id)
+    if isinstance(m, dict) and int(m.get("seq") or 0) < no:
+        m["seq"] = no
+        put(c, "meta", str(m.get("id") or store_id), m, rev)
+    return rec
+
+
+def merge_meta(c, rec):
+    """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다."""
+    cur = find(c, "meta", rec.get("id")) or {}
+    out = dict(rec)
+    try:
+        if cur.get("day") and cur.get("day") == out.get("day"):
+            out["seq"] = max(int(cur.get("seq") or 0), int(out.get("seq") or 0))
+    except (TypeError, ValueError):
+        pass
+    return out
+
+
+# ────────────────────────────────────────────────────────────
+# 읽기 라우트
+# ────────────────────────────────────────────────────────────
+@app.get("/api/load")
+def api_load():
+    """앱이 페이지를 열 때 한 번 부르는 초기 상태. 결정론적(같은 답)."""
+    c = db()
+    try:
+        init_db(c)
+        return jsonify(snapshot(c))
+    finally:
+        c.close()
+
+
+@app.get("/api/sync")
+def api_sync():
+    """폴링용 — ?since=<rev> 이후 바뀐 것만. rev 만 비교해도 된다."""
+    c = db()
+    try:
+        init_db(c)
+        since = request.args.get("since")
+        if since in (None, ""):
+            return jsonify(snapshot(c))
+        try:
+            since = int(since)
+        except (TypeError, ValueError):
+            return jsonify(snapshot(c))
+        return jsonify(snapshot(c, since))
+    finally:
+        c.close()
+
+
+@app.get("/api/health")
+def api_health():
+    c = db()
+    try:
+        init_db(c)
+        return jsonify(ok=True, rev=get_rev(c), db=os.path.basename(DB_PATH),
+                       entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"])
+    finally:
+        c.close()
+
+
+# ────────────────────────────────────────────────────────────
+# 쓰기 라우트 공통 실행기
+# ────────────────────────────────────────────────────────────
+def write(fn):
+    """BEGIN IMMEDIATE → rev +1 → fn(c, rev) → COMMIT. 실패하면 통째로 되돌린다."""
+    c = db()
+    try:
+        init_db(c)
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            rev = bump(c)
+            saved = fn(c, rev) or []
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+        return reply(c, rev, saved)
+    finally:
+        c.close()
+
+
+def write_extra(fn):
+    """write() 와 같지만 fn 이 (saved, extra) 를 돌려주면 응답에 함께 담는다.
+
+    검증 실패는 ApiError 로 알리고 400/404 로 답한다(트랜잭션은 롤백).
+    """
+    c = db()
+    try:
+        init_db(c)
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            rev = bump(c)
+            result = fn(c, rev)
+            if isinstance(result, tuple):
+                saved, extra = result
+            else:
+                saved, extra = (result or []), {}
+            c.commit()
+        except ApiError:
+            c.rollback()
+            raise
+        except Exception:
+            c.rollback()
+            raise
+        out = reply_dict(c, rev, saved)
+        out.update(extra or {})
+        return jsonify(out)
+    except ApiError as e:
+        return jsonify(ok=False, error=e.message), e.status
+    finally:
+        c.close()
+
+
+# ────────────────────────────────────────────────────────────
+# 주문
+# ────────────────────────────────────────────────────────────
+@app.post("/api/order")
+def api_order():
+    """주문 저장(생성·덮어쓰기). {order:{...}} 또는 주문 객체 그대로."""
+    d = body()
+    o = d.get("order") if isinstance(d.get("order"), dict) else d
+    if not isinstance(o, dict) or not (o.get("storeId") or o.get("id")):
+        return jsonify(ok=False, error="storeId 또는 order.id 가 필요합니다"), 400
+
+    def run(c, rev):
+        oid = str(o.get("id") or "").strip()
+        store_id = str(o.get("storeId") or "")
+        if not oid:
+            meta = next_no(c, store_id)
+            put(c, "meta", store_id, meta, rev)
+            no = o.get("no") or meta["seq"]
+            oid = "ord_%s_%s" % (store_id, no)
+        else:
+            no = o.get("no")
+        items = o.get("items") or []
+        if not isinstance(items, list):
+            items = []
+        rec = {
+            "id": oid,
+            "storeId": store_id,
+            "table": int(o.get("table") or 1),
+            "no": int(no or 0) if str(no or "").isdigit() else no,
+            "items": items,
+            "memo": o.get("memo") or "",
+            "createdAt": o.get("createdAt") or now_iso(),
+            "confirmedAt": o.get("confirmedAt"),
+            "source": o.get("source") or "qr",
+        }
+        for k in ("phone", "mergedFrom", "mergedFromTable", "mergedAt"):
+            if o.get(k) not in (None, ""):
+                rec[k] = o[k]
+        unique_order_no(c, rec, rev)
+        put(c, "orders", oid, rec, rev)
+        return [{"kind": "orders", "id": oid}]
+
+    return write(run)
+
+
+@app.post("/api/order/update")
+def api_order_update():
+    """주문 부분 수정({id, patch}) 또는 통째 덮어쓰기({order})."""
+    d = body()
+    oid = str(d.get("id") or (d.get("order") or {}).get("id") or "")
+    if not oid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        cur = find(c, "orders", oid)
+        src = d.get("order") if isinstance(d.get("order"), dict) else None
+        patch = d.get("patch") if isinstance(d.get("patch"), dict) else None
+        if src is not None:
+            rec = dict(src)
+        elif patch is not None:
+            rec = dict(cur or {"id": oid})
+            rec.update(patch)
+        else:
+            rec = dict(cur or {"id": oid})
+            for k, v in d.items():
+                if k not in ("id", "patch", "order"):
+                    rec[k] = v
+        rec["id"] = oid
+        if rec.get("items") == [] and not d.get("keep"):
+            drop(c, "orders", oid, rev)
+            return [{"kind": "orders", "id": oid, "op": "del"}]
+        put(c, "orders", oid, rec, rev)
+        return [{"kind": "orders", "id": oid}]
+
+    return write(run)
+
+
+@app.post("/api/order/confirm")
+def api_order_confirm():
+    """주방 확인(조리 완료). {id, confirmedAt?} — confirmedAt=null 이면 되돌린다."""
+    d = body()
+    ids = d.get("ids") if isinstance(d.get("ids"), list) else None
+    oid = str(d.get("id") or "")
+    if not ids and not oid:
+        return jsonify(ok=False, error="id 또는 ids 가 필요합니다"), 400
+    ids = [oid] if oid else [str(x) for x in ids]
+
+    def run(c, rev):
+        saved = []
+        for one in ids:
+            cur = find(c, "orders", one)
+            if not cur:
+                continue
+            if "confirmedAt" in d:
+                cur["confirmedAt"] = d.get("confirmedAt")
+            else:
+                cur["confirmedAt"] = now_iso()
+            put(c, "orders", one, cur, rev)
+            saved.append({"kind": "orders", "id": one})
+        return saved
+
+    return write(run)
+
+
+@app.post("/api/order/delete")
+def api_order_delete():
+    d = body()
+    oid = str(d.get("id") or "")
+    if not oid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        drop(c, "orders", oid, rev)
+        return [{"kind": "orders", "id": oid, "op": "del"}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# 카운터 추가 항목
+# ────────────────────────────────────────────────────────────
+@app.post("/api/extra")
+def api_extra():
+    d = body()
+    x = d.get("extra") if isinstance(d.get("extra"), dict) else d
+    if not isinstance(x, dict):
+        return jsonify(ok=False, error="extra 가 필요합니다"), 400
+
+    def run(c, rev):
+        xid = str(x.get("id") or "").strip()
+        store_id = str(x.get("storeId") or "")
+        if not xid:
+            xid = uid("ext") if not store_id else "ext_%s_%s" % (store_id, uuid.uuid4().hex[:6])
+        rec = {
+            "id": xid,
+            "storeId": store_id,
+            "table": int(x.get("table") or 1),
+            "name": x.get("name") or "",
+            "price": int(x.get("price") or 0),
+            "qty": int(x.get("qty") or 1),
+            "at": x.get("at") or now_iso(),
+        }
+        for k in ("mergedFrom", "mergedFromTable", "mergedAt"):
+            if x.get(k) not in (None, ""):
+                rec[k] = x[k]
+        if rec["qty"] <= 0:
+            drop(c, "extras", xid, rev)
+            return [{"kind": "extras", "id": xid, "op": "del"}]
+        put(c, "extras", xid, rec, rev)
+        return [{"kind": "extras", "id": xid}]
+
+    return write(run)
+
+
+@app.post("/api/extra/update")
+def api_extra_update():
+    d = body()
+    xid = str(d.get("id") or (d.get("extra") or {}).get("id") or "")
+    if not xid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        cur = find(c, "extras", xid)
+        src = d.get("extra") if isinstance(d.get("extra"), dict) else None
+        if src is not None:
+            rec = dict(src)
+        else:
+            rec = dict(cur or {"id": xid})
+            rec.update(d.get("patch") if isinstance(d.get("patch"), dict) else
+                       {k: v for k, v in d.items() if k not in ("id", "patch")})
+        rec["id"] = xid
+        if int(rec.get("qty") or 0) <= 0:
+            drop(c, "extras", xid, rev)
+            return [{"kind": "extras", "id": xid, "op": "del"}]
+        put(c, "extras", xid, rec, rev)
+        return [{"kind": "extras", "id": xid}]
+
+    return write(run)
+
+
+@app.post("/api/extra/delete")
+def api_extra_delete():
+    d = body()
+    xid = str(d.get("id") or "")
+    if not xid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        drop(c, "extras", xid, rev)
+        return [{"kind": "extras", "id": xid, "op": "del"}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# 정산
+# ────────────────────────────────────────────────────────────
+def settle_total(lines):
+    try:
+        return sum(int(l.get("price") or 0) * int(l.get("qty") or 0) for l in (lines or []))
+    except Exception:
+        return 0
+
+
+@app.post("/api/settle")
+def api_settle():
+    d = body()
+    s = d.get("settle") if isinstance(d.get("settle"), dict) else d
+    if not isinstance(s, dict):
+        return jsonify(ok=False, error="settle 이 필요합니다"), 400
+
+    def run(c, rev):
+        sid = str(s.get("id") or "").strip() or uid("stl")
+        lines = s.get("lines") if isinstance(s.get("lines"), list) else []
+        total = int(s.get("total") or settle_total(lines))
+        rec = {
+            "id": sid,
+            "storeId": str(s.get("storeId") or ""),
+            "table": int(s.get("table") or 1),
+            "total": total,
+            "count": int(s.get("count") or sum(int(l.get("qty") or 0) for l in lines)),
+            "lines": lines,
+            "at": s.get("at") or now_iso(),
+            "method": s.get("method") or "카드",
+        }
+        for k in ("phone", "split", "editedAt"):
+            if s.get(k) not in (None, ""):
+                rec[k] = s[k]
+        put(c, "settles", sid, rec, rev)
+        return [{"kind": "settles", "id": sid}]
+
+    return write(run)
+
+
+@app.post("/api/settle/update")
+def api_settle_update():
+    d = body()
+    sid = str(d.get("id") or (d.get("settle") or {}).get("id") or "")
+    if not sid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        cur = find(c, "settles", sid)
+        if not cur:
+            return []
+        src = d.get("settle") if isinstance(d.get("settle"), dict) else None
+        if src is not None:
+            rec = dict(src)
+        else:
+            rec = dict(cur)
+            rec.update(d.get("patch") if isinstance(d.get("patch"), dict) else
+                       {k: v for k, v in d.items() if k not in ("id", "patch")})
+        rec["id"] = sid
+        if isinstance(rec.get("lines"), list):
+            rec["total"] = settle_total(rec["lines"])
+            rec["count"] = sum(int(l.get("qty") or 0) for l in rec["lines"])
+        rec["editedAt"] = now_iso()
+        put(c, "settles", sid, rec, rev)
+        return [{"kind": "settles", "id": sid}]
+
+    return write(run)
+
+
+@app.post("/api/settle/cancel")
+def api_settle_cancel():
+    d = body()
+    sid = str(d.get("id") or "")
+    if not sid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        drop(c, "settles", sid, rev)
+        return [{"kind": "settles", "id": sid, "op": "del"}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# 테이블 합석 · 되돌리기 · 나눠 계산
+# ────────────────────────────────────────────────────────────
+@app.post("/api/merge")
+def api_merge():
+    """{storeId, from, to} — from 테이블 주문·항목을 to 로 합친다."""
+    d = body()
+    store = str(d.get("storeId") or "")
+    try:
+        src, dst = int(d.get("from") or 0), int(d.get("to") or 0)
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="from·to 는 테이블 번호"), 400
+    if not src or not dst or src == dst:
+        return jsonify(ok=False, error="합칠 테이블을 골라 주세요"), 400
+
+    def run(c, rev):
+        at = now_iso()
+        moved = 0
+        for kind in ("orders", "extras"):
+            for rec in all_of(c, kind):
+                if rec.get("storeId") != store or int(rec.get("table") or 0) != src:
+                    continue
+                rec.setdefault("mergedFromTable", src)
+                rec["mergedFrom"] = rec["mergedFromTable"]
+                rec["mergedAt"] = at
+                rec["table"] = dst
+                put(c, kind, rec["id"], rec, rev)
+                moved += 1
+        return [{"kind": "merge", "id": "%s:%s>%s" % (store, src, dst), "moved": moved}]
+
+    return write(run)
+
+
+@app.post("/api/unmerge")
+def api_unmerge():
+    """{storeId, table} — 합석으로 들어온 항목을 원래 테이블로 되돌린다."""
+    d = body()
+    store = str(d.get("storeId") or "")
+    try:
+        table = int(d.get("table") or 0)
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="table 은 테이블 번호"), 400
+
+    def run(c, rev):
+        moved = 0
+        for kind in ("orders", "extras"):
+            for rec in all_of(c, kind):
+                if rec.get("storeId") != store or int(rec.get("table") or 0) != table:
+                    continue
+                back = rec.get("mergedFromTable")
+                if not back or int(back) == table:
+                    continue
+                rec["table"] = int(back)
+                for k in ("mergedFrom", "mergedFromTable", "mergedAt"):
+                    rec.pop(k, None)
+                put(c, kind, rec["id"], rec, rev)
+                moved += 1
+        return [{"kind": "unmerge", "id": "%s:%s" % (store, table), "moved": moved}]
+
+    return write(run)
+
+
+@app.post("/api/split")
+def api_split():
+    """{storeId, table, picks:[{key,qty}], mode:'settle'|'move', to?, pay?}
+
+    key 는 'o|<주문id>|<항목index>' 또는 'x|<카운터항목id>'.
+    고른 수량만큼 원본에서 빼고, settle 이면 정산 기록을 만들고 move 면 다른 테이블 항목으로 옮긴다.
+    """
+    d = body()
+    store = str(d.get("storeId") or "")
+    try:
+        table = int(d.get("table") or 0)
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="table 은 테이블 번호"), 400
+    picks = d.get("picks") if isinstance(d.get("picks"), list) else []
+    mode = d.get("mode") or "settle"
+    pay = d.get("pay") or d.get("method") or "카드"
+    try:
+        move_to = int(d.get("to") or 0)
+    except (TypeError, ValueError):
+        move_to = 0
+
+    def run(c, rev):
+        per_order, per_extra, lines = {}, [], []
+        for p in picks:
+            try:
+                key = str(p.get("key") or "")
+                qty = int(p.get("qty") or 0)
+            except Exception:
+                continue
+            if qty <= 0:
+                continue
+            parts = key.split("|")
+            if parts[0] == "o" and len(parts) >= 3:
+                per_order.setdefault(parts[1], []).append([int(parts[2]), qty])
+                o = find(c, "orders", parts[1])
+                if o:
+                    try:
+                        item = o["items"][int(parts[2])]
+                        lines.append({"name": item.get("name"), "qty": min(qty, int(item.get("qty") or 0)),
+                                      "price": int(item.get("price") or 0)})
+                    except Exception:
+                        pass
+            elif parts[0] == "x" and len(parts) >= 2:
+                per_extra.append([parts[1], qty])
+                x = find(c, "extras", parts[1])
+                if x:
+                    lines.append({"name": x.get("name"), "qty": min(qty, int(x.get("qty") or 0)),
+                                  "price": int(x.get("price") or 0)})
+
+        for oid, items in per_order.items():
+            o = find(c, "orders", oid)
+            if not o:
+                continue
+            for idx, qty in sorted(items, key=lambda e: -e[0]):
+                try:
+                    item = o["items"][idx]
+                except Exception:
+                    continue
+                item["qty"] = int(item.get("qty") or 0) - qty
+                if item["qty"] <= 0:
+                    o["items"].pop(idx)
+            if not o.get("items"):
+                drop(c, "orders", oid, rev)
+            else:
+                put(c, "orders", oid, o, rev)
+        for xid, qty in per_extra:
+            x = find(c, "extras", xid)
+            if not x:
+                continue
+            x["qty"] = int(x.get("qty") or 0) - qty
+            if x["qty"] <= 0:
+                drop(c, "extras", xid, rev)
+            else:
+                put(c, "extras", xid, x, rev)
+
+        total = settle_total(lines)
+        count = sum(int(l.get("qty") or 0) for l in lines)
+        saved = []
+        if mode == "move" and move_to:
+            for l in lines:
+                xid = "ext_%s_%s" % (store, uuid.uuid4().hex[:6])
+                put(c, "extras", xid, {
+                    "id": xid, "storeId": store, "table": move_to, "name": l["name"],
+                    "price": l["price"], "qty": l["qty"], "at": now_iso(),
+                }, rev)
+                saved.append({"kind": "extras", "id": xid})
+        elif total > 0:
+            sid = uid("stl")
+            rec = {"id": sid, "storeId": store, "table": table, "total": total,
+                   "count": count, "lines": lines, "at": now_iso(), "method": pay,
+                   "split": True}
+            put(c, "settles", sid, rec, rev)
+            saved.append({"kind": "settles", "id": sid})
+        return saved + [{"kind": "split", "id": "%s:%s" % (store, table),
+                         "total": total, "count": count, "mode": mode}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# 메뉴 · 지점
+# ────────────────────────────────────────────────────────────
+@app.post("/api/menu")
+def api_menu():
+    d = body()
+    m = d.get("menu") if isinstance(d.get("menu"), dict) else d
+    if not isinstance(m, dict) or not m.get("id"):
+        return jsonify(ok=False, error="menu.id 가 필요합니다"), 400
+
+    def run(c, rev):
+        mid = str(m["id"])
+        cur = find(c, "menus", mid) or {}
+        rec = dict(cur)
+        rec.update(m)
+        rec["id"] = mid
+        rec["price"] = int(rec.get("price") or 0)
+        rec["photos"] = [p for p in (rec.get("photos") or []) if isinstance(p, str)][:3]
+        put(c, "menus", mid, rec, rev)
+        return [{"kind": "menus", "id": mid}]
+
+    return write(run)
+
+
+@app.post("/api/menu/delete")
+def api_menu_delete():
+    d = body()
+    mid = str(d.get("id") or "")
+    if not mid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        drop(c, "menus", mid, rev)
+        return [{"kind": "menus", "id": mid, "op": "del"}]
+
+    return write(run)
+
+
+@app.post("/api/store")
+def api_store():
+    d = body()
+    st = d.get("store") if isinstance(d.get("store"), dict) else d
+    if not isinstance(st, dict) or not st.get("id"):
+        return jsonify(ok=False, error="store.id 가 필요합니다"), 400
+
+    def run(c, rev):
+        sid = str(st["id"])
+        rec = dict(find(c, "stores", sid) or {})
+        rec.update(st)
+        rec["id"] = sid
+        put(c, "stores", sid, rec, rev)
+        return [{"kind": "stores", "id": sid}]
+
+    return write(run)
+
+
+@app.post("/api/store/delete")
+def api_store_delete():
+    d = body()
+    sid = str(d.get("id") or "")
+    if not sid:
+        return jsonify(ok=False, error="id 가 필요합니다"), 400
+
+    def run(c, rev):
+        drop(c, "stores", sid, rev)
+        return [{"kind": "stores", "id": sid, "op": "del"}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# 사진(blob) — 큰 data URI 는 본문 192KB 제한을 넘기므로 1장씩 따로 올린다
+# ────────────────────────────────────────────────────────────
+@app.post("/api/blob")
+def api_blob_put():
+    d = body()
+    key = str(d.get("key") or "").strip()
+    data = d.get("data")
+    if not key or not isinstance(data, str) or not data.startswith("data:"):
+        return jsonify(ok=False, error="key 와 data(data:...) 가 필요합니다"), 400
+    mime = "image/jpeg"
+    try:
+        mime = data[5:data.index(";")] or mime
+    except Exception:
+        pass
+    c = db()
+    try:
+        init_db(c)
+        c.execute("BEGIN IMMEDIATE")
+        rev = bump(c)
+        c.execute("INSERT OR REPLACE INTO blobs(key,mime,data,rev) VALUES(?,?,?,?)",
+                  (key, mime, data, rev))
+        c.commit()
+        return jsonify(ok=True, rev=rev, key=key, url="api/blob/" + key)
+    finally:
+        c.close()
+
+
+@app.get("/api/blob/<path:key>")
+@app.get("/api/photo/<path:key>")
+def api_blob_get(key):
+    c = db()
+    try:
+        init_db(c)
+        row = c.execute("SELECT mime,data FROM blobs WHERE key=?", (key,)).fetchone()
+    finally:
+        c.close()
+    if not row:
+        return Response("not found", status=404, mimetype="text/plain")
+    data, mime = row["data"], row["mime"] or "image/jpeg"
+    try:
+        raw = data[data.index(",") + 1:]
+        import base64
+        blob = base64.b64decode(raw)
+    except Exception:
+        blob = data.encode("utf-8")
+    resp = Response(blob, mimetype=mime)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+# ────────────────────────────────────────────────────────────
+# 일괄 저장(프론트엔드가 쓰는 주 경로) · 초기화
+# ────────────────────────────────────────────────────────────
+@app.post("/api/push")
+def api_push():
+    """{changes:[{kind,id,op:'set'|'del',obj}]} — 한 트랜잭션으로 원자적 저장."""
+    d = body()
+    changes = d.get("changes")
+    if not isinstance(changes, list):
+        one = d.get("change")
+        changes = [one] if isinstance(one, dict) else []
+    if not changes:
+        return jsonify(ok=False, error="changes 가 필요합니다"), 400
+
+    def run(c, rev):
+        saved = []
+        for ch in changes:
+            if not isinstance(ch, dict):
+                continue
+            kind = KIND_ALIAS.get(str(ch.get("kind") or ""))
+            obj = ch.get("obj") if isinstance(ch.get("obj"), dict) else None
+            eid = str(ch.get("id") or (obj or {}).get("id") or "")
+            if not kind or not eid:
+                continue
+            op = str(ch.get("op") or "set").lower()
+            if op in ("del", "delete", "rm"):
+                drop(c, kind, eid, rev)
+                saved.append({"kind": kind, "id": eid, "op": "del"})
+            elif obj is not None:
+                obj = dict(obj)
+                obj.setdefault("id", eid)
+                if kind == "meta":
+                    obj = merge_meta(c, obj)
+                elif kind == "orders":
+                    obj = unique_order_no(c, obj, rev)
+                put(c, kind, eid, obj, rev)
+                saved.append({"kind": kind, "id": eid})
+        return saved
+
+    return write(run)
+
+
+@app.post("/api/reset")
+def api_reset():
+    """전체 초기화 후 데모 시드로 되돌린다. {"seed": false} 면 빈 상태."""
+    d = body()
+    want_seed = d.get("seed", True) is not False
+
+    def run(c, rev):
+        # 지우는 것도 변경이다 — 다른 기기가 삭제를 받아 가도록 tombstone 을 남긴다
+        for row in c.execute("SELECT kind,id FROM entities").fetchall():
+            drop(c, row["kind"], row["id"], rev)
+        c.execute("DELETE FROM blobs")
+        c.execute("DELETE FROM billing_events")
+        set_state(c, "seeded", "0")
+        if want_seed:
+            seed_db(c, rev)
+        return [{"kind": "reset", "id": "all", "seed": want_seed}]
+
+    return write(run)
+
+
+@app.post("/api/seed")
+def api_seed():
+    """시드가 없을 때만 데모 데이터를 넣는다(있으면 그대로)."""
+    def run(c, rev):
+        if c.execute("SELECT 1 FROM entities LIMIT 1").fetchone():
+            return [{"kind": "seed", "id": "skip"}]
+        seed_db(c, rev)
+        return [{"kind": "seed", "id": "ok"}]
+
+    return write(run)
+
+
+# ────────────────────────────────────────────────────────────
+# v11 · DB 전체 백업 · 1클릭 복구 · 매일 자동 백업 스케줄
+#   GET  /api/backup          전체 스냅샷 JSON({version,created_at_iso,rev,data,blobs}) 다운로드
+#                             + 서버 backups/ 폴더에 한 부 저장(최근 7일치 보관)
+#   POST /api/restore         백업 JSON → 검증 후 트랜잭션 안에서 DB 통째로 복원 · rev +1
+#   GET  /api/backup/schedule 자동 백업 설정 · 마지막 백업 · 최근 이력
+#   POST /api/backup/schedule 자동 백업 ON/OFF · 시각(HH:MM) · 대상(Google Drive/서버 로컬)
+#                             + run_now 로 즉시 한 부
+#   요청이 올 때 하루 한 번, 날짜가 바뀌고 지정 시각이 지났으면 자동 스냅샷을 만든다.
+# ────────────────────────────────────────────────────────────
+BACKUP_VERSION = 1
+BACKUP_DIR = os.environ.get("BACKUP_DIR") or os.path.join(DATA_DIR, "backups")
+BACKUP_KEEP_DAYS = 7
+BACKUP_KEEP_FILES = 30
+BACKUP_TARGETS = (("drive", "Google Drive"), ("server", "서버 로컬 스냅샷"))
+SCHEDULE_KEY = "backup_schedule"
+LAST_BACKUP_KEY = "backup_last"
+HISTORY_KEY = "backup_history"
+DEFAULT_SCHEDULE = {"on": True, "time": "04:00", "target": "drive"}
+
+
+def hhmm(value):
+    """'4:00' · '04:00' · '04:00:00' → '04:00'. 잘못된 값이면 None."""
+    m = re.match(r"^\s*(\d{1,2})\s*:\s*(\d{1,2})", str(value or ""))
+    if not m:
+        return None
+    h, mi = int(m.group(1)), int(m.group(2))
+    if h < 0 or h > 23 or mi < 0 or mi > 59:
+        return None
+    return "%02d:%02d" % (h, mi)
+
+
+def state_json(c, key, default=None):
+    raw = get_state(c, key, None)
+    if not raw:
+        return default
+    try:
+        return json.loads(raw)
+    except Exception:
+        return default
+
+
+def backup_folder():
+    try:
+        os.makedirs(BACKUP_DIR, exist_ok=True)
+    except Exception:
+        pass
+    return BACKUP_DIR
+
+
+def backup_schedule(c):
+    out = dict(DEFAULT_SCHEDULE)
+    d = state_json(c, SCHEDULE_KEY, None)
+    if isinstance(d, dict):
+        if "on" in d:
+            out["on"] = bool(d.get("on"))
+        t = hhmm(d.get("time"))
+        if t:
+            out["time"] = t
+        if str(d.get("target") or "") in ("drive", "server"):
+            out["target"] = str(d["target"])
+    return out
+
+
+def build_backup(c, schedule=None):
+    """DB 전체(stores·menus·orders·extras·settles·meta + 사진 blobs)를 한 덩어리 JSON 으로."""
+    data, blobs = {}, {}
+    for kind in KINDS:
+        data[kind] = all_of(c, kind)
+    for row in c.execute("SELECT key,mime,data FROM blobs ORDER BY key"):
+        blobs[row["key"]] = {"mime": row["mime"] or "image/jpeg", "data": row["data"]}
+    return {
+        "version": BACKUP_VERSION,
+        "app": "hall-order-saas",
+        "created_at_iso": now_iso(),
+        "rev": get_rev(c),
+        "seeded": seeded(c),
+        "counts": dict((k, len(v)) for k, v in data.items()),
+        "data": data,
+        "blobs": blobs,
+        "billing": billing_events_list(c, BILLING_KEEP),
+        "settings": {"backup": schedule if isinstance(schedule, dict) else backup_schedule(c)},
+    }
+
+
+def prune_backups():
+    """서버 로컬 스냅샷은 최근 7일치만(많아도 30개) 남긴다."""
+    bdir = backup_folder()
+    try:
+        files = [os.path.join(bdir, n) for n in os.listdir(bdir)
+                 if n.startswith("hall-order-backup-") and n.endswith(".json")]
+    except Exception:
+        return 0
+    files.sort(key=lambda p: os.path.getmtime(p), reverse=True)
+    cutoff = time.time() - BACKUP_KEEP_DAYS * 86400
+    removed = 0
+    for i, p in enumerate(files):
+        try:
+            if i >= BACKUP_KEEP_FILES or os.path.getmtime(p) < cutoff:
+                os.remove(p)
+                removed += 1
+        except Exception:
+            pass
+    return removed
+
+
+def save_backup_file(payload):
+    bdir = backup_folder()
+    stamp = datetime.now()
+    base = "hall-order-backup-" + stamp.strftime("%Y-%m-%d") + "-" + stamp.strftime("%H%M%S")
+    path = os.path.join(bdir, base + ".json")
+    n = 1
+    while os.path.exists(path):
+        path = os.path.join(bdir, "%s-%d.json" % (base, n))
+        n += 1
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
+    os.replace(tmp, path)
+    try:
+        size = os.path.getsize(path)
+    except Exception:
+        size = 0
+    return {"name": os.path.basename(path), "bytes": size, "path": path}
+
+
+def run_backup(reason="manual"):
+    """스냅샷을 만들어 서버 backups/ 에 저장하고 (정보, 스냅샷) 을 돌려준다."""
+    c = db()
+    try:
+        init_db(c)
+        schedule = backup_schedule(c)
+        payload = build_backup(c, schedule)
+        meta = save_backup_file(payload)
+        info = {"name": meta["name"], "bytes": meta["bytes"],
+                "created_at_iso": payload["created_at_iso"], "rev": payload["rev"],
+                "counts": payload["counts"], "reason": reason,
+                "target": schedule.get("target", "drive")}
+        hist = state_json(c, HISTORY_KEY, []) or []
+        if not isinstance(hist, list):
+            hist = []
+        hist = [h for h in hist if isinstance(h, dict)]
+        hist.insert(0, info)
+        # 백업 이력은 state 에만 적는다 — 화면 데이터가 아니라 서버 설정이라 rev 를 올리지 않는다
+        # (rev 를 올리면 모든 기기가 전체를 다시 내려받는다).
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            set_state(c, LAST_BACKUP_KEY, dumps(info))
+            set_state(c, HISTORY_KEY, dumps(hist[:30]))
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+        prune_backups()
+        return info, payload
+    finally:
+        c.close()
+
+
+_last_auto_check = {"at": 0.0}
+
+
+def maybe_auto_backup():
+    """날짜가 바뀌고 지정 시각이 지났으면 1일 1회 자동 스냅샷(요청이 올 때 확인)."""
+    now = time.time()
+    if now - _last_auto_check["at"] < 60:
+        return None
+    _last_auto_check["at"] = now
+    c = db()
+    try:
+        init_db(c)
+        sched = backup_schedule(c)
+        if not sched["on"]:
+            return None
+        today = datetime.now().strftime("%Y-%m-%d")
+        last = state_json(c, LAST_BACKUP_KEY, None) or {}
+        if str(last.get("created_at_iso") or "")[:10] == today:
+            return None  # 오늘은 이미 한 부 있다
+        try:
+            hh, mm = [int(x) for x in sched["time"].split(":")]
+        except (TypeError, ValueError):
+            hh, mm = 4, 0
+        t = datetime.now()
+        if (t.hour, t.minute) < (hh, mm):
+            return None  # 아직 오늘 백업 시각 전
+    finally:
+        c.close()
+    info, _ = run_backup("auto")
+    return info
+
+
+@app.before_request
+def _auto_backup_hook():
+    path = request.path or ""
+    if not path.startswith("/api/"):
+        return None
+    if path.startswith("/api/backup") or path.startswith("/api/restore"):
+        return None  # 백업·복구 요청은 그 자체로 한 부를 만들기 때문에 겹쳐 만들지 않는다
+    try:  # 자동 백업이 실패해도 주문·조회는 그대로 처리한다
+        maybe_auto_backup()
+    except Exception:
+        pass
+    return None
+
+
+@app.get("/api/backup")
+def api_backup():
+    """DB 전체 스냅샷을 .json 파일로 내려준다(서버 backups/ 에도 한 부 남긴다)."""
+    info, payload = run_backup("download")
+    text = json.dumps(payload, ensure_ascii=False)
+    fname = "hall-order-backup-%s.json" % datetime.now().strftime("%Y-%m-%d")
+    resp = Response(text, mimetype="application/json")
+    resp.headers["Content-Disposition"] = 'attachment; filename="%s"' % fname
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Backup-File"] = info["name"]
+    resp.headers["X-Backup-Rev"] = str(info.get("rev") or 0)
+    resp.headers["X-Backup-Counts"] = dumps(info.get("counts") or {})
+    return resp
+
+
+@app.post("/api/restore")
+def api_restore():
+    """백업 JSON 스냅샷으로 DB 를 통째로 복원한다(한 트랜잭션 · rev +1)."""
+    payload = None
+    f = request.files.get("file") if request.files else None
+    if f is not None:
+        try:
+            payload = json.loads(f.read().decode("utf-8", "replace"))
+        except Exception:
+            payload = None
+    if payload is None:
+        d = body()
+        payload = d.get("backup") if isinstance(d.get("backup"), dict) else d
+    if not isinstance(payload, dict):
+        return jsonify(ok=False, error="백업 JSON 을 읽지 못했습니다"), 400
+    try:
+        ver = int(payload.get("version") or BACKUP_VERSION)
+    except (TypeError, ValueError):
+        ver = BACKUP_VERSION
+    if ver > BACKUP_VERSION:
+        return jsonify(ok=False, error="더 새 버전의 백업 파일입니다(v%d) · 앱을 업데이트해 주세요" % ver), 400
+
+    raw = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    kinds = {}
+    for key, rows in raw.items():
+        kind = KIND_ALIAS.get(str(key))
+        if not kind or kind in kinds or rows is None:
+            continue
+        if not isinstance(rows, list):
+            return jsonify(ok=False, error="%s 데이터가 목록이 아닙니다" % key), 400
+        items = []
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            rid = str(r.get("id") or "").strip()
+            if not rid:
+                continue
+            rec = dict(r)
+            rec["id"] = rid
+            items.append(rec)
+        kinds[kind] = items
+    if not kinds:
+        return jsonify(ok=False, error="복구할 데이터가 없습니다(빈 백업 파일)"), 400
+    total = sum(len(v) for v in kinds.values())
+    if total <= 0 and payload.get("seeded") is not False:
+        return jsonify(ok=False, error="복구할 기록이 없습니다 · 백업 파일을 다시 확인해 주세요"), 400
+
+    blobs = payload.get("blobs") if isinstance(payload.get("blobs"), dict) else {}
+    bills = payload.get("billing") if isinstance(payload.get("billing"), list) else None
+    want_seed = payload.get("seeded") is not False
+    stg = payload.get("settings")
+    stg = stg.get("backup") if isinstance(stg, dict) else None
+
+    def run(c, rev):
+        # 지우는 것도 변경이다 — 백업에 없던 항목이 다른 기기에서도 사라지도록 tombstone 을 남긴다
+        for row in c.execute("SELECT kind,id FROM entities").fetchall():
+            drop(c, row["kind"], row["id"], rev)
+        c.execute("DELETE FROM blobs")
+        saved = []
+        for kind, items in kinds.items():
+            for rec in items:
+                put(c, kind, rec["id"], rec, rev)
+            saved.append({"kind": kind, "count": len(items)})
+        # 가맹점 결제·승인 이력도 백업에 있었다면 되살린다(없는 예전 백업은 그대로 빈 목록)
+        c.execute("DELETE FROM billing_events")
+        nbill = 0
+        for ev in (bills or [])[:BILLING_KEEP]:
+            if isinstance(ev, dict) and ev.get("id"):
+                _insert_billing_row(c, ev)
+                nbill += 1
+        saved.append({"kind": "billing", "count": nbill})
+        nblob = 0
+        for key, b in blobs.items():
+            if isinstance(b, dict):
+                data, mime = b.get("data"), b.get("mime")
+            elif isinstance(b, str):
+                data, mime = b, None
+            else:
+                continue
+            if not isinstance(data, str) or not data.startswith("data:"):
+                continue
+            if not mime:
+                try:
+                    mime = data[5:data.index(";")]
+                except Exception:
+                    mime = "image/jpeg"
+            c.execute("INSERT OR REPLACE INTO blobs(key,mime,data,rev) VALUES(?,?,?,?)",
+                      (str(key), str(mime), data, rev))
+            nblob += 1
+        set_state(c, "seeded", "1" if want_seed else "0")
+        if isinstance(stg, dict):  # 백업에 들어 있던 자동 백업 설정도 같이 되살린다
+            cur = backup_schedule(c)
+            if "on" in stg:
+                cur["on"] = bool(stg.get("on"))
+            t = hhmm(stg.get("time"))
+            if t:
+                cur["time"] = t
+            if str(stg.get("target") or "") in ("drive", "server"):
+                cur["target"] = str(stg["target"])
+            set_state(c, SCHEDULE_KEY, dumps(cur))
+        saved.append({"kind": "restore", "id": "all", "blobs": nblob,
+                      "counts": dict((k, len(v)) for k, v in kinds.items())})
+        return saved
+
+    return write(run)
+
+
+@app.get("/api/backup/schedule")
+def api_backup_schedule_get():
+    c = db()
+    try:
+        init_db(c)
+        sched = backup_schedule(c)
+        last = state_json(c, LAST_BACKUP_KEY, None) or {}
+        hist = state_json(c, HISTORY_KEY, []) or []
+        bdir = backup_folder()
+        alive = []
+        if isinstance(hist, list):
+            for h in hist:
+                if not isinstance(h, dict) or not h.get("name"):
+                    continue
+                if os.path.exists(os.path.join(bdir, str(h["name"]))):
+                    alive.append(h)
+        return jsonify(ok=True, schedule=sched,
+                       last_backup_at=str(last.get("created_at_iso") or ""),
+                       last_backup=last, snapshots=alive[:12],
+                       targets=[{"id": k, "label": v} for k, v in BACKUP_TARGETS],
+                       folder=os.path.basename(BACKUP_DIR), keep_days=BACKUP_KEEP_DAYS,
+                       now_iso=now_iso())
+    finally:
+        c.close()
+
+
+@app.post("/api/backup/schedule")
+def api_backup_schedule_post():
+    d = body()
+    cur = dict(DEFAULT_SCHEDULE)
+    c = db()
+    try:
+        init_db(c)
+        cur = backup_schedule(c)
+        if "on" in d:
+            cur["on"] = bool(d.get("on"))
+        if "time" in d:
+            t = hhmm(d.get("time"))
+            if not t:
+                return jsonify(ok=False, error="백업 시각은 04:00 처럼 HH:MM 으로 보내 주세요"), 400
+            cur["time"] = t
+        if "target" in d:
+            tg = str(d.get("target") or "")
+            if tg not in ("drive", "server"):
+                return jsonify(ok=False, error="백업 대상은 drive 또는 server 입니다"), 400
+            cur["target"] = tg
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            set_state(c, SCHEDULE_KEY, dumps(cur))
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+    finally:
+        c.close()
+    out = {"ok": True, "schedule": cur, "saved": [{"kind": "backup_schedule", "id": "daily"}]}
+    if d.get("run_now"):
+        info, _ = run_backup("manual")
+        out["backup"] = info
+        out["last_backup_at"] = info.get("created_at_iso")
+    return jsonify(out)
+
+
+# ────────────────────────────────────────────────────────────
+# v12 · 가맹점 가입 신청 · 본사 승인/정지 · 입금 자동 승인 웹훅
+#   POST /api/tenant/register   가입 신청 → pending(잠금) + 고유 매장코드
+#   POST /api/tenant/status     본사가 approved(+30일/지정일) · suspended · pending 으로 바꿈
+#   POST /api/billing/webhook   PG·무통장 입금 알림 → 대기/만료 매장 자동 승인·연장
+#   GET  /api/billing/events    본사 화면용 최근 결제/승인 로그 + KPI
+# ────────────────────────────────────────────────────────────
+@app.post("/api/tenant/register")
+def api_tenant_register():
+    d = body()
+    name = str(d.get("storeName") or "").strip()
+    if not name:
+        return jsonify(ok=False, error="가게 이름(storeName)이 필요합니다"), 400
+    owner = str(d.get("ownerName") or "").strip()
+    phone = str(d.get("ownerPhone") or "").strip()
+    deposit = str(d.get("depositName") or "").strip() or owner or name
+    try:
+        tables = int(d.get("requestedTables") or 10)
+    except (TypeError, ValueError):
+        tables = 10
+    tables = max(1, min(60, tables))
+    try:
+        fee = int(d.get("monthlyFee") or DEFAULT_LICENSE_FEE)
+    except (TypeError, ValueError):
+        fee = DEFAULT_LICENSE_FEE
+    fee = max(0, min(1000000, fee))
+    plan = str(d.get("planName") or "베이직 월 구독").strip() or "베이직 월 구독"
+
+    def run(c, rev):
+        used = set()
+        for st in all_of(c, "stores"):
+            used.add(str(ensure_license(st)["license"]["storeCode"]))
+        code = new_store_code(used)
+        sid = "s_" + uuid.uuid4().hex[:8]
+        while find(c, "stores", sid):
+            sid = "s_" + uuid.uuid4().hex[:8]
+        today = _today()
+        st = {
+            "id": sid, "name": name, "short": name, "biz": "", "tel": phone,
+            "addr": "", "lat": None, "lng": None, "phoneRequired": True,
+            "drinkSelf": False, "plan": plan, "fee": 0, "start": today, "until": "",
+            "state": "pending",
+            "ad": {"on": False, "sec": 5, "title": "", "text": "", "adv": ""},
+            "promo": {"on": False, "badge": "", "title": "", "text": "", "pos": "top"},
+            "kdsSound": "chime", "tables": tables, "paid": False, "menuEdit": True,
+            "kakao": {"on": False}, "notice": {"on": True, "text": ""},
+            "cover": "", "tblMode": "phone",
+            "license": {
+                "status": "pending", "planName": plan, "maxTables": tables,
+                "monthlyFee": fee, "expiresAt": "", "ownerName": owner,
+                "ownerPhone": phone, "storeCode": code, "lastPaidAt": "",
+                "depositName": deposit,
+            },
+        }
+        put(c, "stores", sid, st, rev)
+        ev = log_billing(c, type="register", storeId=sid, storeCode=code, storeName=name,
+                         depositName=deposit, amount=0, status="pending",
+                         note="가입 신청 · 본사 승인 대기", source="본사")
+        return [{"kind": "stores", "id": sid}], {
+            "store": ensure_license(st), "storeCode": code, "status": "pending",
+            "event": ev, "kpi": tenant_kpi(c),
+        }
+
+    return write_extra(run)
+
+
+@app.post("/api/tenant/status")
+def api_tenant_status():
+    d = body()
+    sid = str(d.get("id") or d.get("storeId") or "").strip()
+    code = str(d.get("storeCode") or "").strip()
+    status = str(d.get("status") or "").strip().lower()
+    if status not in LICENSE_STATUSES:
+        return jsonify(ok=False, error="status 는 approved · pending · suspended 중 하나입니다"), 400
+    if not sid and not code:
+        return jsonify(ok=False, error="storeCode 또는 id 가 필요합니다"), 400
+    exp_given = str(d.get("expiresAt") or "").strip()[:10]
+    if exp_given and not re.match(r"^\d{4}-\d{2}-\d{2}$", exp_given):
+        return jsonify(ok=False, error="expiresAt 은 YYYY-MM-DD 형식입니다"), 400
+    try:
+        days = int(d.get("days") or LICENSE_TERM_DAYS)
+    except (TypeError, ValueError):
+        days = LICENSE_TERM_DAYS
+    days = max(1, min(3650, days))
+
+    def run(c, rev):
+        st = find(c, "stores", sid) if sid else find_store_by_code(c, code)
+        if not st:
+            raise ApiError("매장을 찾지 못했습니다", 404)
+        lic = ensure_license(st)["license"]
+        prev = lic["status"]
+        today = _today()
+        if status == "approved":
+            if exp_given:
+                lic["expiresAt"] = exp_given
+            else:
+                base = lic.get("expiresAt") or ""
+                if not base or base < today:
+                    base = today
+                lic["expiresAt"] = _date_plus(base, days)
+            lic["status"] = "approved"
+            st["state"] = "active"
+            st["until"] = lic["expiresAt"]
+        elif status == "suspended":
+            lic["status"] = "suspended"
+            st["state"] = "suspended"
+        else:
+            lic["status"] = "pending"
+            st["state"] = "pending"
+        if d.get("lastPaidAt"):
+            lic["lastPaidAt"] = str(d["lastPaidAt"])
+        if d.get("depositName"):
+            lic["depositName"] = str(d["depositName"]).strip()
+        if d.get("planName"):
+            lic["planName"] = str(d["planName"]).strip()
+        st["license"] = lic
+        put(c, "stores", str(st["id"]), st, rev)
+        etype = "approve" if status == "approved" else ("suspend" if status == "suspended" else "pending")
+        ev = log_billing(c, type=etype, storeId=st["id"], storeCode=lic.get("storeCode") or "",
+                         storeName=st.get("name") or "", depositName=lic.get("depositName") or "",
+                         amount=0, status=status, expiresAt=lic.get("expiresAt") or "",
+                         note=str(d.get("note") or ("본사 승인 · %s → %s" % (prev, status))),
+                         source=str(d.get("source") or "본사"))
+        return [{"kind": "stores", "id": st["id"]}], {
+            "store": ensure_license(st), "event": ev, "kpi": tenant_kpi(c),
+        }
+
+    return write_extra(run)
+
+
+@app.post("/api/billing/webhook")
+def api_billing_webhook():
+    """PG(토스페이먼츠·포트원) 또는 무통장 입금 자동화가 호출하는 자동 승인 웹훅.
+
+    {storeCode} 또는 {depositName(입금자명)} + {amount} 로 매장을 찾아
+    status=approved · expiresAt +30일(또는 days) · lastPaidAt 기록 후 billing_events 에 남긴다.
+    환경변수 BILLING_WEBHOOK_SECRET 이 있으면 X-Webhook-Secret 헤더가 같아야 한다.
+    """
+    secret = os.environ.get("BILLING_WEBHOOK_SECRET") or ""
+    if secret:
+        got = request.headers.get("X-Webhook-Secret") or request.headers.get("X-Billing-Secret") or ""
+        if got != secret:
+            return jsonify(ok=False, error="X-Webhook-Secret 검증에 실패했습니다"), 401
+    d = body()
+    code = str(d.get("storeCode") or "").strip()
+    dep = str(d.get("depositName") or d.get("depositor") or d.get("sender") or "").strip()
+    raw_amount = d.get("amount")
+    try:
+        amount = int(str("" if raw_amount is None else raw_amount)
+                     .replace(",", "").replace("원", "").strip() or 0)
+    except (TypeError, ValueError):
+        amount = 0
+    if not code and not dep:
+        return jsonify(ok=False, error="storeCode 또는 depositName(입금자명)이 필요합니다"), 400
+    if amount <= 0:
+        return jsonify(ok=False, error="입금액(amount)이 필요합니다"), 400
+    dedupe = str(d.get("eventId") or d.get("transactionId") or d.get("idempotencyKey") or "").strip()
+    try:
+        days = int(d.get("days") or LICENSE_TERM_DAYS)
+    except (TypeError, ValueError):
+        days = LICENSE_TERM_DAYS
+    days = max(1, min(3650, days))
+    method = str(d.get("method") or d.get("pg") or "무통장 입금").strip()
+
+    def run(c, rev):
+        if dedupe:
+            dup = c.execute("SELECT id,at,status FROM billing_events WHERE dedupe=? LIMIT 1",
+                            (dedupe,)).fetchone()
+            if dup:
+                return [], {"matched": True, "duplicate": True, "approved": False,
+                            "event": {"id": dup["id"], "at": dup["at"], "status": dup["status"]},
+                            "message": "이미 처리한 결제입니다(중복 웹훅)"}
+        st = find_store_by_code(c, code) if code else find_store_by_deposit(c, dep)
+        if not st:
+            ev = log_billing(c, type="unmatched", storeCode=code, depositName=dep,
+                             amount=amount, method=method, status="unmatched",
+                             note="일치하는 매장을 찾지 못했습니다", source="웹훅", dedupe=dedupe)
+            return [], {"matched": False, "approved": False, "event": ev,
+                        "message": "일치하는 매장이 없습니다 · 매장코드나 입금자명을 확인해 주세요"}
+        lic = ensure_license(st)["license"]
+        need = int(lic.get("monthlyFee") or 0)
+        if need > 0 and amount < need:
+            ev = log_billing(c, type="underpaid", storeId=st["id"],
+                             storeCode=lic.get("storeCode") or "",
+                             storeName=st.get("name") or "",
+                             depositName=dep or lic.get("depositName") or "",
+                             amount=amount, method=method, status="underpaid",
+                             note="입금액 부족 · 필요 %d원 / 입금 %d원" % (need, amount),
+                             source="웹훅", dedupe=dedupe)
+            return [], {"matched": True, "approved": False, "store": ensure_license(st),
+                        "needAmount": need, "event": ev,
+                        "message": "입금액이 이용료(%d원)보다 적어 승인하지 않았습니다" % need}
+        today = _today()
+        base = lic.get("expiresAt") or ""
+        if not base or base < today:
+            base = today
+        lic["expiresAt"] = _date_plus(base, days)
+        lic["status"] = "approved"
+        lic["lastPaidAt"] = now_iso()
+        st["license"] = lic
+        st["state"] = "active"
+        st["until"] = lic["expiresAt"]
+        put(c, "stores", str(st["id"]), st, rev)
+        ev = log_billing(c, type="webhook", storeId=st["id"], storeCode=lic.get("storeCode") or "",
+                         storeName=st.get("name") or "",
+                         depositName=dep or lic.get("depositName") or "",
+                         amount=amount, method=method, status="approved",
+                         expiresAt=lic["expiresAt"],
+                         note="입금 자동 승인 · +%d일" % days, source="웹훅", dedupe=dedupe)
+        return [{"kind": "stores", "id": st["id"]}], {
+            "matched": True, "approved": True, "store": ensure_license(st),
+            "storeCode": lic.get("storeCode") or "", "expiresAt": lic["expiresAt"],
+            "lastPaidAt": lic["lastPaidAt"], "event": ev, "kpi": tenant_kpi(c),
+            "message": "입금 확인 · %s 자동 승인 · 만료 %s" % (st.get("name") or "",
+                                                       lic["expiresAt"]),
+        }
+
+    return write_extra(run)
+
+
+@app.get("/api/billing/events")
+def api_billing_events():
+    c = db()
+    try:
+        init_db(c)
+        try:
+            limit = int(request.args.get("limit") or 50)
+        except (TypeError, ValueError):
+            limit = 50
+        return jsonify(ok=True, events=billing_events_list(c, limit),
+                       kpi=tenant_kpi(c), types=list(BILLING_TYPES.items()),
+                       secret_required=bool(os.environ.get("BILLING_WEBHOOK_SECRET") or ""),
+                       now_iso=now_iso())
+    finally:
+        c.close()
+
+
+# ────────────────────────────────────────────────────────────
+# 페이지 서빙 (공개 웹서버 배포팩에서 사용 / 미니앱에서는 그냥 무해)
+# ────────────────────────────────────────────────────────────
+@app.get("/")
+@app.get("/index.html")
+def page():
+    if os.path.exists(os.path.join(BASE_DIR, "index.html")):
+        resp = send_from_directory(BASE_DIR, "index.html", mimetype="text/html")
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    return jsonify(ok=True, service="hall-order-saas", api="/api/load",
+                   hint="index.html 을 이 폴더에 두면 / 에서 열립니다")
+
+
+@app.errorhandler(413)
+def too_large(e):
+    return jsonify(ok=False, error="요청 본문이 너무 큽니다(사진은 1장씩 /api/blob 으로 올려 주세요)"), 413
+
+
+# ────────────────────────────────────────────────────────────
+# 실행
+# ────────────────────────────────────────────────────────────
+init_db()
+
+if __name__ == "__main__":
+    port = int(os.environ.get("PORT") or 8000)
+    host = os.environ.get("HOST") or "0.0.0.0"
+    try:
+        from waitress import serve  # 운영용(윈도우에서도 잘 돈다)
+        print("홀주문 SaaS · waitress http://%s:%d  (DB: %s)" % (host, port, DB_PATH))
+        serve(app, host=host, port=port, threads=8)
+    except ImportError:
+        print("홀주문 SaaS · flask dev server http://%s:%d  (DB: %s)" % (host, port, DB_PATH))
+        app.run(host=host, port=port, threaded=True, debug=False)

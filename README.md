@@ -1,0 +1,222 @@
+# 홀주문 SaaS · 공개 웹서버 배포팩
+
+매장 테이블 QR로 손님이 주문하면 **주방·카운터 화면에 실시간으로 들어오는** 홀주문 앱의
+독립 실행 웹서버 묶음입니다. 피클 앱 없이, 그냥 웹서버 하나로 돌아갑니다.
+데이터는 서버의 SQLite 파일(`hall_order.db`)에 저장되고, 여러 기기(손님 폰·주방 태블릿·카운터 PC)가
+2.5초마다 같은 서버와 맞춰 보며 주문·주방 완료·정산을 공유합니다.
+
+## 폴더 구성
+
+| 파일 | 하는 일 |
+| --- | --- |
+| `app.py` | Flask + SQLite 서버. 화면(`/`)과 모든 `/api/...` 를 함께 서빙합니다. |
+| `index.html` | 매장 화면 한 장(주문자·주방·카운터·관리자). 이 파일 하나에 모든 화면이 들어 있습니다. |
+| `seed_data.py` | 처음 실행할 때 넣는 데모 데이터(지점 3곳 · 메뉴 16개). `app.py` 가 불러 씁니다. |
+| `backups/` | 자동 백업이 만드는 DB 스냅샷(`hall-order-backup-YYYY-MM-DD-HHMMSS.json`)이 쌓이는 폴더입니다. 처음 실행하면 자동으로 생기고, 최근 7일치만 남습니다. |
+| `requirements.txt` | 필요한 파이썬 패키지 (flask, gunicorn / 윈도우는 waitress) |
+| `Procfile` | Railway·Render 가 그대로 읽는 실행 명령 (`gunicorn app:app`) |
+| `render.yaml` | Render 1클릭(Blueprint) 배포 설정 — 서비스 이름 `hall-order-saas`, 무료 플랜, Python 런타임 |
+
+## 1. 내 PC에서 바로 실행
+
+파이썬 3.10 이상이 필요합니다.
+
+```bash
+cd hall-order-saas-web
+python -m pip install -r requirements.txt
+python app.py
+```
+
+- 윈도우: `py -3 -m pip install -r requirements.txt` → `py -3 app.py`
+- 실행되면 브라우저에서 **http://localhost:8000** 을 엽니다.
+- 처음 열면 데모 데이터(이천본점·강남점·송도점, 대기 주문 3건, 정산 기록)가 자동으로 들어갑니다.
+- 서버를 끄면 데이터는 `hall_order.db` 에 그대로 남습니다. 다시 켜면 이어서 씁니다.
+
+포트를 바꾸려면:
+
+```bash
+PORT=9000 python app.py        # 윈도우(PowerShell): $env:PORT=9000; py -3 app.py
+```
+
+## 2. 같은 와이파이에서 폰으로 테스트 (매장 시뮬레이션)
+
+1. 서버를 켠 PC 의 IP 주소를 확인합니다.
+   - 윈도우: `ipconfig` → IPv4 주소 (예: `192.168.0.12`)
+   - 맥/리눅스: `ip a` 또는 `ifconfig` → `192.168.x.x`
+2. **방화벽에서 8000 포트를 허용**합니다.
+   - 윈도우: "Windows Defender 방화벽" → 고급 설정 → 인바운드 규칙 → 새 규칙 → 포트 → TCP 8000 → 허용
+   - 맥: 시스템 설정 → 네트워크 → 방화벽 → 옵션에서 python 허용
+3. 폰 브라우저에서 아래 주소를 엽니다.
+   - 매장 화면(4개 역할 탭): `http://192.168.0.12:8000/`
+   - **손님 주문 화면**(테이블 3번): `http://192.168.0.12:8000/?branch=s1&table=3&guest=1`
+4. 폰과 PC 를 나란히 두고 확인해 보세요.
+   - 손님 폰에서 주문 → PC 주방 화면에 **새 주문 티켓 + 알림음**
+   - 주방에서 "조리 완료" → 손님 폰 "내 주문"과 카운터 테이블 금액이 함께 바뀜
+   - 카운터에서 정산 → 다른 기기의 계산완료 목록에 바로 표시
+
+> `?branch=s1` 은 지점 ID 입니다(데모: `s1` 이천본점, `s2` 강남점, `s3` 송도점).
+> `table=3` 은 테이블 번호, `guest=1` 은 역할 탭을 숨긴 손님 화면입니다.
+
+### 테이블 QR 인쇄
+
+관리자 → **테이블 QR** 에서 QR 카드를 SVG/인쇄로 뽑을 수 있습니다.
+공개 웹서버(주소가 `http://` 또는 `https://`)로 열었을 때는 QR 안에
+`http://<서버주소>/?branch=s1&table=3&tk=...&guest=1` 같은 **실제 접속 주소**가 들어가서,
+손님이 폰 카메라로 찍으면 곧바로 그 테이블의 주문 화면이 열립니다.
+(피클 앱 안에서 열었을 때는 예전처럼 `pickle://hall?...` 주소가 들어갑니다.)
+
+## 3. 무료로 인터넷에 올리기 (Railway · Render)
+
+집 PC 를 켜 두지 않아도 되게, 무료 플랜으로 배포하는 방법입니다. 두 곳 모두 이 폴더를 그대로 올리면 됩니다.
+
+### 공통 — GitHub 에 올리기
+
+```bash
+cd hall-order-saas-web
+git init
+git add .
+git commit -m "홀주문 SaaS 웹서버"
+git branch -M main
+git remote add origin https://github.com/<내계정>/hall-order-saas.git
+git push -u origin main
+```
+
+`hall_order.db` 는 올리지 마세요(서버에서 새로 만들어집니다). `.gitignore` 에 넣으면 됩니다.
+
+### Railway (가장 간단)
+
+1. https://railway.app → GitHub 로그인 → **New Project → Deploy from GitHub repo** → 방금 올린 저장소 선택
+2. Railway 가 `requirements.txt` 와 `Procfile` 을 자동으로 읽어 배포합니다(따로 설정할 것 없음).
+3. **Settings → Networking → Generate Domain** 을 누르면 `https://xxxx.up.railway.app` 주소가 나옵니다.
+4. 그 주소를 폰/PC 에서 열면 매장 화면이 뜹니다. 손님용은
+   `https://xxxx.up.railway.app/?branch=s1&table=3&guest=1`
+5. 데이터를 계속 보관하려면 **Volumes → New Volume**(마운트 경로 `/data`)을 만들고,
+   환경변수 `DATA_DIR=/data` 를 추가하세요. (무료 체험 크레딧이 소진되면 서비스가 잠시 멈춥니다.)
+
+### Render (무료 웹 서비스)
+
+> 이 폴더에는 **`render.yaml`** 이 들어 있습니다. Render 에서 **New + → Blueprint** 로 이 저장소를 고르면
+> 서비스 이름(`hall-order-saas`)·런타임(Python)·빌드/실행 명령·무료 플랜이 자동으로 채워지므로,
+> 아래 수동 설정 대신 **Create** 만 누르면 됩니다. (수동으로 만들 때는 아래 1~3 을 그대로 따르세요.)
+
+1. https://render.com → GitHub 로그인 → **New + → Web Service** → 저장소 선택
+2. 설정
+   - Environment: `Python`
+   - Build Command: `pip install -r requirements.txt`
+   - Start Command: `gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4`
+   - Instance Type: `Free`
+3. **Create Web Service** → 몇 분 뒤 `https://내이름.onrender.com` 주소가 나옵니다.
+4. 무료 인스턴스는 15분간 접속이 없으면 잠들고, 다시 열 때 30초쯤 걸립니다.
+5. **데이터 보존**: Render 무료 플랜은 파일 시스템이 임시라서 재배포하면 `hall_order.db` 가 사라집니다.
+   오래 쓰려면 **Disks → Add Disk** (마운트 경로 `/data`, 유료) 후 환경변수 `DATA_DIR=/data` 를 넣으세요.
+
+### 배포 후 확인
+
+- `https://<주소>/api/health` → `{"ok": true, "rev": ..., "entities": ...}` 가 나오면 정상
+- `https://<주소>/api/load` → 지점·메뉴·주문 JSON
+- 매장 화면에서 주문을 하나 넣고, 폰에서 같은 주소를 열어 새로고침 없이 들어오는지 확인
+
+## 4. DB 백업 · 1클릭 복구 · 매일 자동 백업
+
+관리자 화면 위쪽의 **☁️ 구글 드라이브 백업** 탭에서 전부 처리합니다.
+
+1. **매일 자동 백업** — 스위치를 켜고 시각(03:00 / 04:00 / 05:00 또는 직접 입력)을 고릅니다. 정해진 시각이 지난 뒤 첫 요청이 오면 하루 한 번 DB 스냅샷을 `backups/` 에 만듭니다(최근 7일치 보관).
+2. **지금 DB 백업 다운로드** — 지점·메뉴·주문·정산·사진까지 `hall-order-backup-YYYY-MM-DD.json` 한 파일로 내려받습니다.
+3. **새 기기에서 1클릭 복구** — 새 핸드폰에서 관리자로 들어와 그 파일을 고르고 **복구 실행**을 누르면 지금 DB가 통째로 그 상태로 돌아갑니다.
+4. **최근 백업 이력** — 언제 · 몇 건 · 몇 KB 로 만들어졌는지 7건까지 보여 줍니다.
+5. **피클과 연결** — 탭 안의 버튼을 누르면 피클이 Google Drive 자동 업로드까지 대신 설정합니다(계정 확인은 사용자 몫). 연결 전에도 서버 `backups/` 에 매일 쌓입니다.
+
+손으로도 됩니다:
+
+```bash
+curl -OJ https://<주소>/api/backup          # 백업 파일 받기
+curl -X POST https://<주소>/api/restore -H 'Content-Type: application/json' \
+  -d @hall-order-backup-2026-12-15.json   # 그 파일로 복구
+```
+
+## 5. 본사(슈퍼 어드민) 승인 · 구독 관리 · 입금 자동 승인
+
+관리자 화면 위쪽의 **🏢 본사 승인·구독** 탭에서 가맹점(지점)을 승인하고 이용 기간을 관리합니다.
+
+- **KPI** — 전체 매장 · 이용 중 · 승인 대기 · 정지/만료 · 예상 월 구독매출(이용 중 매장 이용료 합).
+- **가입 신청** — 가게명 · 점주 · 입금자명 · 테이블 수를 넣고 **승인 대기 매장 생성**을 누르면 `pending` 상태로 매장코드(`HS-0000`)가 발급됩니다.
+  그 매장으로 주문자·주방·카운터 화면을 열면 **🔒 잠금 오버레이**가 떠 주문이 막히고, 매장코드·입금 안내·새로고침 버튼만 보입니다.
+- **가맹점 리스트** — 매장별 매장코드 · 상태 배지(이용중/승인대기/정지) · 만료일 · 테이블 한도와 `✅ 승인(+30일)` / `⏸️ 정지` / `🔑 코드복사` / `👀 주문 화면` 버튼.
+- **⚡ 입금·결제 자동 승인 웹훅** — 입금자명(또는 매장코드) + 입금액을 넣고 **입금 웹훅 전송**을 누르면 실제 `POST /api/billing/webhook` 이 호출되어 대기/만료 매장이 즉시 승인됩니다(만료일 +30일, 최근 입금 시각 기록).
+- **최근 결제/승인 로그** — 가입·승인·정지·입금 승인·금액 부족·미매칭이 시간순으로 쌓입니다.
+- **본사 PIN** — 기본은 매장 관리자 PIN `0000`으로 열려 있어 바로 체험할 수 있고, `🔐 본사 PIN(9999)으로 잠그기`로 본사 전용 잠금을 걸 수 있습니다(해제 PIN `9999`).
+
+### 상용 PG · 무통장 입금 자동화 연동
+
+PG 콘솔(토스페이먼츠·포트원)의 **웹훅 URL** 에 `https://<주소>/api/billing/webhook` 을 넣습니다.
+서버 환경변수 `BILLING_WEBHOOK_SECRET` 을 정해 두면 헤더 `X-Webhook-Secret` 이 그 값과 같아야만 처리합니다(값이 없으면 테스트용으로 열림).
+
+```bash
+# 토스페이먼츠/포트원 웹훅(또는 은행 입금 문자 자동화)이 보내는 형태
+curl -X POST https://<주소>/api/billing/webhook \
+  -H 'Content-Type: application/json' -H 'X-Webhook-Secret: <시크릿>' \
+  -d '{"storeCode":"HS-4821","amount":33000,"depositName":"홍길동","eventId":"tx_20261215_0001"}'
+# → {"ok":true,"matched":true,"approved":true,"expiresAt":"2027-01-14",...}
+```
+
+- `storeCode` 가 있으면 그 코드로, 없으면 `depositName`(입금자명, 띄어쓰기 무시)으로 **대기 → 만료 → 정지 → 이용중** 순서로 매장을 찾습니다.
+- 입금액이 그 매장의 월 이용료보다 적으면 승인하지 않고 `underpaid` 로그만 남깁니다.
+- 같은 `eventId` 가 다시 오면 만료일을 또 늘리지 않고 `duplicate` 로 답합니다(결제 중복 방지).
+
+## 6. 환경변수
+
+| 이름 | 기본값 | 설명 |
+| --- | --- | --- |
+| `PORT` | `8000` | 웹서버 포트 (Railway·Render 는 자동으로 넣어 줍니다) |
+| `HOST` | `0.0.0.0` | 바인딩 주소 |
+| `DATA_DIR` | 이 폴더 | `hall_order.db` 를 둘 폴더 (영구 볼륨을 쓸 때 지정) |
+| `BACKUP_DIR` | `DATA_DIR/backups` | 자동·수동 백업 스냅샷을 둘 폴더 |
+| `BILLING_WEBHOOK_SECRET` | (없음) | 정하면 `POST /api/billing/webhook` 이 `X-Webhook-Secret` 헤더를 검사합니다 |
+
+> Railway·Render 의 무료 플랜은 재배포하면 파일이 사라질 수 있습니다. `DATA_DIR=/data`(볼륨)를 잡아 두면 DB와 `backups/` 가 함께 보관되고, 그와 별개로 관리자 탭에서 백업 파일을 내려받아 두면 클라우드 없이도 새 기기에서 되살릴 수 있습니다.
+
+## 7. API (다른 프로그램에서도 쓸 수 있는 주소)
+
+| 메서드 · 경로 | 하는 일 |
+| --- | --- |
+| `GET /` | 매장 화면(index.html) |
+| `GET /api/load` | 전체 상태(지점·메뉴·주문·카운터항목·정산·주문번호) + `rev`. **호출할 때마다 같은 답** |
+| `GET /api/sync?since=<rev>` | `rev` 이후 바뀐 것만 + 삭제 목록(`deleted`) — 화면이 2.5초마다 부름 |
+| `GET /api/health` | 상태 점검 |
+| `POST /api/order` | 주문 생성/저장 (주문번호 자동, 중복 번호 자동 회피) |
+| `POST /api/order/update` · `/api/order/confirm` · `/api/order/delete` | 주문 수정 · 주방 확인 · 삭제 |
+| `POST /api/extra` · `/api/extra/update` · `/api/extra/delete` | 카운터 추가 항목 |
+| `POST /api/settle` · `/api/settle/update` · `/api/settle/cancel` | 정산(매출) 기록 |
+| `POST /api/merge` · `/api/unmerge` | 테이블 합석 · 되돌리기 |
+| `POST /api/split` | 나눠 계산(부분 정산 / 다른 테이블로 분리) |
+| `POST /api/menu` · `/api/menu/delete` | 메뉴 |
+| `POST /api/store` · `/api/store/delete` | 지점 설정 |
+| `POST /api/push` | 여러 변경을 **한 트랜잭션**으로 저장(화면이 쓰는 주 경로) |
+| `POST /api/blob` · `GET /api/blob/<key>` | 메뉴 사진·대표 사진(큰 이미지는 1장씩 업로드) |
+| `POST /api/reset` | 전체 초기화 후 데모 데이터로 복구 (`{"seed": false}` 면 빈 상태) |
+| `GET /api/backup` | DB 전체 스냅샷을 `hall-order-backup-YYYY-MM-DD.json` 으로 내려줌(+ `backups/` 에도 저장) |
+| `POST /api/restore` | 백업 JSON(또는 `{"backup": {...}}`, `file` 업로드)으로 DB 통째로 복구 · `rev` +1 |
+| `GET /api/backup/schedule` | 자동 백업 설정 · 마지막 백업 · 최근 이력 · 대상 클라우드 안내 |
+| `POST /api/backup/schedule` | `{"on":true,"time":"04:00","target":"drive"}` 저장, `run_now:true` 면 즉시 한 부 |
+| `POST /api/tenant/register` | 가맹점 가입 신청 → 승인 대기(`pending`) 매장 + 고유 매장코드 발급 |
+| `POST /api/tenant/status` | 본사가 매장 상태를 `approved`(만료일 +30일/지정일) · `suspended` · `pending` 으로 변경 |
+| `POST /api/billing/webhook` | PG·무통장 입금 알림 → 매장코드/입금자명으로 찾아 **자동 승인 · 만료일 +30일 · 입금 기록** |
+| `GET /api/billing/events` | 최근 결제/승인 로그 + 본사 KPI(전체·이용중·대기·정지·월 구독매출) |
+
+예시:
+
+```bash
+curl -X POST https://<주소>/api/order -H 'Content-Type: application/json' \
+  -d '{"storeId":"s1","table":3,"items":[{"mid":"m1","name":"김치찌개","price":9000,"qty":2}]}'
+```
+
+## 8. 운영 메모
+
+- **가맹점 라이선스**: 지점(store) 하나에 `license`(상태·요금제·테이블 한도·월 이용료·만료일·점주·입금자명·매장코드)가 붙습니다. 상태가 `approved` 가 아니거나 만료일이 지나면 그 매장 화면이 잠깁니다.
+- **잠금은 화면 게이트입니다**: 승인 전·정지·만료 매장의 주문자·주방·카운터 화면에 🔒 오버레이를 띄워 주문을 막지만, 이 서버의 API 자체에는 인증이 없습니다(데모 수준). 인터넷에 공개해 실제로 운영할 때는 앞단에 인증(프록시 토큰·IP 제한)을 두고, `BILLING_WEBHOOK_SECRET` 과 관리자 PIN 을 꼭 바꿔 두세요.
+- **백업**: 관리자 → **☁️ 구글 드라이브 백업** 에서 파일로 내려받거나, 서버의 `backups/` 폴더와 `hall_order.db` 를 통째로 복사해 두면 됩니다. 백업 파일에는 가맹점 결제/승인 이력도 함께 들어갑니다.
+- **초기화**: `POST /api/reset` (데모 데이터로 복구). 빈 매장으로 시작하려면 `{"seed": false}`.
+- **사진 크기**: 메뉴 사진은 기기에서 600px·품질 0.6으로 줄여 올립니다(서버 요청 192KB 제한 회피).
+- **개인정보**: 이 서버는 외부 계정이나 사용자 파일을 읽지 않습니다. DB 안의 주문 정보만 다룹니다.
+  매장 밖에 공개할 때는 주소를 아는 사람이 매장 화면(관리자 탭)까지 열 수 있으니,
+  운영할 때는 관리자 탭의 PIN(기본 `0000`)을 꼭 바꿔 두세요.

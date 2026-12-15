@@ -1,0 +1,6 @@
+hall_order.db
+hall_order.db-*
+backups/
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: hall-order-saas
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.6
+      # DATA_DIR 를 지정하지 않으면 app.py 가 있는 폴더에 SQLite(hall_order.db)를 만듭니다.
+      # 무료 플랜은 디스크(Volume)를 붙일 수 없어 새 배포 때 DB가 초기화됩니다.
+      # 실제 매장 운영 시에는 유료 디스크를 붙이고 DATA_DIR=/var/data 로 지정하세요.
