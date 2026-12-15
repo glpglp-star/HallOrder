@@ -2301,8 +2301,65 @@ function load(){
   S.meta={}; LS.keys(K.meta).forEach(function(k){ var o=LS.get(k,null); if(o&&o.id) S.meta[o.id]=o; });
 }
 
+/* ═════════ v13 · 매장 아이디(라이선스 매장코드 HS-####) — 같은 매장 기기를 아이디 하나로 붙인다 ═════════
+   · 매장 아이디 = 클라우드(테넌트) 아이디 = PC서버 저장 단위(?tenant=).
+   · 기기마다 이 아이디 하나만 같으면 같은 매장 자료를 함께 쓰고, 다르면 서로 보이지 않는다. */
+function storeCodeOf(st){ try{ return String(licOf(st).storeCode||'').toUpperCase(); }catch(e){ return ''; } }
+function tenantIdOf(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('tenantReset')) return '';
+    var v=q.get('tenant')||q.get('store');
+    if(v) return String(v).trim().toUpperCase();
+    var c=null; try{ c=JSON.parse(localStorage.getItem('hos.fb.cfg')||'null'); }catch(e2){ c=null; }
+    if(c&&c.tenantId) return String(c.tenantId).trim().toUpperCase();
+    var s=localStorage.getItem('hos.fb.storeCode');
+    if(s) return String(s).trim().toUpperCase();
+  }catch(e){}
+  return '';
+}
+function activeStoreCode(){ var st=null; try{ st=storeById(ui.store); }catch(e){ st=null; } return st?storeCodeOf(st):''; }
+function storeMatchCode(v){
+  var t=String(v||'').trim().toUpperCase(); if(!t) return null;
+  for(var i=0;i<S.stores.length;i++){
+    var s=S.stores[i];
+    if(s.id===t||s.short===v||s.name===v) return s.id;
+    if(storeCodeOf(s)===t) return s.id;
+  }
+  return null;
+}
+function saveStoreCode(code){
+  code=String(code||'').trim().toUpperCase();
+  if(!code) return false;
+  try{
+    var c=null; try{ c=JSON.parse(localStorage.getItem('hos.fb.cfg')||'null'); }catch(e2){ c=null; }
+    c=(c&&typeof c==='object')?c:{};
+    c.tenantId=code;
+    localStorage.setItem('hos.fb.cfg', JSON.stringify(c));
+    localStorage.setItem('hos.fb.storeCode', code);
+  }catch(e){ return false; }
+  return true;
+}
+function useStoreCode(code){
+  var sid=storeMatchCode(code);
+  if(!sid) return '';
+  ui.store=sid; ui.kdsStore=sid; ui.ctStore=sid; ui.adminStore=sid;
+  saveUI();
+  return sid;
+}
+function svrBlobUrl(key){ var t=tenantIdOf(); return 'api/blob/'+key+(t?'?tenant='+encodeURIComponent(t):''); }
+
 function storeById(id){ for(var i=0;i<S.stores.length;i++){ if(S.stores[i].id===id) return S.stores[i]; } return S.stores[0]; }
 function menuById(id){ for(var i=0;i<S.menu.length;i++){ if(S.menu[i].id===id) return S.menu[i]; } return null; }
+
+/* v13 · PC 서버(같은 와이파이)도 매장 아이디별로 따로 저장 —
+   api/… 요청 주소에 이 기기의 매장 아이디를 붙인다(아이디가 없으면 예전과 똑같이 하나의 DB). */
+function apiUrl(u){
+  var t='';
+  try{ t=tenantIdOf(); }catch(e){ t=''; }
+  if(!t||typeof u!=='string'||u.indexOf('api/')<0) return u;
+  return u+(u.indexOf('?')<0?'?':'&')+'tenant='+encodeURIComponent(t);
+}
 
 /* ═════════════════════ v10 · 서버(Flask + SQLite) 동기화 ═════════════════════
    · window.initialData 가 있으면(미니앱 백엔드 / 공개 웹서버) 서버 DB 상태에서 시작하고,
@@ -2316,6 +2373,10 @@ var SYNC_PREFIX=[['hos.store.','stores'],['hos.mitem.','menus'],['hos.order.','o
                   ['hos.extra.','extras'],['hos.settle.','settles'],['hos.meta.','meta']];
 var SYNC_KINDS=['stores','menus','orders','extras','settles','meta'];
 function svrOn(){ return SYNC.mode==='server'&&typeof fetch==='function'; }
+/* v13 · 동기화가 살아 있는가 — HTTP 서버 모드이거나 Firebase 모드.
+   svrOn() 은 서버 API(fetch 'api/…')를 부르는 v11 백업·v12 본사 코드가 계속 쓰므로
+   "HTTP 서버" 의미를 유지하고, 동기화 큐 쪽만 이 syncOn() 을 본다. */
+function syncOn(){ return svrOn()||SYNC.mode==='firebase'; }
 function svrKeyOf(kind){
   for(var i=0;i<SYNC_PREFIX.length;i++){ if(SYNC_PREFIX[i][1]===kind) return SYNC_PREFIX[i][0]; }
   return null;
@@ -2329,6 +2390,8 @@ function svrInfoOf(k){
 }
 /* 큰 사진(data URI)은 본문 192KB 제한을 넘기므로 blob 으로 1장씩 올리고 주소만 남긴다 */
 function svrPayload(kind,id,obj){
+  /* v13 · Firebase 모드: 문서 1MB 제한에 맞춰 큰 사진을 정리한 사본을 올린다 */
+  if(SYNC.mode==='firebase'){ var fb=window.HOS_FB; return (fb&&fb.clean)?fb.clean(obj):obj; }
   if(!obj||typeof obj!=='object') return obj;
   var out={}, k;
   for(k in obj) out[k]=obj[k];
@@ -2341,7 +2404,7 @@ function svrPayload(kind,id,obj){
       var key='m-'+id+'-'+i;
       SYNC.photos[key]=s;
       if(SYNC.photoOrder.indexOf(key)<0) SYNC.photoOrder.push(key);
-      ph.push('api/blob/'+key);
+      ph.push(svrBlobUrl(key));
     });
     out.photos=ph;
   }
@@ -2351,13 +2414,14 @@ function svrPayload(kind,id,obj){
       var ck='s-'+id+'-cover';
       SYNC.photos[ck]=obj.cover;
       if(SYNC.photoOrder.indexOf(ck)<0) SYNC.photoOrder.push(ck);
-      out.cover='api/blob/'+ck;
+      out.cover=svrBlobUrl(ck);
     }
   }
   return out;
 }
 function svrHook(k,mode,v){
-  if(SYNC.mode!=='server'||SYNC.applying) return;
+  /* v13 · 서버 모드와 Firebase 모드 모두 같은 큐에 쌓는다 */
+  if(!syncOn()||SYNC.applying) return;
   var info=svrInfoOf(k);
   if(!info||!info.id) return;
   var qk=info.kind+'|'+info.id;
@@ -2366,7 +2430,7 @@ function svrHook(k,mode,v){
   svrSchedule();
 }
 function svrSchedule(){
-  if(!svrOn()||SYNC.timer) return;
+  if(!syncOn()||SYNC.timer) return;
   SYNC.timer=setTimeout(function(){ SYNC.timer=null; svrFlush(); },220);
 }
 function svrNet(fn){
@@ -2375,6 +2439,8 @@ function svrNet(fn){
                    function(e){ SYNC.busy=false; SYNC.lastOk=0; throw e; });
 }
 function svrFlush(){
+  /* v13 · Firebase 모드면 HTTP 가 아니라 Firestore batch 로 내보낸다 */
+  if(SYNC.mode==='firebase'){ var fb=window.HOS_FB; if(fb&&fb.flush) fb.flush(); return; }
   if(!svrOn()) return;
   if(SYNC.busy){ svrSchedule(); return; }
   var changes=[], k;
@@ -2387,7 +2453,7 @@ function svrFlush(){
     if(i>=keys.length) return Promise.resolve(true);
     var key=keys[i++], data=SYNC.photos[key];
     return svrNet(function(){
-      return fetch('api/blob',{ method:'POST', headers:{'Content-Type':'application/json'},
+      return fetch(apiUrl('api/blob'),{ method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ key:key, data:data }) }).then(function(r){ return r.ok; });
     }).then(function(okp){ if(okp) delete SYNC.photos[key]; return stepPhoto(); },
             function(){ return stepPhoto(); });
@@ -2395,7 +2461,7 @@ function svrFlush(){
   stepPhoto().then(function(){
     if(!changes.length) return null;
     return svrNet(function(){
-      return fetch('api/push',{ method:'POST', headers:{'Content-Type':'application/json'},
+      return fetch(apiUrl('api/push'),{ method:'POST', headers:{'Content-Type':'application/json'},
         body:JSON.stringify({ changes:changes, since:SYNC.rev }) })
         .then(function(r){ return r.ok?r.json():null; });
     });
@@ -2414,7 +2480,7 @@ function svrPoll(){
   if(SYNC.busy){ if(SYNC.busyAt&&(Date.now()-SYNC.busyAt)>12000){ SYNC.busy=false; } else return; }
   SYNC.lastPull=Date.now();
   svrNet(function(){
-    return fetch('api/sync?since='+encodeURIComponent(String(SYNC.rev|0)),{ cache:'no-store' })
+    return fetch(apiUrl('api/sync?since=')+encodeURIComponent(String(SYNC.rev|0)),{ cache:'no-store' })
       .then(function(r){ return r.ok?r.json():null; });
   }).then(function(d){ if(d) svrApply(d,false); })['catch'](function(){ SYNC.errors++; });
 }
@@ -2472,10 +2538,27 @@ function svrRepaint(){
 function svrBoot(){
   var d=null;
   try{ d=(typeof window!=='undefined')?window.initialData:null; }catch(e){ d=null; }
-  if(!d||typeof d!=='object'||!d.stores||typeof d.rev!=='number') return false;
+  if(!d||typeof d!=='object'||!d.stores||typeof d.rev!=='number'){ svrBootFetch(); return false; }
   SYNC.mode='server';
   svrApply(d,true);
   return true;
+}
+/* v13 · 공개 웹서버/PC 서버(http)에서 열렸는데 첫 데이터(initialData)가 없으면 api/load 로 붙는다.
+   · 매장 아이디가 있으면 그 매장 DB 로 붙고(같은 와이파이의 같은 매장 기기끼리만), 없으면 서버 하나를 그대로 쓴다.
+   · 이미 이 기기에 매장 자료가 있는데 매장 아이디도 없으면 건드리지 않는다(예전처럼 이 기기 로컬). */
+function svrBootFetch(){
+  try{
+    if(typeof fetch!=='function') return;
+    if(location.protocol!=='http:'&&location.protocol!=='https:') return;
+    if(!tenantIdOf()) return;            /* 매장 아이디가 없으면 예전처럼 이 기기 로컬로 시작 */
+  }catch(e){ return; }
+  fetch(apiUrl('api/load'),{ cache:'no-store' }).then(function(r){ return r.ok?r.json():null; })
+    .then(function(d){
+      if(!(d&&typeof d==='object'&&d.stores&&typeof d.rev==='number')) return;
+      SYNC.mode='server';
+      svrApply(d,true);
+      load(); render(); svrStart();
+    })['catch'](function(){});
 }
 function svrStart(){
   if(!svrOn()||SYNC.started) return;
@@ -2492,6 +2575,468 @@ function svrStart(){
     window.addEventListener('pagehide',function(){ svrFlush(); });
   }catch(e){}
 }
+
+/* ═════════ v13 · Firebase(Firestore) 실시간 동기화 + 매장 아이디 연결 ═════════
+   · 기존 v10 서버 동기화(api/push · api/sync 폴링)와 같은 훅(svrHook · svrApply)을 그대로 쓰고,
+     전송만 Firestore 로 바꾼다. 화면 코드는 건드리지 않는다.
+   · 쓰기: LS 훅 → SYNC.queue → 220ms 모아 batch 로 Firestore 에 기록
+   · 읽기: onSnapshot 리스너 → 다른 기기가 바꾼 문서만 svrApply 로 반영 → 화면 즉시 갱신(+주방 알림음)
+   · 설정이 비어 있거나 SDK 를 못 불러오면 예전 로컬 모드로 그대로 동작한다.
+   · 이 블록은 앱 본체와 같은 스코프 안에 있다 — SYNC · LS · svrApply · storeMatchCode 를 그대로 쓴다.
+   · 테넌트 아이디(tenantId) = 매장 아이디(라이선스 매장코드, 예: HS-1001).
+     기기마다 "매장 아이디" 하나만 맞추면 같은 매장으로 붙는다. */
+(function(){
+  function fpReady(c){ return !!(c && c.firebase && c.firebase.apiKey && String(c.firebase.apiKey).indexOf('YOUR_') !== 0); }
+  function stored(){ try{ return JSON.parse(localStorage.getItem('hos.fb.cfg') || 'null'); }catch(e){ return null; } }
+  var CFG = fpReady(window.HOS_FIREBASE_CONFIG) ? window.HOS_FIREBASE_CONFIG : (fpReady(stored()) ? stored() : (window.HOS_FIREBASE_CONFIG || stored() || null));
+  var FB = window.HOS_FB = { on:false, guest:false, unsubs:[] };
+  var db = null, auth = null, T = '';
+  var QS = new URLSearchParams(location.search);
+  FB.guest = !!QS.get('guest');
+
+  /* ── 매장 아이디(테넌트) 정하기 ──
+     우선순위: 주소 파라미터(?tenant= / ?store=) → 저장된 hos.fb.cfg.tenantId
+              → 이 기기에 저장된 매장 아이디(hos.fb.storeCode) → 지금 선택된 매장의 매장코드 */
+  function savedCode(){
+    try{
+      var c = stored();
+      if(c && c.tenantId) return String(c.tenantId);
+      var v = localStorage.getItem('hos.fb.storeCode');
+      if(v) return String(v);
+    }catch(e){}
+    return '';
+  }
+  function codeOf(){
+    if(QS.get('tenantReset')) return '';
+    var v = QS.get('tenant') || QS.get('store') || savedCode();
+    if(!v && typeof activeStoreCode === 'function'){ try{ v = activeStoreCode(); }catch(e){} }
+    return String(v || '').trim().toUpperCase();
+  }
+  /* 기기에서 매장 아이디를 지웠을 때(?tenantReset=1)는 저장된 아이디도 함께 지운다 */
+  function resetCode(){
+    try{
+      var c = stored();
+      if(c && typeof c==='object'){ delete c.tenantId; localStorage.setItem('hos.fb.cfg', JSON.stringify(c)); }
+      localStorage.removeItem('hos.fb.storeCode');
+      localStorage.removeItem('hos.fb.tenant');
+    }catch(e){}
+  }
+  if(QS.get('tenantReset')) resetCode();
+
+  function enabled(){ return fpReady(CFG) && !!codeOf(); }
+  function enc(id){ return encodeURIComponent(String(id)); }
+  function dec(id){ try{ return decodeURIComponent(id); }catch(e){ return id; } }
+  function col(kind){ return db.collection('tenants').doc(T).collection(kind); }
+
+  /* ── 상태 배지 (하단 탭바 위 · 왼쪽) ── */
+  var badgeEl = null;
+  function badge(state, text){
+    try{
+      if(!badgeEl){
+        badgeEl = document.createElement('div');
+        badgeEl.style.cssText = 'position:fixed;left:8px;bottom:calc(66px + env(safe-area-inset-bottom));z-index:99999;padding:3px 9px;border-radius:999px;font:600 11px system-ui,sans-serif;pointer-events:none;opacity:.92';
+        document.body.appendChild(badgeEl);
+      }
+      var c = { live:['#0f5132','#d1e7dd'], off:['#664d03','#fff3cd'], err:['#842029','#f8d7da'] }[state] || ['#333','#eee'];
+      badgeEl.style.color = c[0]; badgeEl.style.background = c[1];
+      badgeEl.textContent = text;
+      badgeEl.style.display = (FB.guest && state === 'live') ? 'none' : '';   /* 손님 화면엔 정상일 때 숨김 */
+    }catch(e){}
+  }
+  FB.badge = badge;
+  FB.storeCode = codeOf;
+
+  /* ── SDK 로드 ── */
+  function loadScript(src){
+    return new Promise(function(res, rej){
+      var s = document.createElement('script');
+      var t = setTimeout(function(){ rej(new Error('load timeout: ' + src)); }, 6000);
+      s.src = src; s.onload = function(){ clearTimeout(t); res(); }; s.onerror = function(){ clearTimeout(t); rej(new Error('load fail: ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadSdk(){
+    if(window.firebase && firebase.firestore && firebase.auth) return Promise.resolve();
+    var base = CFG.sdkBase || 'https://www.gstatic.com/firebasejs/10.14.1/';
+    return loadScript(base + 'firebase-app-compat.js')
+      .then(function(){ return Promise.all([loadScript(base + 'firebase-auth-compat.js'), loadScript(base + 'firebase-firestore-compat.js')]); });
+  }
+
+  /* ── 인증: 직원 기기 = 이메일 로그인, 손님 QR = 익명 ── */
+  function authReady(){
+    return new Promise(function(res){
+      var done = false, un = null;
+      un = auth.onAuthStateChanged(function(u){
+        if(done) return; done = true;
+        if(typeof un === 'function') un();
+        res(u);
+      });
+      if(done && typeof un === 'function') un();
+    });
+  }
+  function loginOverlay(){
+    return new Promise(function(res){
+      var w = document.createElement('div');
+      w.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(15,40,30,.96);display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif';
+      w.innerHTML =
+        '<div style="background:#fff;border-radius:16px;padding:22px;width:min(340px,90vw);box-shadow:0 10px 40px rgba(0,0,0,.3)">' +
+        '<div style="font-weight:700;font-size:17px;margin-bottom:4px">직원 기기 로그인</div>' +
+        '<div style="font-size:12px;color:#666;margin-bottom:6px">매장 아이디 <b>' + T + '</b> 로 연결합니다.</div>' +
+        '<div style="font-size:12px;color:#666;margin-bottom:14px">여러 기기 실시간 연결을 위해 한 번만 로그인합니다.</div>' +
+        '<input id="hfE" type="email" placeholder="이메일" value="'+(function(){ try{ return (localStorage.getItem('hos.fb.email')||'').replace(/"/g,''); }catch(e){ return ''; } })()+'" autocomplete="username" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccc;border-radius:10px;margin-bottom:8px;font-size:15px">' +
+        '<input id="hfP" type="password" placeholder="비밀번호" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccc;border-radius:10px;margin-bottom:8px;font-size:15px">' +
+        '<div id="hfM" style="color:#b00020;font-size:12px;min-height:16px;margin-bottom:6px"></div>' +
+        '<button id="hfB" style="width:100%;padding:12px;border:0;border-radius:10px;background:#0f5132;color:#fff;font-weight:700;font-size:15px">로그인</button>' +
+        '<button id="hfC" style="width:100%;padding:10px;border:0;background:none;color:#666;font-size:13px;margin-top:4px">이 기기만 단독으로 쓰기</button></div>';
+      document.body.appendChild(w);
+      var $ = function(i){ return w.querySelector(i); };
+      $('#hfC').onclick = function(){ w.remove(); res(null); };
+      $('#hfB').onclick = function(){
+        $('#hfM').textContent = '';
+        auth.signInWithEmailAndPassword($('#hfE').value.trim(), $('#hfP').value)
+          .then(function(c){ try{ localStorage.setItem('hos.fb.email', c.user.email || ''); }catch(e){} w.remove(); res(c.user); })
+          .catch(function(e){ $('#hfM').textContent = '로그인 실패: ' + (e.code || e.message); });
+      };
+    });
+  }
+  function ensureAuth(){
+    return authReady().then(function(u){
+      if(u) return u;                       /* 저장된 로그인 유지 */
+      if(FB.guest) return auth.signInAnonymously().then(function(c){ return c.user; });
+      return loginOverlay();
+    });
+  }
+
+  /* ── 문서 ↔ 앱 객체 ── */
+  function wrap(c){
+    var o = c.obj || {};
+    var d = { json: JSON.stringify(o), kind: c.kind, updatedAt: firebase.firestore.FieldValue.serverTimestamp(), by: FB.deviceId };
+    if(o.storeId != null) d.storeId = o.storeId;
+    if(o.table != null) d.table = o.table;
+    if(o.source != null) d.source = o.source;
+    return d;
+  }
+  function parse(doc){
+    try{ var o = JSON.parse(doc.data().json); if(o && !o.id) o.id = dec(doc.id); return o; }catch(e){ return null; }
+  }
+  /* 사진은 문서 안에 그대로 둔다(문서 1MB 제한 안쪽으로만) */
+  FB.clean = function(obj){
+    if(!obj || typeof obj !== 'object') return obj;
+    var out = JSON.parse(JSON.stringify(obj));
+    if(JSON.stringify(out).length > 700000){
+      if(out.photos) out.photos = out.photos.filter(function(p){ return String(p).indexOf('data:') !== 0; });
+      if(typeof out.cover === 'string' && out.cover.indexOf('data:') === 0) delete out.cover;
+    }
+    return out;
+  };
+
+  /* ── 쓰기 ── */
+  FB.flush = function(){
+    if(!FB.on) return;
+    var changes = [], k;
+    for(k in SYNC.queue) changes.push(SYNC.queue[k]);
+    if(!changes.length) return;
+    SYNC.queue = {};
+    if(FB.guest) changes = changes.filter(function(c){ return c.kind === 'orders' || c.kind === 'meta'; });
+    if(!changes.length) return;
+    for(var i = 0; i < changes.length; i += 400){
+      (function(part){
+        if(!db){ return; }
+        var b = db.batch();
+        part.forEach(function(c){
+          var ref = col(c.kind).doc(enc(c.id));
+          if(c.op === 'del') b.delete(ref); else b.set(ref, wrap(c));
+        });
+        b.commit().then(function(){ SYNC.errors = 0; }).catch(function(e){
+          SYNC.errors++;
+          if(e && e.code === 'permission-denied'){ badge('err', '⚠ 쓰기 권한 없음'); return; }
+          part.forEach(function(c){ var qk = c.kind + '|' + c.id; if(!SYNC.queue[qk]) SYNC.queue[qk] = c; });   /* 일시 오류면 다시 시도 */
+        });
+      })(changes.slice(i, i + 400));
+    }
+  };
+
+  /* ── 최초 읽기: 서버가 비어 있으면 이 기기 데이터를 올리고, 있으면 서버 기준으로 맞춘다 ── */
+  function kindsToSync(){ return FB.guest ? ['stores', 'menus', 'meta', 'orders'] : SYNC_KINDS.slice(); }
+  function initialPull(){
+    var kinds = kindsToSync();
+    return Promise.all(kinds.map(function(k){ return col(k).get(); })).then(function(snaps){
+      var d = { full: true }, any = false;
+      snaps.forEach(function(s, i){
+        d[kinds[i]] = s.docs.map(parse).filter(Boolean);
+        if(!s.empty) any = true;
+      });
+      if(any){ d.seeded = true; svrApply(d, true); }
+      else if(!FB.guest){
+        SYNC_PREFIX.forEach(function(p){
+          LS.keys(p[0]).forEach(function(key){
+            var info = svrInfoOf(key);
+            if(!info) return;
+            SYNC.queue[info.kind + '|' + info.id] = { kind: info.kind, id: info.id, op: 'set', obj: FB.clean(LS.get(key, null)) };
+          });
+        });
+        FB.flush();
+      }
+    });
+  }
+
+  /* ── 실시간 수신 ── */
+  FB.listen = function(){
+    if(!FB.on) return;
+    kindsToSync().forEach(function(kind){
+      var un = col(kind).onSnapshot({ includeMetadataChanges: true }, function(snap){
+        badge(snap.metadata.fromCache ? 'off' : 'live', snap.metadata.fromCache ? '○ 오프라인 — 연결되면 자동 반영' : '● 실시간 연결 · ' + T);
+        var list = [], del = [], pre = svrKeyOf(kind);
+        snap.docChanges().forEach(function(ch){
+          if(ch.doc.metadata.hasPendingWrites) return;            /* 내가 방금 쓴 것은 다시 반영하지 않는다 */
+          if(ch.type === 'removed'){ del.push({ kind: kind, id: dec(ch.doc.id) }); return; }
+          var o = parse(ch.doc);
+          if(!o) return;
+          if(JSON.stringify(LS.get(pre + o.id, null)) === JSON.stringify(o)) return;   /* 이미 같은 값 */
+          list.push(o);
+        });
+        if(!list.length && !del.length) return;
+        var d = {}; d[kind] = list; d.deleted = del;
+        svrApply(d, false);                                        /* 저장 + 화면 다시 그리기 + 알림음 */
+      }, function(err){
+        badge('err', '⚠ 동기화 오류: ' + (err && err.code || ''));
+      });
+      FB.unsubs.push(un);
+    });
+    window.addEventListener('online',  function(){ badge('live', '● 다시 연결 중… · ' + T); });
+    window.addEventListener('offline', function(){ badge('off', '○ 오프라인 — 연결되면 자동 반영'); });
+  };
+  FB.stop = function(){
+    (FB.unsubs || []).forEach(function(un){ try{ if(typeof un === 'function') un(); }catch(e){} });
+    FB.unsubs = [];
+  };
+
+  /* ── 매장 아이디를 바꿀 때: 이전 매장 자료가 새 매장으로 새지 않게 이 기기를 비운다 ──
+     (매장 아이디만 같으면 같은 매장, 다르면 완전히 다른 매장 · 자료가 섞이면 안 된다) */
+  function clearDeviceData(){
+    try{
+      SYNC_PREFIX.forEach(function(p){ LS.keys(p[0]).forEach(function(k){ try{ LS.del(k); }catch(e){} }); });
+      try{ localStorage.removeItem(K.seed); }catch(e){}
+      SYNC.rev = 0; SYNC.queue = {}; SYNC.timer = null;
+    }catch(e){}
+  }
+  FB.clearDeviceData = clearDeviceData;   /* 시험·수동 초기화용 */
+
+  /* ═══ 기기 연결 — 매장 아이디 하나로 같은 매장에 붙인다 ═══ */
+  function makeCode(mode){
+    var u = auth && auth.currentUser, e = '';
+    try{ e = (u && !u.isAnonymous && u.email) || localStorage.getItem('hos.fb.email') || ''; }catch(x){}
+    var o = { t: T || codeOf(), f: CFG.firebase, m: mode || '', e: e };
+    return 'HOS1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+  }
+  function readCode(s){
+    s = String(s || ''); var i = s.indexOf('HOS1:'); if(i < 0) return null;
+    try{
+      var o = JSON.parse(decodeURIComponent(escape(atob(s.slice(i + 5).replace(/[^A-Za-z0-9+\/=]/g, '')))));
+      return (o && o.t && o.f && o.f.apiKey) ? o : null;
+    }catch(e){ return null; }
+  }
+  function pairSave(o){
+    try{
+      localStorage.setItem('hos.fb.cfg', JSON.stringify({ tenantId: String(o.t).toUpperCase(), firebase: o.f, sdkBase: (CFG && CFG.sdkBase) || undefined }));
+      localStorage.setItem('hos.fb.storeCode', String(o.t).toUpperCase());
+      if(o.e) localStorage.setItem('hos.fb.email', o.e);
+      if(o.m) localStorage.setItem('hos.fb.pendingMode', o.m);
+    }catch(e){}
+  }
+  FB.afterBoot = function(){
+    try{
+      var m = localStorage.getItem('hos.fb.pendingMode');
+      if(m && typeof applyDeviceMode === 'function'){ localStorage.removeItem('hos.fb.pendingMode'); applyDeviceMode(m); }
+    }catch(e){}
+  };
+  function copyText(s){
+    try{ if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(s).then(function(){ return true; }, function(){ return false; }); }catch(e){}
+    return Promise.resolve(false);
+  }
+  /* 공유/복사 — 안 되는 화면(피클 미니앱 화면 등)에서는 done('', 글) 으로 알려
+     화면에 그 글자를 그대로 띄워 길게 눌러 복사하게 한다(navigator.clipboard 가 없는 곳이 있다). */
+  function shareOrCopy(title, text, done){
+    function afterCopy(ok){
+      if(ok) done('보냈어요');
+      else done('', text);
+    }
+    try{
+      if(navigator.share){
+        navigator.share({ title: title, text: text }).then(function(){ done('보냈어요'); },
+          function(){ copyText(text).then(afterCopy); });
+        return;
+      }
+    }catch(e){}
+    copyText(text).then(afterCopy);
+  }
+
+  var LBL = 'display:block;font-size:11.5px;font-weight:800;letter-spacing:.02em;color:#6b6355;margin:0 0 5px;';
+  var BOX = 'width:100%;box-sizing:border-box;padding:11px;font-size:15px;border:1px solid #d8cfbf;border-radius:10px;';
+  var BTN = 'width:100%;padding:13px;border:0;border-radius:11px;font-weight:800;font-size:15px;margin-top:7px;';
+
+  function openPair(){
+    var code = codeOf();
+    var st = null;
+    try{ st = storeById(ui.store); }catch(e){ st = null; }
+    var nm = st ? String(st.name || '') : '';
+    var matched = !!(code && typeof storeMatchCode === 'function' && storeMatchCode(code));
+    var mode = FB.on ? ('● 클라우드 실시간 연결 · ' + T)
+             : (SYNC.mode === 'server' ? '● 같은 와이파이 서버에 연결됨'
+             : '○ 이 기기 단독 (연결 안 됨)');
+    var origin = '';
+    try{ if(location.protocol === 'http:' || location.protocol === 'https:') origin = location.origin; }catch(e){}
+    var lanUrl = origin ? (origin + '/?tenant=' + encodeURIComponent(code || '')) : '';
+    var inApp = !!(window.HOBridge && HOBridge.connectServer);
+    var w = document.createElement('div');
+    w.style.cssText = 'position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,sans-serif;padding:12px';
+    w.innerHTML =
+      '<div style="background:#fff;border-radius:18px;padding:18px;width:min(430px,96vw);max-height:92vh;overflow:auto;color:#1b1915">' +
+      '<div style="font-weight:800;font-size:18px">🔗 기기 연결</div>' +
+      '<div style="font-size:12.5px;color:#5b554a;margin:4px 0 10px;line-height:1.5">같은 매장 기기는 <b>매장 아이디</b>만 같으면 됩니다. 같은 와이파이면 PC 서버에, 아니면 인터넷(클라우드)으로 붙습니다.</div>' +
+      '<div style="background:#f4f1e9;border-radius:12px;padding:11px 12px;margin-bottom:12px">' +
+        '<div style="font-size:11.5px;color:#6b6355;font-weight:700">지금 이 기기</div>' +
+        '<div style="font-weight:800;font-size:15px;margin-top:2px">' + (nm ? esc(nm) : '매장 미선택') +
+          ' <span style="font-family:ui-monospace,monospace;font-size:13px;color:#0f5132">' + (code ? esc(code) : '아이디 없음') + '</span></div>' +
+        '<div style="font-size:12px;color:#5b554a;margin-top:3px">' + esc(mode) + '</div>' +
+        (code && !matched ? '<div style="font-size:11.5px;color:#8a6d1f;margin-top:4px">이 기기 자료에는 그 아이디의 매장이 아직 없습니다 · 연결되면 목록에 나타납니다.</div>' : '') +
+      '</div>' +
+      '<div style="background:#f3f7f5;border-radius:12px;padding:12px;margin-bottom:10px">' +
+        '<label style="' + LBL + '">① 매장 아이디 (같은 매장이면 같은 값)</label>' +
+        '<input id="hpId" value="' + esc(code) + '" placeholder="예) HS-1001" autocomplete="off" style="' + BOX + 'text-transform:uppercase;letter-spacing:.06em;font-family:ui-monospace,monospace">' +
+        '<button id="hpGo" style="' + BTN + 'background:#0f5132;color:#fff">이 매장 아이디로 연결</button>' +
+        '<div id="hpGoMsg" style="font-size:11.5px;color:#0f5132;min-height:15px;margin-top:5px"></div>' +
+      '</div>' +
+      '<div style="background:#f7f6f2;border-radius:12px;padding:12px;margin-bottom:10px">' +
+        '<label style="' + LBL + '">② 같은 와이파이 (PC 서버)</label>' +
+        '<div style="font-size:12px;color:#5b554a;line-height:1.5">PC에서 <b>서버켜기.bat</b> 을 켜면 그 주소로 붙습니다. 기기가 같은 공유기에 있으면 됩니다.</div>' +
+        '<div id="hpLanUrl" style="font-family:ui-monospace,monospace;font-size:11.5px;color:#4a443b;word-break:break-all;margin:6px 0">' + (lanUrl ? esc(lanUrl) : '지금은 앱 내부 화면(파일)이라 링크가 없습니다 · 아래에 서버 주소를 넣으세요') + '</div>' +
+        (inApp ?
+          '<input id="hpUrl" value="" placeholder="http://192.168.0.12:8000" autocomplete="off" style="' + BOX + 'margin-bottom:2px">' +
+          '<button id="hpSrv" style="' + BTN + 'background:#1f6feb;color:#fff">이 서버 주소로 연결</button>'
+          : '<div style="font-size:11.5px;color:#8a8272">앱(APK)에서는 상단 ⚙ 버튼에서 서버 주소를 넣을 수 있습니다.</div>') +
+        (lanUrl ? '<button id="hpLink" style="' + BTN + 'background:#e2e8e5;color:#222">매장 링크 복사 · 공유</button>' : '') +
+        '<div id="hpLanMsg" style="font-size:11.5px;color:#0f5132;min-height:15px;margin-top:5px"></div>' +
+      '</div>' +
+      '<div style="background:#f7f6f2;border-radius:12px;padding:12px">' +
+        '<label style="' + LBL + '">③ 인터넷(클라우드) — 처음 한 번만</label>' +
+        '<div style="font-size:12px;color:#5b554a;line-height:1.5">이미 연결된 기기에서 만든 <b>연결 코드(HOS1:…)</b> 를 받아 붙여넣으면 같은 매장 아이디로 바로 붙고, 로그인은 한 번만 합니다.</div>' +
+        '<textarea id="hpT" rows="2" placeholder="HOS1:... 으로 시작하는 코드" style="' + BOX + 'margin-top:6px;font-size:12px;font-family:ui-monospace,monospace"></textarea>' +
+        '<button id="hpG" style="' + BTN + 'background:#0f5132;color:#fff">연결 코드로 붙기</button>' +
+        (fpReady(CFG) ? '<button id="hpS" style="' + BTN + 'background:#e2e8e5;color:#222">내 연결 코드 보내기</button>' : '') +
+        '<div id="hpE" style="font-size:11.5px;color:#b00020;min-height:15px;margin-top:5px"></div>' +
+      '</div>' +
+      '<button id="hpX" style="' + BTN + 'background:none;color:#666;font-weight:700">닫기</button></div>';
+    document.body.appendChild(w);
+    var q = function(s){ return w.querySelector(s); };
+    q('#hpX').onclick = function(){ w.remove(); };
+
+    function applyId(){
+      var v = String(q('#hpId').value || '').trim().toUpperCase();
+      if(!v){ q('#hpGoMsg').textContent = '매장 아이디를 넣어 주세요 (예: HS-1001)'; return; }
+      if(typeof saveStoreCode === 'function') saveStoreCode(v);
+      /* 앱(APK) 안이면 앱이 기억하고 주소에 ?tenant= 로 붙여 다시 연다 */
+      if(inApp && HOBridge.setStoreId){
+        q('#hpGoMsg').textContent = '저장했어요 · ' + v + ' 로 다시 연결합니다';
+        try{ HOBridge.setStoreId(v); return; }catch(e){}
+      }
+      q('#hpGoMsg').textContent = '저장했어요 · ' + v + ' 로 다시 연결합니다';
+      setTimeout(function(){ location.reload(); }, 300);
+    }
+    q('#hpGo').onclick = applyId;
+    q('#hpId').onkeydown = function(e){ if(e && e.key === 'Enter') applyId(); };
+
+    if(q('#hpLink')){
+      q('#hpLink').onclick = function(){
+        shareOrCopy('홀주문 같은 매장 연결', lanUrl, function(msg, txt){
+          if(!msg){ q('#hpLanMsg').innerHTML = '이 화면에서는 자동 복사가 안 됩니다 · 아래 주소를 길게 눌러 복사하세요:' +
+            '<textarea readonly rows="3" style="width:100%;box-sizing:border-box;font-size:11px;margin-top:5px">' + esc(txt) + '</textarea>'; return; }
+          q('#hpLanMsg').textContent = (msg === '보냈어요' ? '보냈어요' : '링크를 복사했어요') + ' · 다른 기기에서 열면 같은 매장으로 붙습니다';
+        });
+      };
+    }
+    if(q('#hpSrv')){
+      q('#hpSrv').onclick = function(){
+        var u = String(q('#hpUrl').value || '').trim();
+        if(!u){ q('#hpLanMsg').textContent = 'PC 서버 주소를 넣어 주세요 (예: http://192.168.0.12:8000)'; return; }
+        if(!/^https?:\/\//i.test(u)) u = 'http://' + u;
+        var id = String(q('#hpId').value || code || '').trim().toUpperCase();
+        if(id && typeof saveStoreCode === 'function') saveStoreCode(id);
+        u = u.replace(/\/+$/, '');
+        if(id) u += '/?tenant=' + encodeURIComponent(id);
+        q('#hpLanMsg').textContent = '연결 중… ' + u;
+        try{ HOBridge.connectServer(u); }catch(e){ q('#hpLanMsg').textContent = '연결하지 못했습니다'; }
+      };
+    }
+    if(q('#hpS')){
+      q('#hpS').onclick = function(){
+        var c2 = makeCode('');
+        shareOrCopy('홀주문 기기 연결 코드', c2, function(msg, txt){
+          if(!msg){ q('#hpE').innerHTML = '이 화면에서는 자동 복사가 안 됩니다 · 아래 코드를 길게 눌러 복사하세요:' +
+            '<textarea readonly rows="3" style="width:100%;box-sizing:border-box;font-size:11px;margin-top:5px">' + esc(txt) + '</textarea>'; return; }
+          q('#hpE').textContent = (msg === '보냈어요' ? '보냈어요' : '코드를 복사했어요') + ' · 받은 기기에서 ③에 붙여넣으세요';
+        });
+      };
+    }
+    q('#hpG').onclick = function(){
+      var o = readCode(q('#hpT').value);
+      if(!o){ q('#hpE').textContent = '코드를 못 읽었어요. HOS1: 로 시작하는 전체를 붙여넣어 주세요.'; return; }
+      pairSave(o);
+      q('#hpE').textContent = '연결했어요 · 매장 아이디 ' + String(o.t).toUpperCase() + ' 로 다시 시작합니다';
+      setTimeout(function(){ location.reload(); }, 400);
+    };
+  }
+
+  function mountPairBtn(){
+    if(FB.guest || !document.body || FB.pairBtn) return;
+    var b = document.createElement('button');
+    b.textContent = '🔗';
+    b.setAttribute('aria-label', '기기 연결');
+    b.style.cssText = 'position:fixed;left:8px;bottom:calc(104px + env(safe-area-inset-bottom));z-index:99998;width:36px;height:36px;border-radius:50%;border:0;background:rgba(15,81,32,.88);color:#fff;font-size:17px;opacity:.85';
+    b.onclick = openPair;
+    document.body.appendChild(b);
+    FB.pairBtn = b;
+    /* 주방·카운터 전용으로 잠긴 기기에서는 숨긴다(잠금 해제는 기존 관리자 비밀번호로만) */
+    setInterval(function(){ try{ b.style.display = (typeof deviceLocked === 'function' && deviceLocked()) ? 'none' : ''; }catch(e){} }, 1500);
+  }
+  FB.openPair = openPair;
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountPairBtn); else mountPairBtn();
+
+  /* ── 시작 ── */
+  FB.init = function(){
+    /* 설정이 없으면 동기적으로 false — 부팅을 한 프레임도 늦추지 않는다 */
+    if(FB.started) return FB.ready || false;
+    if(!enabled()){ FB.ready = false; return false; }
+    FB.started = true;
+    FB.deviceId = (function(){ try{ var v = localStorage.getItem('hos.fb.device'); if(!v){ v = 'd' + Math.random().toString(36).slice(2, 10); localStorage.setItem('hos.fb.device', v); } return v; }catch(e){ return 'd0'; } })();
+    T = codeOf();
+    /* 매장 아이디가 바뀌었으면(다른 매장으로 옮겼으면) 이 기기의 이전 매장 자료는 지운다 —
+       그대로 두면 새 매장 저장소로 예전 매장 주문이 그대로 올라가 섞인다. */
+    var prevTenant = '';
+    try{ prevTenant = String(localStorage.getItem('hos.fb.tenant') || '').toUpperCase(); }catch(e){}
+    if(prevTenant && T && prevTenant !== T) clearDeviceData();
+    try{ if(T) localStorage.setItem('hos.fb.tenant', T); }catch(e){}
+    FB.ready = loadSdk().then(function(){
+      if(!window.firebase || !firebase.initializeApp) throw new Error('firebase sdk missing');
+      if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(CFG.firebase);
+      auth = firebase.auth(); db = firebase.firestore();
+      try{ db.enablePersistence({ synchronizeTabs: true }).catch(function(){}); }catch(e){}   /* 오프라인 캐시(안 되면 메모리로) */
+      return ensureAuth();
+    }).then(function(user){
+      if(!user) return false;                       /* 로그인 건너뜀 → 단독 모드 */
+      SYNC.mode = 'firebase'; FB.on = true;
+      var guard = new Promise(function(res){ setTimeout(res, 5000); });   /* 오프라인 첫 실행이어도 5초 뒤 계속 */
+      return Promise.race([initialPull(), guard]).then(function(){ return true; }, function(){ return true; });
+    }).catch(function(e){
+      try{ console.warn('[HOS_FB] 로컬 모드로 시작', e); }catch(x){}
+      FB.on = false; SYNC.mode = 'local';
+      if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ badge('off', '○ 단독 모드(연결 실패)'); });
+      else badge('off', '○ 단독 모드(연결 실패)');
+      return false;
+    });
+    return FB.ready;
+  };
+})();
 
 /* ═════════════════════ seed ═════════════════════ */
 /* 시드 정산 기록의 항목 내역(데모용) — 금액과 맞는 구성만 만들어 넣는다 */
@@ -5702,7 +6247,7 @@ function bkLoad(force){
   if(!bkServer()){ bkLoadLocal(); return; }
   BK.loading=true;
   try{
-    fetch('api/backup/schedule',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; })
+    fetch(apiUrl('api/backup/schedule'),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; })
       .then(function(d){
         BK.loading=false; BK.loaded=true;
         if(d&&d.ok){
@@ -5832,7 +6377,7 @@ function bkSaveSchedule(patch,msg){
   }
   if(BK.busy) return;
   BK.busy=true;
-  fetch('api/backup/schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)})
+  fetch(apiUrl('api/backup/schedule'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)})
     .then(function(r){ return r.json(); })
     .then(function(d){
       BK.busy=false;
@@ -5886,7 +6431,7 @@ function bkDownload(){
   var name=bkFileName();
   if(bkServer()){
     BK.busy=true; bkPaint();
-    fetch('api/backup',{cache:'no-store'}).then(function(r){ return r.ok?r.text():null; })
+    fetch(apiUrl('api/backup'),{cache:'no-store'}).then(function(r){ return r.ok?r.text():null; })
       .then(function(txt){
         BK.busy=false;
         if(!txt){ BK.err='백업을 만들지 못했습니다 · 서버 연결을 확인해 주세요'; bkPaint(); toast(BK.err); return; }
@@ -5973,7 +6518,7 @@ function bkUploadBlobs(blobs, done){
     var key=keys[i++], b=blobs[key];
     var data=(typeof b==='string')?b:b.data;
     if(!data||String(data).length>140000){ failn++; step(); return; }  /* 본문 한도가 작은 환경이라 큰 사진은 건너뛴다 */
-    fetch('api/blob',{method:'POST',headers:{'Content-Type':'application/json'},
+    fetch(apiUrl('api/blob'),{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ key:key, data:data })})
       .then(function(r){ return r.ok; })
       .then(function(okk){ if(okk) okn++; else failn++; step(); })
@@ -6002,7 +6547,7 @@ function bkDoRestore(){
   var slim={};
   for(var kk in obj){ slim[kk]=obj[kk]; }
   slim.blobs={};
-  fetch('api/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup:slim})})
+  fetch(apiUrl('api/restore'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({backup:slim})})
     .then(function(r){ return r.json(); })
     .then(function(res){
       if(!res||!res.ok){
@@ -6277,7 +6822,7 @@ function tqPaint(){
 function tqLoad(force){
   if(!svrOn()){ TQ.loaded=true; tqPaint(); return; }
   if(TQ.loaded&&!force) return;
-  fetch('api/billing/events').then(function(r){ return r.ok?r.json():null; })
+  fetch(apiUrl('api/billing/events')).then(function(r){ return r.ok?r.json():null; })
     .then(function(d){ if(d&&d.ok){ TQ.events=d.events||[]; TQ.kpi=d.kpi||null; TQ.loaded=true; } tqPaint(); })
     ['catch'](function(){ tqPaint(); });
 }
@@ -6313,7 +6858,7 @@ function tqRegister(){
   var tables=clamp(Math.round(Number(String(f.tables||'10').replace(/[^0-9]/g,''))||10),1,60);
   if(svrOn()){
     TQ.busy=true; tqPaint();
-    fetch('api/tenant/register',{method:'POST',headers:{'Content-Type':'application/json'},
+    fetch(apiUrl('api/tenant/register'),{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ storeName:name, ownerName:owner, ownerPhone:'', depositName:deposit,
                             requestedTables:tables })})
       .then(function(r){ return r.json(); })
@@ -6350,7 +6895,7 @@ function tqSetStatus(sid,status){
   if(TQ.busy) return;
   if(svrOn()){
     TQ.busy=true; tqPaint();
-    fetch('api/tenant/status',{method:'POST',headers:{'Content-Type':'application/json'},
+    fetch(apiUrl('api/tenant/status'),{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({ id:sid, status:status })})
       .then(function(r){ return r.json(); })
       .then(function(d){
@@ -6439,7 +6984,7 @@ function tqSendHook(){
   if(/^hs-/i.test(target)) payload.storeCode=target; else payload.depositName=target;
   if(svrOn()){
     TQ.busy=true; tqPaint();
-    fetch('api/billing/webhook',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+    fetch(apiUrl('api/billing/webhook'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){ return r.json(); })
       .then(function(d){
         TQ.busy=false;
@@ -6554,7 +7099,7 @@ function licRefresh(){
     toast(open?'승인이 확인되어 잠금이 풀렸습니다':'아직 승인 전입니다 · 본사 승인을 확인해 주세요', open?'ok':'');
   }
   if(!svrOn()){ load(); render(); after(); return; }
-  fetch('api/load',{cache:'no-store'}).then(function(r){ return r.json(); })
+  fetch(apiUrl('api/load'),{cache:'no-store'}).then(function(r){ return r.json(); })
     .then(function(d){ if(d) svrApply(d,true); load(); render(); after(); })
     ['catch'](function(){ load(); render(); toast('서버에 연결하지 못했습니다'); });
 }
@@ -7958,17 +8503,28 @@ function boot(){
   var q=new URLSearchParams(location.search);
   if(q.get('role')&&['orderer','kitchen','counter','admin'].indexOf(q.get('role'))>=0) ui.role=q.get('role');
   if(q.get('table')){ var tn=parseInt(q.get('table'),10); if(tn>=1&&tn<=MAX_TABLES){ ui.table=tn; ui.role='orderer'; } }
-  if(q.get('branch')){ var br=q.get('branch'); S.stores.forEach(function(s){ if(s.id===br||s.short===br||s.name===br) ui.store=s.id; }); }
+  /* v13 · ?branch= 뿐 아니라 ?tenant= / ?store=(매장 아이디) 로도 그 매장을 연다 */
+  var brArg=q.get('branch')||q.get('store')||q.get('tenant');
+  if(brArg){ var brSid=storeMatchCode(brArg); if(brSid) ui.store=brSid; }
 
   /* v10 · 서버 모드: window.initialData(서버 DB 상태)로 저장소를 먼저 채우고 load() 한다 */
   svrBoot();
   load();
   if(!LS.get(K.seed,false)){ seedData(); load(); }
-  if(q.get('branch')){ var br2=q.get('branch'); S.stores.forEach(function(s){ if(s.id===br2||s.short===br2||s.name===br2){ ui.store=s.id; ui.kdsStore=s.id; ui.ctStore=s.id; ui.adminStore=s.id; } }); }
+  if(brArg){
+    var br2=storeMatchCode(brArg);
+    if(br2){ ui.store=br2; ui.kdsStore=br2; ui.ctStore=br2; ui.adminStore=br2;
+      var brCode=storeCodeOf(storeById(br2)); if(brCode) saveStoreCode(brCode); }
+  }else{
+    /* v13 · 이 기기의 매장 아이디가 이 자료에 있으면 그 매장으로 연다.
+       아이디가 아직 없으면 지금 보고 있는 매장의 매장코드를 이 기기 아이디로 삼는다. */
+    var scNow=tenantIdOf();
+    if(scNow){ var scSid=storeMatchCode(scNow); if(scSid){ ui.store=scSid; ui.kdsStore=scSid; ui.ctStore=scSid; ui.adminStore=scSid; } }
+  }
   if(!ui.range.from){ var f=new Date(); f.setDate(1); ui.range.from=dkey(f); ui.range.to=dkey(new Date()); }
 
   /* QR 첫 스캔: 이 시점부터 2시간 */
-  if(q.get('table')||q.get('branch')) sessStart(true); else sessEnsure();
+  if(q.get('table')||brArg) sessStart(true); else sessEnsure();
   if(ui.role==='orderer') sessEnsure();
   /* 손님 QR(?guest=1)이 아닌 일반 실행: 예전에 손님 화면을 봤더라도(저장된 guest 흔적)
      무조건 ui.guest=false 로 초기화해 주문자·주방·카운터·관리자 4개 탭이 모두 보이게 한다. */
@@ -8013,7 +8569,25 @@ function tickClock(){
   tickSession();
 }
 
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+/* v13 · Firebase 설정이 있으면 먼저 SDK·로그인·최초 읽기를 마치고 boot,
+   설정이 없으면(init 이 동기적으로 false) 예전처럼 곧바로 boot — 시작 지연 없음. */
+function bootWithSync(){
+  var F=(typeof window!=='undefined')?window.HOS_FB:null;
+  var p=null;
+  try{ p=(F&&F.init)?F.init():null; }catch(e){ p=null; }
+  function after(){
+    boot();
+    if(F&&F.on){
+      F.listen();
+      window.addEventListener('pagehide',function(){ try{ F.flush(); }catch(e){} });
+      document.addEventListener('visibilitychange',function(){ if(document.hidden){ try{ F.flush(); }catch(e){} } });
+    }
+    if(F&&F.afterBoot) F.afterBoot();
+  }
+  if(p&&typeof p.then==='function'){ p.then(after,function(){ boot(); }); }
+  else after();
+}
+if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',bootWithSync); else bootWithSync();
 })();
 
 </script>

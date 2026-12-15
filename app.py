@@ -46,6 +46,37 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR") or BASE_DIR
 DB_PATH = os.path.join(DATA_DIR, "hall_order.db")
 
+# v13 · 매장 아이디(tenant)별 저장소 분리
+#   같은 PC 서버에 여러 매장이 붙어도 서로의 주문·메뉴가 섞이지 않도록,
+#   요청에 ?tenant=<매장 아이디>(또는 본문 tenant)가 있으면 그 매장 전용 DB 파일을 쓴다.
+#   파라미터가 없으면 예전과 똑같이 hall_order.db 하나를 쓴다(기존 앱·테스트·백업 그대로).
+TENANT_ARG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$")
+TENANT_DIR = os.path.join(DATA_DIR, "tenants")
+
+
+def tenant_id():
+    """요청에 실린 매장 아이디. 없거나 형식이 틀리면 ''(기존 단일 DB)."""
+    v = ""
+    try:
+        v = request.args.get("tenant") or ""
+    except Exception:
+        v = ""
+    if not v:
+        try:
+            b = request.get_json(silent=True)
+            if isinstance(b, dict):
+                v = b.get("tenant") or ""
+        except Exception:
+            v = ""
+    v = str(v or "").strip().upper()
+    return v if TENANT_ARG_RE.match(v) else ""
+
+
+def db_path_for(tenant):
+    if not tenant:
+        return DB_PATH
+    return os.path.join(TENANT_DIR, "hall_order_%s.db" % tenant)
+
 app = Flask(__name__)
 # v11 · 백업 파일(사진 blobs 포함)을 통째로 되돌려 올릴 수 있게 여유를 둔다(사진 1장은 /api/blob 으로 따로)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
@@ -114,9 +145,13 @@ CREATE INDEX IF NOT EXISTS idx_billing_dedupe ON billing_events(dedupe);
 # DB helpers
 # ────────────────────────────────────────────────────────────
 def db():
-    """요청마다 새 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout."""
-    os.makedirs(DATA_DIR, exist_ok=True)
-    conn = sqlite3.connect(DB_PATH, timeout=15, isolation_level=None)
+    """요청마다 새 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout.
+
+    v13 · ?tenant=<매장 아이디> 가 있으면 그 매장 전용 DB 로 붙는다(없으면 기존 단일 DB).
+    """
+    path = db_path_for(tenant_id())
+    os.makedirs(os.path.dirname(path) or DATA_DIR, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=15, isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout=8000")
     conn.execute("PRAGMA journal_mode=WAL")
@@ -732,7 +767,9 @@ def api_health():
     c = db()
     try:
         init_db(c)
-        return jsonify(ok=True, rev=get_rev(c), db=os.path.basename(DB_PATH),
+        tid = tenant_id()
+        return jsonify(ok=True, rev=get_rev(c), db=os.path.basename(db_path_for(tid)),
+                       tenant=tid,
                        entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"])
     finally:
         c.close()
