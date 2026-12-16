@@ -13235,6 +13235,14 @@ if($('#lightbox')){
 function boot(){
   loadUI();
   var q=new URLSearchParams(location.search);
+  /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
+  try{
+    var appVer='v20.56', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
+      localStorage.setItem('hos.seenVer',appVer);
+      ui.deviceMode='staff'; ui.role='orderer'; saveUI();
+    }
+  }catch(e){}
   if(q.get('role')&&['orderer','kitchen','counter','admin'].indexOf(q.get('role'))>=0) ui.role=q.get('role');
   /* v30 · #8326/#8345 — ?login=1 이면 회사 홍보 + 매장 로그인 첫 화면을 먼저 보여 준다(?role= 로 역할 미리 고르기) */
   try{
