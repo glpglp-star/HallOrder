@@ -1171,7 +1171,18 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .servedock{position:static;padding:4px 0 6px;margin:0 0 6px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .servedock[hidden]{display:none}
 .servedock>*{width:100%;max-width:580px}
-.servebar-bottom{margin:12px auto 4px;max-width:440px;display:flex;justify-content:center}
+/* v20.33 · 직원 서빙 모드 콤팩트 2열 버튼 그리드(사진 제거) + 하단 고정 단일 버튼(음성↔바로주문) */
+.menu-grid.staff-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.menu-grid.staff-compact .noticebar,.menu-grid.staff-compact .selfnote,.menu-grid.staff-compact .empty{grid-column:1 / -1}
+.menu-grid.staff-compact .menu-row{padding:8px 9px;gap:6px;border-radius:12px;min-height:54px}
+.menu-grid.staff-compact .menu-info b{font-size:13px;line-height:1.2}
+.menu-grid.staff-compact .menu-info span{display:none}
+.menu-grid.staff-compact .menu-info .price{font-size:11.5px;margin-top:2px}
+.menu-grid.staff-compact .addbtn{width:28px;height:28px;border-radius:9px}
+.menu-grid.staff-compact .stepper{padding:2px}
+.menu-grid.staff-compact .stepper button{width:24px;height:24px}
+.menu-grid.staff-compact .stepper .q{min-width:16px;font-size:12px}
+.servebar-bottom{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:25;margin:10px auto 4px;max-width:440px;display:flex;justify-content:center}
 .servebar-bottom .servebtn{max-width:440px;margin:0 auto;justify-content:center;text-align:center}
 .servebar-bottom .servebtn .svtxt{flex:0 1 auto;text-align:center}
 .ord-topcorner{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}
@@ -5314,8 +5325,12 @@ function dishThumb(m){
 function renderMenu(){
   var self=drinkSelfOn(ui.store);
   var ord=orderEditOn(), seq=ord?menuSeq():null;
+  var staffView=!ui.guest&&!ord;
+  var gridEl=$('#menuGrid');
+  if(gridEl&&gridEl.classList) gridEl.classList.toggle('staff-compact',staffView);
   var list=ordererMenu().filter(function(m){ return (ui.cat==='전체'||m.cat===ui.cat)&&!(self&&isDrinkItem(m)); });
-  var notice=noticeHTML(storeById(ui.store),!ui.guest);
+  var showNotice=ui.guest||!(typeof deviceLocked==='function'&&deviceLocked());
+  var notice=showNotice?noticeHTML(storeById(ui.store),!ui.guest):'';
   $('#menuGrid').innerHTML=notice+(list.map(function(m){
     var q=ui.cart[m.id]||0;
     var right;
@@ -5333,7 +5348,7 @@ function renderMenu(){
     }
     var rowAct=(!ord&&!m.soldout&&!q)?' data-act="add" data-v="'+m.id+'"':'';
     return '<div class="menu-row'+(q&&!ord?' in':'')+(m.soldout?' off':'')+(ord?' ordedit':'')+'"'+rowAct+'>'
-      +dishThumb(m)
+      +(staffView?'':dishThumb(m))
       +'<div class="menu-info"><b>'+esc(m.name)+'</b><span>'+esc(m.desc)+'</span><div class="price">'+won(m.price)+'</div></div>'
       +right+'</div>';
   }).join('')||'<div class="empty"><b>메뉴가 없어요</b>카운터 메뉴 관리에서 추가해 보세요</div>');
@@ -5467,10 +5482,11 @@ function cartTotal(){ return sum(cartItems(),function(x){ return x.m.price*x.q; 
 function cartCount(){ return sum(cartItems(),function(x){ return x.q; }); }
 
 function renderCartbar(){
-  var n=cartCount(), show=(ui.role==='orderer'&&n>0&&!licLocked(storeById(ui.store)));
+  var n=cartCount(), show=(!!ui.guest&&ui.role==='orderer'&&n>0&&!licLocked(storeById(ui.store)));
   $('#cartbar').hidden=!show;
   if(document.body&&document.body.classList) document.body.classList.toggle('has-cart',show);
   var qb=$('#btnQuickOrder'); if(qb) qb.hidden=!!ui.guest;
+  if(!ui.guest && $('#serveVoiceBar')) $('#serveVoiceBar').innerHTML=serveVoiceBarHTML();
   if(!show) return;
   $('#cartbar .info small').innerHTML='장바구니 '+n+'개 · 테이블 '+ui.table;
   $('#cartTotal').textContent=won(cartTotal());
@@ -5743,6 +5759,13 @@ function staffTopCornerHTML(){
 }
 function serveVoiceBarHTML(){
   if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
+  var cnt=cartCount();
+  if(cnt>0){
+    return '<button class="servebtn" data-act="place" id="serveBtn" aria-label="담은 메뉴 바로 주문하기">'
+      +'<span class="svmic" style="font-size:22px">🚀</span>'
+      +'<span class="svtxt"><b>'+ui.table+'번 테이블 · '+cnt+'개 바로 주문</b><span>눌러서 주방으로 전송 · '+won(cartTotal())+'</span></span>'
+      +'<span class="svgo">✓</span></button>';
+  }
   return '<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
     +'<span class="svmic">'+ICONS.mic+'</span>'
     +'<span class="svtxt"><b>서빙 음성 주문</b><span id="serveCap">'+SV_BAR_HINT+'</span></span>'
