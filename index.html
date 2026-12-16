@@ -591,7 +591,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .done-card .dc-t small{font-family:var(--body);font-size:8px;font-weight:800;letter-spacing:.12em;opacity:.82;margin-left:3px}
 .done-card .dc-time{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:color-mix(in srgb,var(--ok) 82%,var(--ink));font-variant-numeric:tabular-nums}
 .done-card .dc-items{
-  margin-top:5px;font-size:10.5px;line-height:1.45;font-weight:600;
+  margin-top:5px;font-size:10.5px;line-height:1.45;font-weight:600;min-height:30px;
   color:color-mix(in srgb,var(--ok) 58%,var(--ink));
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
 }
@@ -604,7 +604,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 /* v20.10 · 주방 상단 지금 나가야 할 메뉴 합계 바 */
 /* #8375 · '지금 나가야 할 메뉴 합계' — 스크롤을 내려도 상단(앱바 아래)에 붙어 잘리지 않는다.
    맨 위로 올리면 '나간 주문'이 먼저 보이고, 그 아래에 자연스럽게 자리잡는다. */
-.kds-sum{position:sticky;top:calc(52px + env(safe-area-inset-top,0px));z-index:15;margin:0 0 6px;padding:6px 10px;border-radius:13px;border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 14%,var(--card)),var(--card));box-shadow:0 4px 14px rgba(24,18,10,.10)}
+.kds-sum{position:sticky;top:calc(40px + env(safe-area-inset-top,0px));z-index:15;margin:0 0 6px;padding:6px 10px;min-height:46px;border-radius:13px;border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 14%,var(--card)),var(--card));box-shadow:0 4px 14px rgba(24,18,10,.10)}
 .kds-sum[hidden]{display:none}
 .kds-sum .ks-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .kds-sum .ks-head .ic{font-size:15px}
@@ -7002,9 +7002,9 @@ function renderKitchen(){
   $('#kdsPendingBadge').textContent='대기 '+pend.length;
   $('#pendingCount').textContent=pend.length+'건';
   if($('#kdsMenuSum')){
-    var kmsHTML=kdsMenuSumHTML(pend);
+    var kmsHTML=kdsMenuSumHTML(pend)||'<div class="ks-head"><span class="ic">🍳</span><b>지금 나가야 할 메뉴 합계</b><span class="n">대기 0건</span></div>';
     if($('#kdsMenuSum').innerHTML!==kmsHTML) $('#kdsMenuSum').innerHTML=kmsHTML;
-    $('#kdsMenuSum').hidden=!kmsHTML;
+    $('#kdsMenuSum').hidden=false;
   }
   /* v6 · 지난 번에 보여 준 '나간 주문'과 비교해 새 카드에만 표시를 준다 */
   var prevDone=kitchenDoneSeen[storeId];
