@@ -1507,6 +1507,18 @@ def api_store():
         rec = dict(find(c, "stores", sid) or {})
         rec.update(st)
         rec["id"] = sid
+        # v17 · 지점별 손님 QR 허용 반경(m) — 10~2000 사이 정수로만 보관(없으면 기본값 사용)
+        if "geoRadius" in rec and rec.get("geoRadius") not in (None, ""):
+            try:
+                _r = int(float(rec.get("geoRadius")))
+            except (TypeError, ValueError):
+                _r = 0
+            if _r > 0:
+                rec["geoRadius"] = max(10, min(2000, _r))
+            else:
+                rec.pop("geoRadius", None)
+        else:
+            rec.pop("geoRadius", None)
         put(c, "stores", sid, rec, rev)
         return [{"kind": "stores", "id": sid}]
 
