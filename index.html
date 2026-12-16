@@ -2515,11 +2515,15 @@ function hoFetch(u, opts, ms){
   var limit=ms||hoTimeoutMs(), ac=null;
   opts=opts||{};
   try{ if(typeof AbortController==='function'){ ac=new AbortController(); opts.signal=ac.signal; } }catch(e){ ac=null; }
-  var timer=0;
+  var timer=0, wakeTimer=0;
   try{ if(typeof setTimeout==='function'){ timer=setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, limit); } }catch(e){}
-  if(hoOnCloud()) svrCloudBadge(true);
-  function done(){ try{ if(timer) clearTimeout(timer); }catch(e){} }
-  return fetch(u,opts).then(function(r){ done(); return r; }, function(e){ done(); throw e; });
+  try{ if(hoOnCloud()&&typeof setTimeout==='function'){ wakeTimer=setTimeout(function(){ svrCloudBadge(true); }, 2500); } }catch(e){}
+  function done(ok){
+    try{ if(timer) clearTimeout(timer); }catch(e){}
+    try{ if(wakeTimer) clearTimeout(wakeTimer); }catch(e){}
+    if(ok) svrCloudBadge(false);
+  }
+  return fetch(u,opts).then(function(r){ done(r&&r.ok); return r; }, function(e){ done(false); throw e; });
 }
 
 /* ═════════════════════ v10 · 서버(Flask + SQLite) 동기화 ═════════════════════
