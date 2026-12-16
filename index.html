@@ -2663,7 +2663,7 @@ function svrPoll(){
   if(SYNC.busy){ var stale=hoOnCloud()?50000:12000; if(SYNC.busyAt&&(Date.now()-SYNC.busyAt)>stale){ SYNC.busy=false; } else return; }
   SYNC.lastPull=Date.now();
   svrNet(function(){
-    return hoFetch(apiUrl('api/sync?since=')+encodeURIComponent(String(SYNC.rev|0)),{ cache:'no-store' })
+    return hoFetch(apiUrl('api/sync?since='+encodeURIComponent(String(SYNC.rev|0))),{ cache:'no-store' })
       .then(function(r){
         /* v4 · 200 이 아니면 "서버를 못 찾은 것" 으로 본다(재탐색 신호) */
         if(!r||!r.ok) throw new Error('sync '+((r&&r.status)||0));
