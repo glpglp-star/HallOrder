@@ -1871,8 +1871,8 @@ body.has-dock.has-cart{padding-bottom:calc(286px + env(safe-area-inset-bottom,0p
 /* v17 · 🙈 원숭이(심플) 상태 — 카운터 대기주문 탭 숨김 */
 #v-counter.ct-simple #ctTabs button[data-ctab="pending"]{display:none!important}
 
-/* v17 · 최종관리자 모바일 가로 넘침 방지 */
-html,body{overflow-x:hidden;max-width:100%}
+/* v17 · 최종관리자 모바일 가로 넘침 방지 (overflow-x:clip 으로 세로 스크롤 잠김 방지) */
+html,body{overflow-x:clip;max-width:100%}
 .wrap{max-width:100%}
 #v-admin{overflow-x:hidden;max-width:100%}
 #v-admin *{box-sizing:border-box}
@@ -2137,11 +2137,8 @@ body{padding-top:0}
 .mg-inline-edit .row{gap:6px}
 .mg-row.editing{border-color:color-mix(in srgb,var(--pine) 45%,var(--line));background:color-mix(in srgb,var(--pine) 5%,var(--card2));border-bottom-left-radius:0;border-bottom-right-radius:0}
 .mg-addbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 8px}
-/* ═════════════════════ v20.11 · 부드러운 스크롤 — 페이지 · 시트 본문 · 가로 슬라이드 ═════════════════════ */
-html{scroll-behavior:smooth}
-html,body{-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
-body{scroll-behavior:smooth}
-.sheet,#sheetContent{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* ═════════════════════ v20.11 · 네이티브 스크롤 복원 + 시트·가로 슬라이드만 부드럽게 ═════════════════════ */
+.sheet,#sheetContent{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .rc-scroll,.done-grid,.chiprow,.stbl-chips,.lb-track,.ordl,.subtabs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 </style>
 </head>
@@ -10925,8 +10922,8 @@ function menuAdminHTML(scope){
       +'<div class="mg-thumb">'+((m.photos&&m.photos[0])?'<img src="'+m.photos[0]+'" alt="">':(ICONS[m.icon]||ICONS.plate))+'</div>'
       +'<div class="mg-nm"><b>'+esc(m.name)+(isCounterOnly(m)?' <span class="badge warn" style="font-size:9px">카운터 전용</span>':'')+(menuKitchen(m)?' <span class="badge ok" style="font-size:9px">🍳 주방 전송</span>':' <span class="badge" style="font-size:9px">🥤 홀 바로제공</span>')+'</b><span>'+esc(m.cat)+' · '+num(m.price)+'원 · 사진 '+((m.photos||[]).length)+'/3'+(m.soldout?' · 품절':'')+(menuKitchen(m)?'':' · 주방 제외')+'</span>'+aliasChipsHTML(m.aliases,m.id)+'</div>'
       +tools+'</div>';
-    /* v20.13 · 선택한 메뉴 바로 아래에 그 자리 수정 창을 펼친다(맨 위로 스크롤하지 않음) */
-    return row+(editing?inlineForm:'');
+    /* v20.13 · 선택한 메뉴 바로 위에 그 자리 수정 창을 펼친다(맨 위로 스크롤하지 않음) */
+    return (editing?inlineForm:'')+row;
   }).join('');
   var topForm;
   if(!canEdit){
