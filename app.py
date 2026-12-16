@@ -2096,7 +2096,7 @@ def api_tenant_register():
         today = _today()
         st = {
             "id": sid, "name": name, "short": name, "biz": "", "tel": phone,
-            "addr": "", "lat": None, "lng": None, "phoneRequired": True,
+            "addr": "", "lat": None, "lng": None, "phoneRequired": False,
             "drinkSelf": False, "plan": plan, "fee": 0, "start": today, "until": "",
             "state": "pending",
             "ad": {"on": False, "sec": 5, "title": "", "text": "", "adv": ""},
