@@ -30,9 +30,12 @@ import json
 import os
 import random
 import re
+import socket
 import sqlite3
 import time
+import urllib.request
 import uuid
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 
 from flask import Flask, Response, jsonify, request, send_from_directory
@@ -78,6 +81,21 @@ def db_path_for(tenant):
     return os.path.join(TENANT_DIR, "hall_order_%s.db" % tenant)
 
 app = Flask(__name__)
+
+
+# v5 · 어느 응답이든 CORS 허용 — PC 크롬이 같은 와이파이의 폰 서버(/api/health 등)를
+#      직접 fetch 해도 막히지 않게 한다(앱의 폰 서버 LocalHallServer 도 같은 머리말을 준다).
+def _hall_cors(resp):
+    try:
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    except Exception:  # pragma: no cover
+        pass
+    return resp
+
+
+app.after_request(_hall_cors)
 # v11 · 백업 파일(사진 blobs 포함)을 통째로 되돌려 올릴 수 있게 여유를 둔다(사진 1장은 /api/blob 으로 따로)
 app.config["MAX_CONTENT_LENGTH"] = 32 * 1024 * 1024
 try:  # 한글이 \uXXXX 로 새지 않게
@@ -764,15 +782,154 @@ def api_sync():
 
 @app.get("/api/health")
 def api_health():
+    """서버가 살아 있는지 + 어느 매장 서버인지.
+
+    v5 · 폰 앱의 서버(LocalHallServer)와 같은 필드를 함께 준다 —
+    PC 의 자동 찾기(/api/lan-scan)와 화면이 "폰 서버인지 PC 서버인지"를 구분할 수 있다.
+    """
     c = db()
     try:
         init_db(c)
         tid = tenant_id()
         return jsonify(ok=True, rev=get_rev(c), db=os.path.basename(db_path_for(tid)),
                        tenant=tid,
-                       entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"])
+                       entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"],
+                       server="python",
+                       name="홀주문 SaaS (PC 서버)",
+                       hostTenant=tid,
+                       tenantExists=True,
+                       knownTenants=known_tenants(),
+                       allowCreate=True)
     finally:
         c.close()
+
+
+def known_tenants():
+    """이 서버가 이미 쓰고 있는 매장 아이디(tenants/hall_order_<매장>.db)."""
+    out = []
+    try:
+        for f in sorted(os.listdir(TENANT_DIR)):
+            if f.startswith("hall_order_") and f.endswith(".db"):
+                t = f[len("hall_order_"):-len(".db")]
+                if TENANT_ARG_RE.match(t):
+                    out.append(t)
+    except Exception:
+        out = []
+    return out
+
+
+def _lan_ipv4():
+    """이 PC 가 공유기에서 받은 LAN 주소(예: 192.168.0.7). 없으면 ''."""
+    s = None
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("10.255.255.255", 1))   # 실제로 보내지 않고 길만 빌린다
+        return s.getsockname()[0]
+    except Exception:
+        try:
+            return socket.gethostbyname(socket.gethostname())
+        except Exception:
+            return ""
+    finally:
+        try:
+            s.close()
+        except Exception:
+            pass
+
+
+def _probe_health(host, port, timeout):
+    """그 주소:포트가 홀주문 서버인지 — /api/health 가 {ok:true} 로 답하는지."""
+    url = "http://%s:%d/api/health" % (host, port)
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            body = r.read(131072)
+        d = json.loads(body.decode("utf-8", "replace"))
+        if not isinstance(d, dict) or d.get("ok") is not True:
+            return None
+        return d
+    except Exception:
+        return None
+
+
+def lan_scan(port=8000, timeout=0.35, workers=48, subnet=""):
+    """같은 공유기(/24) 안에서 홀주문 서버를 찾는다.
+
+    v5 · PC 크롬의 "🔍 같은 와이파이 폰/PC 서버 자동 찾기"가 부르는 일.
+    254개 주소를 48스레드로 동시에 두드리고, /api/health 가 살아 있는 것만 돌려준다.
+    subnet 을 주면 그 대역(예: 192.168.0)을 훑는다(다른 공유기 대역·시험용).
+    """
+    started = time.time()
+    ip = _lan_ipv4()
+    prefix = str(subnet or "").strip()
+    if not prefix and ip:
+        prefix = ".".join(ip.split(".")[:3])
+    if not prefix:
+        return {"ok": False, "error": "이 PC 의 와이파이 주소를 찾지 못했습니다", "servers": []}
+    hosts = ["%s.%d" % (prefix, i) for i in range(1, 255)]
+    found = []
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futs = {pool.submit(_probe_health, h, port, timeout): h for h in hosts}
+        for fut in as_completed(futs):
+            host = futs[fut]
+            d = None
+            try:
+                d = fut.result()
+            except Exception:
+                d = None
+            if not d:
+                continue
+            host_tenant = str(d.get("hostTenant") or d.get("tenant") or "").strip().upper()
+            known = d.get("knownTenants")
+            if not isinstance(known, list):
+                known = []
+            found.append({
+                "url": "http://%s:%d" % (host, port),
+                "host": host,
+                "hostTenant": host_tenant,
+                "knownTenants": [str(x) for x in known],
+                "server": str(d.get("server") or "python"),
+                "name": str(d.get("name") or ""),
+                "rev": d.get("rev"),
+            })
+    found.sort(key=lambda x: [int(p) for p in x["host"].split(".")])
+    return {
+        "ok": True,
+        "self": ip,
+        "subnet": prefix + ".0/24",
+        "port": port,
+        "scanned": len(hosts),
+        "servers": found,
+        "tookMs": int((time.time() - started) * 1000),
+    }
+
+
+LAN_SCAN_CACHE = {"at": 0.0, "key": "", "result": None}
+
+
+@app.get("/api/lan-scan")
+def api_lan_scan():
+    """같은 와이파이(공유기) 안의 홀주문 서버(폰 서버·PC 서버)를 찾아 준다. (v5)
+
+    PC 크롬에서 http://localhost:8000/ 을 열고 🔗 → "자동 찾기" 를 누르면 부른다.
+    20초 안에 같은 조건으로 다시 부르면 그때 찾은 목록을 그대로 준다(스캔 반복 방지).
+    """
+    try:
+        port = int(request.args.get("port") or os.environ.get("PORT") or 8000)
+    except Exception:
+        port = 8000
+    subnet = str(request.args.get("subnet") or "").strip()
+    if subnet and not re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}$", subnet):
+        subnet = ""
+    key = "%s|%d" % (subnet, port)
+    now = time.time()
+    cached = LAN_SCAN_CACHE.get("result")
+    if cached and LAN_SCAN_CACHE.get("key") == key and (now - float(LAN_SCAN_CACHE.get("at") or 0)) < 20:
+        out = dict(cached)
+        out["cached"] = True
+        return jsonify(out)
+    result = lan_scan(port=port, subnet=subnet)
+    LAN_SCAN_CACHE.update({"at": now, "key": key, "result": result})
+    return jsonify(result)
 
 
 # ────────────────────────────────────────────────────────────
