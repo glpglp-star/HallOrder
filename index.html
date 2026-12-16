@@ -1971,6 +1971,18 @@ body{padding-top:0}
   font-size:12px;font-weight:800;color:var(--muted);margin-top:8px}
 .devnameself b{color:var(--ink);font-weight:900}
 .devnameself .lk{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--tomato)}
+
+/* v17 · 접히는 고급 설정(details) — 자주 안 쓰는 항목은 기본 접힘 */
+.advfold{margin-top:9px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--shadow);overflow:hidden;max-width:100%}
+.advfold>summary{display:flex;align-items:center;gap:7px;padding:10px 12px;cursor:pointer;list-style:none;min-width:0}
+.advfold>summary::-webkit-details-marker{display:none}
+.advfold>summary b{font-size:12.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
+.advfold>summary .n{flex:1;min-width:0;font-size:10.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.advfold>summary .car{flex:none;font-size:10px;color:var(--faint);transition:transform .15s}
+.advfold[open]>summary .car{transform:rotate(180deg)}
+.advfold[open]>summary{border-bottom:1px dashed var(--line)}
+.advfold .advbody{padding:10px 12px 12px}
+.advfold .advbody .sec-title:first-child{margin-top:0}
 </style>
 </head>
 <body>
@@ -2178,11 +2190,15 @@ body{padding-top:0}
       </div>
       <!-- v7 · 기기 로그인(관리자 PIN → 3가지 모드 + 지점 선택)으로 들어가는 큰 버튼 · 잠금 상태에서도 보인다 -->
       <div class="devcard" id="devLoginCard"></div>
-      <!-- v17 · 예전 화면에 떠 있던 🔗·⚙ 대신 최종관리자 안의 작은 유틸 버튼 -->
-      <div class="adminutils" id="adminUtils">
-        <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
-        <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
-      </div>
+      <!-- v17 · 예전 화면에 떠 있던 🔗·⚙ 대신 최종관리자 안의 작은 유틸 버튼 (자주 안 바꾸므로 접어 둔다) -->
+      <details class="advfold" id="advFoldLink">
+        <summary><b>🔗 연결·서버 설정</b><span class="n">매장 연결 · 앱 서버 주소</span><span class="car">▾</span></summary>
+        <div class="advbody"><div class="adminutils" id="adminUtils">
+          <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
+          <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
+        </div>
+        <p class="hint" style="margin:6px 0 0">같은 매장 기기를 붙이거나 앱 서버 주소를 바꿀 때만 엽니다 · 한 번 맞추면 거의 건드리지 않습니다.</p></div>
+      </details>
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
       <div class="admin-grid" id="adminGrid">
@@ -9561,15 +9577,14 @@ function adminPanelHTML(){
   var st=storeById(ui.adminStore), ad=st.ad, sec=adSec(st);
   var dleft=Math.ceil((new Date(st.until+'T23:59:59').getTime()-Date.now())/86400000);
   var segs=''; for(var i=5;i<=10;i++){ segs+='<button data-act="adsec" data-v="'+i+'" class="'+(i===sec?'on':'')+'">'+i+'</button>'; }
-  return '<div class="card" style="padding:13px">'
+  var V_HEAD = '<div class="card" style="padding:13px">'
     +'<div class="sc-top" style="display:flex;align-items:center;gap:8px"><span class="n" style="font-family:var(--disp);font-size:18px">'+esc(st.name)+'</span>'+stateBadge(st)+'</div>'
     +'<div class="kv"><span class="k">연간 사용료</span><span class="v mono">'+(st.fee?won(st.fee)+' / 년':'무료 체험')+'</span></div>'
     +'<div class="kv"><span class="k">계약 기간</span><span class="v mono">'+st.start+' ~ '+(st.until||'미정')+'</span></div>'
     +'<div class="kv"><span class="k">갱신 예정</span><span class="v mono">'+(st.until?(dleft>=0?'D-'+dleft:'만료'):'미정')+'</span></div>'
     +'<div class="kv"><span class="k">사업자 / 연락처</span><span class="v mono">'+esc(st.biz)+' · '+esc(st.tel)+'</span></div>'
-    +'</div>'
-
-    +'<div class="sec-title">광고 배너 <span class="n">주문 직후 · '+sec+'초</span></div>'
+    +'</div>';
+  var V_AD = '<div class="sec-title">광고 배너 <span class="n">주문 직후 · '+sec+'초</span></div>'
     +'<div class="switchrow"><div class="txt"><b>지점 광고 노출</b><span>켜면 이 지점에서 주문할 때 광고가 '+sec+'초 재생됩니다</span></div>'
     +'<button class="switch'+(ad.on?' on':'')+'" data-act="adtoggle" aria-label="광고 켜기/끄기"></button></div>'
     +'<div class="formrow"><label>광고 제목</label><input class="input" data-input="ad" data-field="title" value="'+esc(ad.title)+'" placeholder="예) 이천쌀로 빚은 생막걸리"></div>'
@@ -9587,14 +9602,12 @@ function adminPanelHTML(){
       : '<span style="opacity:.7;font-size:12px">광고 꺼짐 · 주문 시 광고 없이 바로 접수</span>')
     +'</div></div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="adpreview" style="flex:1.4">광고 재생</button><button class="btn" data-act="openorderer">주문자 화면</button></div>'
-    +'<p class="hint" style="margin-top:8px">설정은 즉시 저장되어, 이 지점 주문자 화면에 바로 반영됩니다.</p>'
-
-    +'<div class="sec-title">가게 홍보 <span class="n">카운터 설정</span></div>'
+    +'<p class="hint" style="margin-top:8px">설정은 즉시 저장되어, 이 지점 주문자 화면에 바로 반영됩니다.</p>';
+  var V_PROMO = '<div class="sec-title">가게 홍보 <span class="n">카운터 설정</span></div>'
     +'<div class="card" style="padding:11px 12px">'
     +(st.promo.on&&(st.promo.title||st.promo.text)?promoStrip(st.promo):'<p class="hint">카운터에서 홍보를 켜지 않았습니다.</p>')
-    +'<p class="hint" style="margin-top:8px">가게 홍보는 카운터(마스터) 탭에서 지점별로 넣고 뺄 수 있습니다.</p></div>'
-
-    +'<div class="sec-title">주문 설정 <span class="n">지점 공통</span></div>'
+    +'<p class="hint" style="margin-top:8px">가게 홍보는 카운터(마스터) 탭에서 지점별로 넣고 뺄 수 있습니다.</p></div>';
+  var V_ORDER = '<div class="sec-title">주문 설정 <span class="n">지점 공통</span></div>'
     +'<div class="switchrow"><div class="txt"><b>주문 시 휴대폰 번호 필수</b>'
     +'<span>끄면 번호 없이도 주문됩니다. 켜면 주방·카운터에서 주문자 번호를 바로 확인합니다.</span></div>'
     +'<button class="switch'+(st.phoneRequired!==false?' on':'')+'" data-act="phonereq" aria-label="휴대폰 번호 필수"></button></div>'
@@ -9609,35 +9622,41 @@ function adminPanelHTML(){
     +'<div class="kv"><span class="k">매장 인증</span><span class="v"><span class="badge '+guardState().cls+'">'+guardState().label+'</span></span></div>'
     +'<div class="kv"><span class="k">주문자 번호</span><span class="v mono">'+(sessPhone()?sessPhone():'미입력')+'</span></div>'
     +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="session" style="flex:1">세션·인증 테스트</button>'
-    +'<button class="btn small" data-act="qrsheet" style="flex:1">테이블 QR</button></div></div>'
-
-    +'<div class="sec-title">테이블 수량 · 요금 <span class="n">'+esc(st.short)+'</span></div>'
-    +tierCardHTML(st)
-
-    +'<div class="sec-title">카운터 메뉴 권한</div>'
+    +'<button class="btn small" data-act="qrsheet" style="flex:1">테이블 QR</button></div></div>';
+  var V_TIER = '<div class="sec-title">테이블 수량 · 요금 <span class="n">'+esc(st.short)+'</span></div>'
+    +tierCardHTML(st);
+  var V_PERM = '<div class="sec-title">카운터 메뉴 권한</div>'
     +'<div class="switchrow"><div class="txt"><b>카운터 메뉴 추가·수정·삭제 권한</b>'
     +'<span>끄면 카운터 메뉴 탭에서 메뉴를 고칠 수 없습니다(보기만). 최종관리자는 항상 편집할 수 있습니다.</span></div>'
-    +'<button class="switch'+((st.menuEdit!==false)?' on':'')+'" data-act="menuedittoggle" aria-label="카운터 메뉴 편집 권한"></button></div>'
-
-    +'<div class="sec-title">테이블 화면 모형</div>'
+    +'<button class="switch'+((st.menuEdit!==false)?' on':'')+'" data-act="menuedittoggle" aria-label="카운터 메뉴 편집 권한"></button></div>';
+  var V_MODE = '<div class="sec-title">테이블 화면 모형</div>'
     +'<div class="card" style="padding:11px 12px">'
     +'<div class="seg"><button data-act="ctmode" data-v="phone" class="'+(st.tblMode==='tablet'?'':'on')+'">폰 모드</button>'
     +'<button data-act="ctmode" data-v="tablet" class="'+(st.tblMode==='tablet'?'on':'')+'">태블릿 큰 화면</button></div>'
-    +'<p class="hint" style="margin-top:7px">태블릿 모드는 테이블 카드가 크고 글자·버튼이 커져 카운터 태블릿에서 한눈에 보입니다.</p></div>'
-
-    +'<div class="sec-title">카카오톡 인증 주문 <span class="n">큰 스위치</span></div>'
-    +kakaoCardHTML(st)
-
-    +'<div class="sec-title">주문자 공지 문구</div>'
-    +noticeEditorHTML(st,'admin')
-
-    +'<div class="sec-title">가게 정보 · 간판</div>'
-    +'<div class="card" style="padding:12px">'+storeInfoHTML(st)+'</div>'
-
-    +'<div class="sec-title">📱 등록 기기 관리 <span class="n">닉네임 · 역할 · 최근 접속 · 강제 해제</span></div>'
-    +deviceAdminHTML()
-    +'<div class="sec-title">보안 · 잠금 <span class="n">최종관리자 PIN</span></div>'
+    +'<p class="hint" style="margin-top:7px">태블릿 모드는 테이블 카드가 크고 글자·버튼이 커져 카운터 태블릿에서 한눈에 보입니다.</p></div>';
+  var V_KAKAO = '<div class="sec-title">카카오톡 인증 주문 <span class="n">큰 스위치</span></div>'
+    +kakaoCardHTML(st);
+  var V_NOTICE = '<div class="sec-title">주문자 공지 문구</div>'
+    +noticeEditorHTML(st,'admin');
+  var V_INFO = '<div class="sec-title">가게 정보 · 간판</div>'
+    +'<div class="card" style="padding:12px">'+storeInfoHTML(st)+'</div>';
+  var V_DEVS = '<div class="sec-title">📱 등록 기기 관리 <span class="n">닉네임 · 역할 · 최근 접속 · 강제 해제</span></div>'
+    +deviceAdminHTML();
+  var V_PIN = '<div class="sec-title">보안 · 잠금 <span class="n">최종관리자 PIN</span></div>'
     +pinFormHTML('admin');
+  /* v17 · 한 번 정해 두고 자주 안 바꾸는 설정은 접어 둔다 — 자주 쓰는 등록 기기·메뉴 관리가 넓게 보인다 */
+  function fold(id,title,sub,body){
+    return '<details class="advfold" id="'+id+'"><summary><b>'+title+'</b>'
+      +'<span class="n">'+sub+'</span><span class="car">▾</span></summary>'
+      +'<div class="advbody">'+body+'</div></details>';
+  }
+  return V_HEAD
+    + V_DEVS
+    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_ORDER+V_TIER+V_PERM+V_MODE)
+    + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
+    + fold('advFoldNotice','📢 공지·카카오 인증','주문자 공지 문구 · 카카오톡 인증', V_KAKAO+V_NOTICE)
+    + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
+    + fold('advFoldPin','🔒 보안·잠금','최종관리자 PIN · 비밀번호 힌트', V_PIN);
 }
 function renderAdmin(){
   var st=storeById(ui.adminStore);
