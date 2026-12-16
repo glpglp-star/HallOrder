@@ -6923,6 +6923,7 @@ function notifyNewOrders(storeId){
   if(!fresh) return;
   if(ui.guest) return;
   var st=storeById(storeId);
+  if(ui.guest||ui.role!=='kitchen') return;
   /* v6 · 말로 알릴 때는 "N번 테이블 주방 주문이요" 처럼 테이블 번호까지 읽어 준다 */
   var newest=kitchenPendingOf(storeId).filter(function(o){ return prevIds.indexOf(o.id)<0; })[0];
   playSound((st&&st.kdsSound)||'voice_kitchen', newest?newest.table:'');
