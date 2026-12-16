@@ -4283,14 +4283,18 @@ function guardState(){
 function sessionStripHTML(){
   var s=sessGet(), left=sessLeftMs(s), g=guardState();
   var warn=left<10*60*1000;
+  var actBtn=(ui.guest&&insideNow()!==true)
+    ?'<button class="btn tiny" data-act="checkgeo">📍 위치 허용</button>'
+    :'<button class="btn tiny" data-act="session">인증 확인</button>';
   return '<span class="tlab">주문 세션</span>'
     +'<span class="timer'+(warn?' warn':'')+'" id="sessTimerWrap">'+ICONS.clock+'<i id="sessTimer" style="font-style:normal">'+leftLabel(left)+'</i></span>'
     +'<span class="badge '+g.cls+'" id="sessBadge">'+g.label+'</span>'
-    +'<button class="btn tiny" data-act="session">인증 확인</button>'
+    +actBtn
     +'<div class="sess-bar'+(warn?' warn':'')+'" id="sessBarWrap"><i id="sessBar" style="width:'+clamp(left/SESS_MS*100,0,100).toFixed(1)+'%"></i></div>';
 }
 function phoneBarHTML(){
   var req=phoneRequired(ui.store), p=sessPhone();
+  if(!req&&!p) return '';
   if(p){
     return '<div class="phbar done"><div class="txt"><b>주문자 번호 '+maskPhone(p)+'</b>'
       +'<span>같은 세션(2시간) 동안 유지 · 결제 전 확인용</span></div>'
@@ -4936,6 +4940,10 @@ function renderOrderer(){
     if(document.body&&document.body.classList) document.body.classList.remove('has-cart');
     if(sheetKind&&sheetKind!=='session') closeSheet();
     return;
+  }
+  if(ui.guest&&insideNow()===null&&!ui.geoAutoAsked){
+    ui.geoAutoAsked=true;
+    setTimeout(function(){ if(ui.guest&&insideNow()===null) checkGeo(); },200);
   }
   sessEnsure();
   try{ if(typeof checkStaffRevoke==='function') checkStaffRevoke(); }catch(e){}
@@ -11065,6 +11073,7 @@ function handleClick(e){
   }
 
   /* QR 세션 · 매장 인증 */
+  if(act==='checkgeo'){ checkGeo(); return; }
   if(act==='session'){ openSheet(sessionSheetHTML(),'session'); return; }
   if(act==='sessexpire'){ expireSession(); afterGuardChange(); toast('2시간 만료를 시뮬레이션했습니다'); return; }
   if(act==='qrrescan'){ rescanSession(); closeSheet(); return; }
