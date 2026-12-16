@@ -6992,7 +6992,7 @@ function ticketHTML(o){
     +'<span class="tk-age">'+ageLabel(o.createdAt)+'</span></div>'
     +'<div class="tk-body"><div class="tk-table"><span class="big'+(mergedTableLabel(o.storeId,o.table).indexOf('+')>=0?' merge':'')+'">'+esc(mergedTableLabel(o.storeId,o.table))+'</span><span class="lab">TABLE</span>'
     +ordSrcHTML(o,'tk-src')+staffTicketHTML(o)+'</div>'
-    +(o.phone?'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'+maskPhone(o.phone)+'</div>':'')
+    +(o.phone&&!isStaffOrder(o)?'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'+maskPhone(o.phone)+'</div>':'')
     +items
     +(o.memo?'<div class="tkmemo">메모 · '+esc(o.memo)+'</div>':'')
     +(drop.length?'<div class="tknoself">음료 '+sum(drop,function(x){ return x.qty; })+'개 · 셀프 · 카운터에서 정산 (주방 제외)</div>':'')
@@ -7069,7 +7069,7 @@ function doneDetailHTML(id){
     +'<div class="kv"><span class="k">주문 출처</span><span class="v">'+srcLabel(o.source)+'</span></div>'
     +'<div class="kv"><span class="k">접수 시각</span><span class="v mono">'+hhmmss(at)+'</span></div>'
     +'<div class="kv"><span class="k">완료 시각</span><span class="v mono">'+(cd?hhmmss(cd):'-')+'</span></div>'
-    +'<div class="kv"><span class="k">주문자 번호</span><span class="v mono">'+(o.phone?maskPhone(o.phone):'번호 미입력')+'</span></div>'
+    +(isStaffOrder(o)?'':'<div class="kv"><span class="k">주문자 번호</span><span class="v mono">'+(o.phone?maskPhone(o.phone):'번호 미입력')+'</span></div>')
     +((o.staffName||o.staffPhone)?'<div class="kv"><span class="k">담당 직원</span><span class="v mono">👤 '+esc(ordStaffName(o)||'직원')+'</span></div>':'')
     +'</div>'
 
