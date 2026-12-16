@@ -1983,7 +1983,7 @@ body{padding-top:0}
 /* v17 · 직원 주문자 화면: 한 번의 터치로 테이블 선택 + 현재 테이블 주문 요약 */
 .stafftablewrap{margin:8px 0 2px}
 .stblbar{display:flex;flex-direction:column;gap:7px}
-.stbl-chips{display:flex;gap:5px;overflow-x:auto;padding:2px 1px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stbl-chips{display:flex;flex-wrap:wrap;gap:5px;padding:2px 1px 4px}
 .stbl-chips::-webkit-scrollbar{display:none}
 .stbl-chip{flex:none;min-width:40px;height:40px;border-radius:11px;padding:0 11px;border:1px solid var(--line);
   background:var(--card);color:var(--ink);font-family:var(--mono);font-size:17px;font-weight:900;
@@ -2881,7 +2881,7 @@ function storeDefaults(st){
   if(typeof st.promo.videoUrl!=='string') st.promo.videoUrl='';
   /* v5 · 광고 배너 위치와 주방 알림음도 지점별 설정 — 예전 저장값에는 기본값을 채운다 */
   if(AD_POS_IDS.indexOf(st.promo.pos)<0) st.promo.pos='top';
-  if(SOUND_IDS.indexOf(st.kdsSound)<0) st.kdsSound='chime';
+  if(SOUND_IDS.indexOf(st.kdsSound)<0) st.kdsSound='voice_kitchen';
   /* v3 상용 고도화 */
   if(typeof st.tables!=='number'||!isFinite(st.tables)) st.tables=base&&typeof base.tables==='number'?base.tables:FREE_TABLES;
   st.tables=clamp(Math.round(st.tables),1,MAX_TABLES);
@@ -6525,7 +6525,7 @@ function playSound(id,table){
 var kdsSoundOpen=false;
 function paintSoundBar(){
   var el=$('#kdsSoundBar'); if(!el) return;
-  var st=storeById(ui.kdsStore), cur=(st&&st.kdsSound)||'chime';
+  var st=storeById(ui.kdsStore), cur=(st&&st.kdsSound)||'voice_kitchen';
   var curLab=(cur==='off')?'무음':soundLabel(cur);
   el.innerHTML='<button class="snd-mini" data-act="ksoundtoggle" aria-expanded="'+(kdsSoundOpen?'true':'false')+'" aria-label="주방 새 주문 알림음 설정">🔔 <span>알림음</span> <b>'+esc(curLab)+'</b> <span class="car">▾</span></button>'
     +'<div class="snd-panel"'+(kdsSoundOpen?'':' hidden')+'>'
@@ -6595,7 +6595,7 @@ function notifyNewOrders(storeId){
   var st=storeById(storeId);
   /* v6 · 말로 알릴 때는 "N번 테이블 주방 주문이요" 처럼 테이블 번호까지 읽어 준다 */
   var newest=kitchenPendingOf(storeId).filter(function(o){ return prevIds.indexOf(o.id)<0; })[0];
-  playSound((st&&st.kdsSound)||'chime', newest?newest.table:'');
+  playSound((st&&st.kdsSound)||'voice_kitchen', newest?newest.table:'');
 }
 function soundTick(){ if(ui.guest) return; S.stores.forEach(function(st){ notifyNewOrders(st.id); }); }
 /* v20.10 · 지금 나가야 할 메뉴 합계 — 대기 주문 전체의 주방 조리 항목을 같은 메뉴명끼리 합산 */
@@ -9611,7 +9611,7 @@ function tqNewStore(o){
            start:today, until:'', state:'pending',
            ad:{on:false,sec:5,title:'',text:'',adv:''},
            promo:{on:false,badge:'',title:'',text:'',pos:'top'},
-           kdsSound:'chime', tables:o.requestedTables, paid:false, menuEdit:true,
+           kdsSound:'voice_kitchen', tables:o.requestedTables, paid:false, menuEdit:true,
            kakao:{on:false}, notice:{on:true,text:''}, cover:'', tblMode:'phone',
            license:{ status:'pending', planName:'베이직 월 구독', maxTables:o.requestedTables,
                      monthlyFee:33000, expiresAt:'', ownerName:o.ownerName||'',
