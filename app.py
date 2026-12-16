@@ -1463,6 +1463,18 @@ def api_menu():
         rec["id"] = mid
         rec["price"] = int(rec.get("price") or 0)
         rec["photos"] = [p for p in (rec.get("photos") or []) if isinstance(p, str)][:3]
+        # v17 · 메뉴별 평소 말투/음성 별칭(aliases) 저장·동기화 시 보존
+        _al = rec.get("aliases")
+        if not isinstance(_al, list):
+            _al = []
+        _out = []
+        for _a in _al:
+            if not isinstance(_a, str):
+                continue
+            _a = " ".join(_a.split()).strip()
+            if _a and _a not in _out:
+                _out.append(_a)
+        rec["aliases"] = _out[:20]
         put(c, "menus", mid, rec, rev)
         return [{"kind": "menus", "id": mid}]
 
