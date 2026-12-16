@@ -1153,13 +1153,16 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .servebtn .svtxt b{display:block;font-family:var(--disp);font-weight:400;font-size:19px;letter-spacing:.2px}
 .servebtn .svtxt span{display:block;font-size:11.5px;line-height:1.35;opacity:.82;margin-top:2px}
 .servebtn .svgo{flex:none;font-size:22px;opacity:.9}
-/* ════ v20.15 · 직원 서빙 상단 고정 독 — 최근 주문 가로 슬라이드(위 고정) + 가운데 무전기(팝업 없음) ════ */
-.servedock{position:sticky;top:calc(38px + env(safe-area-inset-top,0px));z-index:32;padding:6px 0 8px;margin:0 0 6px;display:flex;flex-direction:column;gap:6px;align-items:center;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+/* ════ v20.22 · 직원 서빙 최근 주문(상단 일반 흐름) + 맨 위 구석 직접입력/직원등록 + 메뉴 아래 음성주문 ════ */
+.servedock{position:static;padding:4px 0 6px;margin:0 0 6px;display:flex;flex-direction:column;gap:6px;align-items:center}
 .servedock[hidden]{display:none}
 .servedock>*{width:100%;max-width:580px}
-.servedock .servebar{margin:0;display:flex;justify-content:center}
-.servedock .servebtn{max-width:440px;margin:0 auto;justify-content:center;text-align:center}
-.servedock .servebtn .svtxt{flex:0 1 auto;text-align:center}
+.servebar-bottom{margin:12px auto 4px;max-width:440px;display:flex;justify-content:center}
+.servebar-bottom .servebtn{max-width:440px;margin:0 auto;justify-content:center;text-align:center}
+.servebar-bottom .servebtn .svtxt{flex:0 1 auto;text-align:center}
+.ord-topcorner{display:flex;justify-content:flex-end;align-items:center;gap:6px;margin:0 0 6px;flex-wrap:wrap}
+.ord-topcorner .svmini{height:28px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800;border:1px solid var(--line);background:var(--card);color:var(--ink);display:inline-flex;align-items:center;gap:4px;box-shadow:var(--shadow)}
+.ord-topcorner .svmini.locked{background:var(--pine-soft);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 35%,transparent);cursor:default}
 .servedock .svfixbar{display:none!important}
 body.has-dock{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
@@ -2192,6 +2195,8 @@ body{padding-top:0}
       <div id="ordererMain">
       <!-- v20.4 · 직원 서빙 화면 맨 위 직원 공지 (최종관리자가 입력 · 손님 화면에는 안 나옴) -->
       <div id="staffNoticeBar"></div>
+      <!-- v20.22 · 맨 위 구석: 직접 입력 · 담당 직원 등록 -->
+      <div class="ord-topcorner" id="staffTopCorner"></div>
       <!-- v17 · 직원 서빙 주문 ↔ 손님 화면 미리보기 2단 전환 바 (실제 QR 손님 ?guest=1 에서는 숨김) -->
       <div class="ordvtabs" id="ordViewTabs"></div>
       <!-- v6 · 손님 화면 미리보기 중에만 채워지는 복귀 바(← 관리자 탭 복귀) -->
@@ -2212,12 +2217,10 @@ body{padding-top:0}
       <div class="sess" id="sessStrip"></div>
       <div id="phoneBar"></div>
 
-      <!-- v20.15 · 직원 서빙 상단 고정 독: 최근 주문(위 고정) + 가운데 서빙 음성 주문 -->
+      <!-- v20.22 · 직원 서빙 최근 주문 상단 영역 -->
       <div class="servedock" id="serveDock" hidden>
         <div class="recentwrap" id="recentOrdersBar" hidden></div>
         <div class="svfixbar" id="svFixBar" hidden></div>
-        <!-- v8 · 관리자 앱 전용 큰 마이크(서빙 음성 주문) — QR 손님 화면(?guest=1)에서는 비워 둔다 -->
-        <div class="servebar" id="serveVoiceBar"></div>
       </div>
 
       <div class="table-row">
@@ -2256,6 +2259,9 @@ body{padding-top:0}
       <div id="promoMid"></div>
       <div class="menu-grid" id="menuGrid"></div>
       <div id="promoBottom"></div>
+
+      <!-- v20.22 · 서빙 음성 주문은 메뉴 아래쪽(스크롤 내리면 맨 밑에 노출) 가운데 배치 -->
+      <div class="servebar servebar-bottom" id="serveVoiceBar"></div>
 
       <p class="hint" style="margin-top:16px;text-align:center;opacity:.75">
         담은 메뉴는 아래 장바구니에서 확인 · 메모 · 말로 주문까지 할 수 있어요
@@ -5245,6 +5251,7 @@ function renderOrderer(){
   if($('#lockTblNo')) $('#lockTblNo').textContent=ui.table;
   /* v8 · 서빙 음성 주문: 큰 마이크 · 테이블 카드·미니 마이크는 관리자 앱에서만(QR 손님 화면은 숨김) */
   if($('#ordViewTabs')) $('#ordViewTabs').innerHTML=ordViewTabsHTML();
+  if($('#staffTopCorner')) $('#staffTopCorner').innerHTML=staffTopCornerHTML();
   if($('#serveVoiceBar')) $('#serveVoiceBar').innerHTML=serveVoiceBarHTML();
   if($('#serveDock')) $('#serveDock').hidden=!!ui.guest;
   if($('#svFixBar')) paintServeFix();
@@ -5708,21 +5715,21 @@ var SERVE_EX=[
 var serveVoice={ text:'', table:0, auto:false, demo:0, listening:false, parsed:null, last:null, fix:null };
 function serveVoiceBlocked(){ return !!ui.guest; }
 var SV_BAR_HINT='누르고 있는 동안 말하고 떼면 주방으로 바로 · “3번 테이블 생고기 2개”';
-function serveVoiceBarHTML(){
-  if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
+function staffTopCornerHTML(){
+  if(serveVoiceBlocked()) return '';
   var nm=(typeof staffNickname==='function'?staffNickname():'')||'';
   var locked=(typeof staffNickLocked==='function'&&staffNickLocked());
   var staffPill=locked&&nm
-    ?'<span class="svaux" style="cursor:default;background:var(--pine-soft);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 35%,transparent)"><span>👤</span>'+esc(nm)+' 🔒</span>'
-    :'<button class="svaux" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경"><span>👤</span>'+(nm?esc(nm):'직원 등록')+'</button>';
-  return '<div class="servebar-row">'
-    +'<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
+    ?'<span class="svmini locked">👤 '+esc(nm)+' 🔒</span>'
+    :'<button class="svmini" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경">👤 '+(nm?esc(nm):'직원 등록')+'</button>';
+  return '<button class="svmini" data-act="servingvoice" aria-label="직접 입력으로 서빙 음성 주문 열기">⌨ 직접 입력</button>'+staffPill;
+}
+function serveVoiceBarHTML(){
+  if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
+  return '<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
     +'<span class="svmic">'+ICONS.mic+'</span>'
     +'<span class="svtxt"><b>서빙 음성 주문</b><span id="serveCap">'+SV_BAR_HINT+'</span></span>'
-    +'<span class="svgo">🎤</span></button>'
-    +'<button class="svaux" data-act="servingvoice" aria-label="직접 입력으로 서빙 음성 주문 열기"><span>⌨</span>직접 입력</button>'
-    +staffPill
-    +'</div>';
+    +'<span class="svgo">🎤</span></button>';
 }
 /* 문장에서 “N번 / N번 테이블 / 테이블 N” 을 찾아 대상 테이블로 */
 function serveTableOf(text){
