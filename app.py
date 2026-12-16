@@ -693,11 +693,12 @@ def init_db(conn=None):
         c.executescript(SCHEMA)
         if get_state(c, "rev") is None:
             set_state(c, "rev", 0)
-        if not seeded(c) and not c.execute("SELECT 1 FROM entities LIMIT 1").fetchone():
+        if not seeded(c):
             c.execute("BEGIN IMMEDIATE")
             try:
-                seed_db(c, 0)
-                set_state(c, "rev", max(1, get_rev(c)))
+                if not seeded(c) and not c.execute("SELECT 1 FROM entities LIMIT 1").fetchone():
+                    seed_db(c, 1)
+                    set_state(c, "rev", max(1, get_rev(c)))
                 c.commit()
             except Exception:
                 c.rollback()
