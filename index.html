@@ -5192,8 +5192,9 @@ function setAdPos(pos){
 }
 /* v17 · 직원 앱 주문자 화면 2단 전환 바 + 테이블 선택 바 + 현재 테이블 주문 요약 */
 function ordViewTabsHTML(){
-  /* 실제 QR 손님 화면(?guest=1)에서는 전환 바를 숨긴다 */
+  /* 실제 QR 손님 화면(?guest=1) 및 직원 기기 잠금 모드에서는 손님 화면 미리보기 전환 바를 숨긴다 */
   if(ui.guest && !ui.guestPreview) return '';
+  if(typeof devLocked==='function' && devLocked()) return '';
   var staffMode=!ui.guest;
   return '<button class="ordvtab'+(staffMode?' on':'')+'" data-act="ordview" data-v="staff" aria-pressed="'+(staffMode?'true':'false')+'">🎤 직원 서빙 주문</button>'
     +'<button class="ordvtab'+(!staffMode?' on':'')+'" data-act="ordview" data-v="guest" aria-pressed="'+(!staffMode?'true':'false')+'">📱 손님 화면 미리보기</button>';
@@ -11309,6 +11310,7 @@ function handleClick(e){
   /* v17 · 직원 서빙 주문 ↔ 손님 화면 미리보기 2단 전환 */
   if(act==='ordview'){
     if(v==='guest'){
+      if(typeof devLocked==='function' && devLocked()){ toast('손님 화면 미리보기는 전체 관리자 모드에서만 볼 수 있습니다'); return; }
       if(ui.guest) return;
       openGuest(ui.table); return;
     }
