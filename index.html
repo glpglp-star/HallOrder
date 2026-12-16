@@ -4978,7 +4978,11 @@ function renderOrderer(){
   $('#tentTable').textContent=ui.table;
   $('#tentShop').innerHTML='<b>'+esc(st.name)+'</b> · 사업자 '+esc(st.biz);
   /* v3 · 최상단 가게 간판(대표 사진 + 가게 이름) — 지점은 QR로 고정 */
-  if($('#shopHero')) $('#shopHero').innerHTML=shopHeroHTML(st);
+  if($('#shopHero')){ $('#shopHero').innerHTML=shopHeroHTML(st); $('#shopHero').style.display=ui.guest?'':'none'; }
+  var _tent=$('#v-orderer .tent'); if(_tent&&_tent.style) _tent.style.display=ui.guest?'':'none';
+  var _ss=$('#sessStrip'); if(_ss&&_ss.style) _ss.style.display=ui.guest?'':'none';
+  var _pb=$('#phoneBar'); if(_pb&&_pb.style) _pb.style.display=ui.guest?'':'none';
+  var _tr=$('#v-orderer .table-row'); if(_tr&&_tr.style) _tr.style.display=ui.guest?'':'none';
   paintGuest();
   /* 테이블은 QR로 배정된 번호만 고정 표시 — 손님이 바꿀 수 없다 */
   if($('#lockTblNo')) $('#lockTblNo').textContent=ui.table;
