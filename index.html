@@ -7328,7 +7328,7 @@ function tableSheetHTML(){
         +xFastChipsHTML()+'</div>'
         +'<p class="hint" style="margin-top:6px">메뉴판에 없는 항목만 여기서 바로 추가합니다 · 추가한 시각이 내역에 함께 남습니다 (예: 콜키지, 포장비, 봉사료)</p></div>'
       : '')
-    +(extras||(!xtra.open?'<p class="hint">추가된 항목이 없습니다. 위 <b>빠른 추가</b>에 항목명과 금액을 넣어 보세요.</p>':''))
+    +(!xtra.open?(extras||'<p class="hint">추가된 항목이 없습니다. 위 <b>빠른 추가</b>에 항목명과 금액을 넣어 보세요.</p>'):'')
     +(xtra.open
       ? '<div style="margin-top:2px">'+xTilesHTML()+'</div>'
         +'<p class="hint" style="margin-top:8px">메뉴를 누르면 이 테이블에 <b>1개씩 바로</b> 더해지고 합계·정산에 즉시 반영됩니다 · 아래 <b>메뉴 전체 접기</b>를 누르면 선택형으로 바뀝니다</p>'
