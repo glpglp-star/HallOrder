@@ -1182,14 +1182,15 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 /* v20.33 · 직원 서빙 모드 콤팩트 2열 버튼 그리드(사진 제거) + 하단 고정 단일 버튼(음성↔바로주문) */
 .menu-grid.staff-compact{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
 .menu-grid.staff-compact .noticebar,.menu-grid.staff-compact .selfnote,.menu-grid.staff-compact .empty{grid-column:1 / -1}
-.menu-grid.staff-compact .menu-row{padding:5px 8px;gap:5px;border-radius:11px;min-height:44px}
-.menu-grid.staff-compact .menu-info b{font-size:13px;line-height:1.2}
+.menu-grid.staff-compact .menu-row{min-width:0;overflow:hidden;padding:5px 7px;gap:4px;border-radius:11px;min-height:44px}
+.menu-grid.staff-compact .menu-info{min-width:0;overflow:hidden}
+.menu-grid.staff-compact .menu-info b{font-size:12.5px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .menu-grid.staff-compact .menu-info span{display:none}
 .menu-grid.staff-compact .menu-info .price{font-size:11.5px;margin-top:2px}
-.menu-grid.staff-compact .addbtn{width:28px;height:28px;border-radius:9px}
-.menu-grid.staff-compact .stepper{padding:2px}
-.menu-grid.staff-compact .stepper button{width:24px;height:24px}
-.menu-grid.staff-compact .stepper .q{min-width:16px;font-size:12px}
+.menu-grid.staff-compact .addbtn{width:26px;height:26px;border-radius:8px;flex:none}
+.menu-grid.staff-compact .stepper{padding:1px;flex:none}
+.menu-grid.staff-compact .stepper button{width:22px;height:22px;font-size:13px}
+.menu-grid.staff-compact .stepper .q{min-width:14px;font-size:11.5px}
 /* v20.40 · 직원 서빙 모드 상단 초슬림화 (한상 POS 로고 숨김 + 여백 최소화) */
 /* v20.43 · 내부 화면(손님 QR 제외) 최상단 로고 숨김·초슬림화 + 카운터 테이블 카드 콤팩트 */
 body:not(.guest-mode) .appbar-inner{min-height:36px;padding:3px 10px;gap:5px}
@@ -1731,6 +1732,8 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .kds-cats .chip{flex:none;height:32px;padding:0 11px;border-radius:99px;background:var(--card);border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--muted)}
 .kds-cats .chip.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
 .kds-menu{display:grid;gap:7px;margin-top:4px}
+.kds-menu .menu-row{min-width:0;overflow:hidden}
+.kds-menu .menu-info b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kds-newbtn{margin-left:4px}
 /* #8375 · 주방 우측 반투명 원형 플로팅 '+ 주문 추가' — 평소엔 살짝 비치고 터치/호버하면 선명해진다 */
 .kds-fab{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:55;
