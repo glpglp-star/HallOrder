@@ -1195,6 +1195,12 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 body:not(.guest-mode) .appbar-inner{min-height:36px;padding:3px 10px;gap:5px}
 body:not(.guest-mode) .brand{display:none}
 body:not(.guest-mode) .appbar-right{width:100%;justify-content:flex-end;gap:5px}
+body.counter-mode:not(.guest-mode) .appbar-right{width:auto;margin-left:auto}
+body.counter-mode:not(.guest-mode) #v-counter .viewhead{display:none}
+.ct-topbar{display:flex;align-items:center;gap:6px;min-width:0;flex-wrap:wrap}
+.ct-topbar[hidden]{display:none}
+.ct-topbar b{font-size:14.5px;font-weight:900;color:var(--ink)}
+.ct-topbar small{font-size:11px;color:var(--muted);font-weight:700}
 body:not(.guest-mode) .tbl{padding:9px 11px;border-radius:13px}
 body:not(.guest-mode) .tbl .top{margin-bottom:4px}
 body:not(.guest-mode) .tbl .no{font-size:18px}
@@ -2295,6 +2301,7 @@ body{padding-top:0}
       <small>홀 주문 · 테이블 QR 주문</small>
     </div>
   </div>
+  <div class="ct-topbar" id="ctTopBar" hidden></div>
   <div class="appbar-right">
     <!-- v7 · 전용 모드(주방/카운터)에서만 보이는 잠금 배지 · 관리자 비번을 거쳐야 모드 변경/로그아웃 -->
     <button class="devbadge" id="devBadge" data-act="devlogin" hidden aria-label="기기 모드 변경"></button>
@@ -11193,6 +11200,18 @@ function paintDevice(){
     document.body.classList.toggle('device-locked',locked);
     document.body.classList.toggle('staff-mode',ui.deviceMode==='staff');
     document.body.classList.toggle('guest-mode',!!ui.guest);
+    document.body.classList.toggle('counter-mode',ui.role==='counter'&&!ui.guest);
+  }
+  var ctb=$('#ctTopBar');
+  if(ctb){
+    var showCt=(ui.role==='counter'&&!ui.guest);
+    ctb.hidden=!showCt;
+    if(showCt){
+      var cst=storeById(ui.ctStore);
+      ctb.innerHTML='<b>카운터</b><small>마스터</small>'
+        +'<button class="btn tiny eye '+(ui.hideSales?'off':'on')+'" data-act="hidesales" title="'+(ui.hideSales?'매출 보이기':'매출 숨기기')+'">'+(ui.hideSales?'🙈':'👁️')+'</button>'
+        +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>';
+    }else{ ctb.innerHTML=''; }
   }
 }
 function applyDeviceMode(mode,sid){
