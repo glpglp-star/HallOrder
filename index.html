@@ -1195,8 +1195,9 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 body:not(.guest-mode) .appbar-inner{min-height:36px;padding:3px 10px;gap:5px}
 body:not(.guest-mode) .brand{display:none}
 body:not(.guest-mode) .appbar-right{width:100%;justify-content:flex-end;gap:5px}
-body.counter-mode:not(.guest-mode) .appbar-right,body.kitchen-mode:not(.guest-mode) .appbar-right{width:auto;margin-left:auto}
-body.counter-mode:not(.guest-mode) #v-counter .viewhead,body.kitchen-mode:not(.guest-mode) .kds-head,body.kitchen-mode:not(.guest-mode) .kds-fab{display:none!important}
+body.counter-mode:not(.guest-mode) .appbar-right,body.kitchen-mode:not(.guest-mode) .appbar-right,body.orderer-mode:not(.guest-mode) .appbar-right,body.admin-mode:not(.guest-mode) .appbar-right{width:auto;margin-left:auto}
+body.counter-mode:not(.guest-mode) #v-counter .viewhead,body.kitchen-mode:not(.guest-mode) .kds-head,body.kitchen-mode:not(.guest-mode) .kds-fab,body.admin-mode:not(.guest-mode) #v-admin .viewhead{display:none!important}
+body.orderer-mode:not(.guest-mode) .ord-top-corner{display:none!important}
 body.kitchen-mode:not(.guest-mode) #kdsSoundBar .snd-row{display:none}
 body.kitchen-mode:not(.guest-mode) #kdsSoundBar:not(:has(.snd-panel:not([hidden]))){display:none}
 .kds-topbtn{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
@@ -2313,6 +2314,8 @@ body{padding-top:0}
   </div>
   <div class="ct-topbar" id="ctTopBar" hidden></div>
   <div class="ct-topbar" id="kdsTopBar" hidden></div>
+  <div class="ct-topbar" id="ordTopBar" hidden></div>
+  <div class="ct-topbar" id="admTopBar" hidden></div>
   <div class="appbar-right">
     <!-- v7 · 전용 모드(주방/카운터)에서만 보이는 잠금 배지 · 관리자 비번을 거쳐야 모드 변경/로그아웃 -->
     <button class="devbadge" id="devBadge" data-act="devlogin" hidden aria-label="기기 모드 변경"></button>
@@ -11204,8 +11207,12 @@ function paintDevice(){
   if(nav) nav.hidden=!!ui.guest||locked;
   var b=$('#devBadge'), o=$('#devLogout');
   if(b){
-    b.hidden=!locked;
-    if(locked) b.innerHTML=DEV_LOCK+'<span class="dbtxt">'+esc(deviceModeLabel())+' · 모드변경</span>';
+    b.hidden=!!ui.guest;
+    if(!ui.guest){
+      b.innerHTML=locked
+        ?(DEV_LOCK+'<span class="dbtxt">'+esc(deviceModeLabel())+' · 모드변경</span>')
+        :('<span>🔄 모드변경</span>');
+    }
   }
   if(o) o.hidden=!locked;
   var now=$('#devNowBadge');
@@ -11216,6 +11223,8 @@ function paintDevice(){
     document.body.classList.toggle('guest-mode',!!ui.guest);
     document.body.classList.toggle('counter-mode',ui.role==='counter'&&!ui.guest);
     document.body.classList.toggle('kitchen-mode',ui.role==='kitchen'&&!ui.guest);
+    document.body.classList.toggle('orderer-mode',ui.role==='orderer'&&!ui.guest);
+    document.body.classList.toggle('admin-mode',ui.role==='admin'&&!ui.guest);
   }
   var ctb=$('#ctTopBar');
   if(ctb){
@@ -11243,6 +11252,22 @@ function paintDevice(){
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(kst?kst.short:'')+'</span>'
         +'<span class="badge hot" style="font-size:10.5px;padding:2px 7px">대기 '+kcnt+'</span>';
     }else{ ktb.innerHTML=''; }
+  }
+  var otb=$('#ordTopBar');
+  if(otb){
+    var showO=(ui.role==='orderer'&&!ui.guest);
+    otb.hidden=!showO;
+    if(showO){
+      otb.innerHTML='<b>서빙</b>'+staffTopCornerHTML();
+    }else{ otb.innerHTML=''; }
+  }
+  var atb=$('#admTopBar');
+  if(atb){
+    var showA=(ui.role==='admin'&&!ui.guest);
+    atb.hidden=!showA;
+    if(showA){
+      atb.innerHTML='<b>최종관리자</b><small>슈퍼어드민</small><span class="badge warn" style="font-size:10.5px;padding:2px 7px">전 지점</span>';
+    }else{ atb.innerHTML=''; }
   }
 }
 function applyDeviceMode(mode,sid){
