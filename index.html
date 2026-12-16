@@ -1191,6 +1191,18 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .menu-grid.staff-compact .stepper button{width:24px;height:24px}
 .menu-grid.staff-compact .stepper .q{min-width:16px;font-size:12px}
 /* v20.40 · 직원 서빙 모드 상단 초슬림화 (한상 POS 로고 숨김 + 여백 최소화) */
+/* v20.43 · 내부 화면(손님 QR 제외) 최상단 로고 숨김·초슬림화 + 카운터 테이블 카드 콤팩트 */
+body:not(.guest-mode) .appbar-inner{min-height:36px;padding:3px 10px;gap:5px}
+body:not(.guest-mode) .brand{display:none}
+body:not(.guest-mode) .appbar-right{width:100%;justify-content:flex-end;gap:5px}
+body:not(.guest-mode) .tbl{padding:9px 11px;border-radius:13px}
+body:not(.guest-mode) .tbl .top{margin-bottom:4px}
+body:not(.guest-mode) .tbl .no{font-size:18px}
+body:not(.guest-mode) .tbl .lines{gap:2px;margin:4px 0}
+body:not(.guest-mode) .tbl .ln{font-size:12px}
+body:not(.guest-mode) .tbl .sum{padding-top:5px;margin-top:4px}
+body:not(.guest-mode) .tbl .sum .a{font-size:15px}
+body:not(.guest-mode) .tbl .pendline{font-size:10.5px;margin-top:3px}
 body.device-locked.staff-mode .appbar-inner{min-height:38px;padding:4px 10px;gap:5px}
 body.device-locked.staff-mode .brand{display:none}
 body.device-locked.staff-mode .appbar-right{width:100%;justify-content:space-between;flex-wrap:wrap;gap:4px}
@@ -7255,8 +7267,8 @@ function counterTablesHTML(){
         +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge">빈 테이블</span></div>'
         +'<div class="eb">주문 없음 · 눌러서 오더 추가</div></button>';
     }
-    if(!r&&pd){   /* 주방 확인 전 주문만 있는 테이블 — 대기 금액을 바로 보여 준다 */
-      var pmerged=mergedLinesOf(pd.lines), pshow=pmerged.slice(0,3), prest=pmerged.length-3;
+    if(!r&&pd){   /* 주방 확인 전 주문만 있는 테이블 — 대기 금액을 바로 보여 준다 (0원 무료 항목 제외) */
+      var pmerged=mergedLinesOf(pd.lines).filter(function(l){ return (Number(l.price)||0)>0; }), pshow=pmerged.slice(0,3), prest=pmerged.length-3;
       return '<button class="tbl pend-wait" data-act="tablesheet" data-v="'+t+'">'
         +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge warn">주방 확인 전</span></div>'
         +'<div class="lines">'+pshow.map(function(l){
@@ -7266,7 +7278,7 @@ function counterTablesHTML(){
         +'<div class="pendline">주방에서 확인하면 정산 합계에 더해집니다</div>'
         +'</button>';
     }
-    var d=r.d, mlines=mergedLinesOf(d.lines), show=mlines.slice(0,3), rest=mlines.length-3;
+    var d=r.d, mlines=mergedLinesOf(d.lines).filter(function(l){ return (Number(l.price)||0)>0; }), show=mlines.slice(0,3), rest=mlines.length-3;
     var adjN=0; d.orders.forEach(function(o){ adjN+=(o.counterAdjLog||[]).length; });
     var chg=(d.extras.length||adjN);
     var blab=pd?'주방 확인 전':(adjN&&d.extras.length?'카운터 추가·조정':(adjN?'카운터 조정':(d.extras.length?'카운터 추가':'주방 접수')));
@@ -11177,6 +11189,7 @@ function paintDevice(){
   if(document.body&&document.body.classList){
     document.body.classList.toggle('device-locked',locked);
     document.body.classList.toggle('staff-mode',ui.deviceMode==='staff');
+    document.body.classList.toggle('guest-mode',!!ui.guest);
   }
 }
 function applyDeviceMode(mode,sid){
