@@ -616,7 +616,10 @@ def seed_db(c, rev=0):
 
     if os.environ.get("NO_DEMO_ORDERS") == "1" or os.environ.get("RENDER"):
         for st in SEED_STORES:
-            put(c, "meta", st["id"], {"id": st["id"], "day": today, "seq": 0}, rev)
+            c.execute(
+                "INSERT OR IGNORE INTO entities(kind,id,json,rev) VALUES(?,?,?,?)",
+                ("meta", str(st["id"]), dumps({"id": st["id"], "day": today, "seq": 0}), rev),
+            )
         set_state(c, "seeded", "1")
         return
 
@@ -651,7 +654,10 @@ def seed_db(c, rev=0):
         }, rev)
 
     for sid, seq in (("s1", 14), ("s2", 4), ("s3", 1)):
-        put(c, "meta", sid, {"id": sid, "day": today, "seq": seq}, rev)
+        c.execute(
+            "INSERT OR IGNORE INTO entities(kind,id,json,rev) VALUES(?,?,?,?)",
+            ("meta", str(sid), dumps({"id": sid, "day": today, "seq": seq}), rev),
+        )
 
     settles = [
         ("stl_1", "s1", 8, 34000, at(95), "카드"),
@@ -958,11 +964,12 @@ def write(fn):
         try:
             rev = bump(c)
             saved = fn(c, rev) or []
+            body_out = reply_dict(c, rev, saved)
             c.commit()
         except Exception:
             c.rollback()
             raise
-        return reply(c, rev, saved)
+        return jsonify(body_out)
     finally:
         c.close()
 
@@ -1588,7 +1595,7 @@ def api_push():
                 saved.append({"kind": kind, "id": eid, "op": "del"})
             elif obj is not None:
                 obj = dict(obj)
-                obj.setdefault("id", eid)
+                obj["id"] = eid
                 if kind == "meta":
                     obj = merge_meta(c, obj)
                 elif kind == "orders":
