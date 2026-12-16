@@ -5913,6 +5913,7 @@ var serveVoice={ text:'', table:0, auto:false, demo:0, listening:false, parsed:n
 function serveVoiceBlocked(){ return !!ui.guest; }
 var SV_BAR_HINT='누르고 있는 동안 말하고 떼면 주방으로 바로 · “3번 테이블 생고기 2개”';
 function staffSoundId(){ return ui.staffSound||'off'; }
+function ctSoundId(){ return ui.ctSound||'off'; }
 function staffSoundLabel(id){ id=id||staffSoundId(); return id==='knock'?'🔊 똑똑':(id==='ding'?'🔔 딩':(id==='tok'?'🪵 톡':'🔇 무음')); }
 function playStaffSound(id){
   id=id||staffSoundId();
@@ -5926,17 +5927,22 @@ function playStaffSound(id){
   playStaffKnock();
 }
 function staffSoundSheetHTML(){
-  var cur=staffSoundId();
+  return soundPickSheetHTML('직원 주문 접수 소리','직원 서빙 화면에서 주문을 넣을 때 나는 소리',staffSoundId(),'setstaffsnd');
+}
+function ctSoundSheetHTML(){
+  return soundPickSheetHTML('카운터 반영 소리','카운터에 주문이 새로 반영될 때 나는 단음',ctSoundId(),'setctsnd');
+}
+function soundPickSheetHTML(title,sub,cur,act){
   var opts=[
-    {id:'knock',t:'🔊 똑똑 (단음 1 · 기본)',s:'짧고 가벼운 똑똑 소리'},
+    {id:'knock',t:'🔊 똑똑 (단음 1)',s:'짧고 가벼운 똑똑 소리'},
     {id:'ding',t:'🔔 딩 (단음 2)',s:'맑고 짧은 1음 알림'},
     {id:'tok',t:'🪵 톡 (단음 3)',s:'낮고 부드러운 짧은 톡 소리'},
-    {id:'off',t:'🔇 무음',s:'소리 없이 화면만 확인'}
+    {id:'off',t:'🔇 무음 (기본)',s:'소리 없이 화면만 확인'}
   ];
-  return '<div class="sheet-head"><div><h3>직원 주문 접수 소리</h3><div class="sub">직원 서빙 화면에서 주문을 넣을 때 나는 소리</div></div>'
+  return '<div class="sheet-head"><div><h3>'+title+'</h3><div class="sub">'+sub+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>'
     +opts.map(function(o){
-      return '<button class="btn'+(cur===o.id?' primary':'')+' block" style="justify-content:space-between;margin-bottom:8px;height:auto;padding:11px 14px;text-align:left" data-act="setstaffsnd" data-v="'+o.id+'">'
+      return '<button class="btn'+(cur===o.id?' primary':'')+' block" style="justify-content:space-between;margin-bottom:8px;height:auto;padding:11px 14px;text-align:left" data-act="'+act+'" data-v="'+o.id+'">'
         +'<span><b>'+o.t+'</b><br><span style="font-size:11.5px;opacity:.78;font-weight:500">'+o.s+'</span></span>'
         +(cur===o.id?'<span>✓</span>':'')+'</button>';
     }).join('');
@@ -6937,12 +6943,20 @@ function notifyNewOrders(storeId){
   if(!fresh) return;
   if(ui.guest) return;
   var st=storeById(storeId);
+  if(!ui.guest&&ui.role==='counter'&&storeId===ui.ctStore&&ctSoundId()!=='off'){
+    playStaffSound(ctSoundId());
+    return;
+  }
   if(ui.guest||ui.role!=='kitchen') return;
   /* v6 · 말로 알릴 때는 "N번 테이블 주방 주문이요" 처럼 테이블 번호까지 읽어 준다 */
   var newest=kitchenPendingOf(storeId).filter(function(o){ return prevIds.indexOf(o.id)<0; })[0];
   playSound((st&&st.kdsSound)||'voice_kitchen', newest?newest.table:'');
 }
-function soundTick(){ if(ui.guest||ui.role!=='kitchen') return; S.stores.forEach(function(st){ notifyNewOrders(st.id); }); }
+function soundTick(){
+  if(ui.guest) return;
+  if(ui.role==='kitchen'){ S.stores.forEach(function(st){ notifyNewOrders(st.id); }); return; }
+  if(ui.role==='counter'&&ctSoundId()!=='off'){ notifyNewOrders(ui.ctStore); }
+}
 /* v20.10 · 지금 나가야 할 메뉴 합계 — 대기 주문 전체의 주방 조리 항목을 같은 메뉴명끼리 합산 */
 function kdsMenuSumHTML(list){
   var map={}, order=[], totalQty=0;
@@ -10914,9 +10928,9 @@ function readPromoFile(file,cb){
 function hqPromoEditorHTML(){
   var d=hqDraftOf();
   var feats=(d.features||[]).join('\n');
-  return '<div class="card" style="padding:12px">'
-    +'<div class="sc-top" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><b style="font-size:13px">회사 홍보 첫 화면</b>'
-    +'<span class="badge">미로그인 시 표시</span></div>'
+  return '<details class="adm-fold" data-fold="hqpromo">'
+    +'<summary><b>🏢 회사 홍보 첫 화면 · 미로그인 시 표시</b><span class="badge">눌러서 접기 / 펼치기</span></summary>'
+    +'<div style="padding-top:8px">'
     +'<div id="hqPromoPreview" class="clprevbox">'+hqPromoLandingHTML(d,true)+'</div>'
     +'<div class="formrow"><label>회사 이름(브랜드)</label><input class="input" data-input="hqpromo" data-field="brand" maxlength="24" value="'+esc(d.brand||'')+'"></div>'
     +'<div class="formrow"><label>큰 제목</label><input class="input" data-input="hqpromo" data-field="title" maxlength="40" value="'+esc(d.title||'')+'"></div>'
@@ -10930,7 +10944,7 @@ function hqPromoEditorHTML(){
     +'<button class="btn" data-act="hqpromopreview">첫 화면 미리보기</button>'
     +'<button class="btn" data-act="hqpromoreset">기본값</button></div>'
     +'<p class="hint" style="margin-top:8px">여기서 바꾼 홍보 이미지·문구가 <b>로그인 전 회사 첫 화면</b>에 그대로 나갑니다. 추후 본사 어드민에서 같은 값(S.meta.hqPromo)을 바꾸는 자리입니다.</p>'
-    +'</div>';
+    +'</div></details>';
 }
 /* ── 역할 선택(#8345) — 로그인하면 그 역할 화면으로 바로 들어간다 ── */
 var HQ_ROLES=[
@@ -11234,6 +11248,7 @@ function paintDevice(){
       var cst=storeById(ui.ctStore);
       ctb.innerHTML='<b>카운터</b><small>마스터</small>'
         +'<button class="btn tiny eye '+(ui.hideSales?'off':'on')+'" data-act="hidesales" title="'+(ui.hideSales?'매출 보이기':'매출 숨기기')+'">'+(ui.hideSales?'🙈':'👁️')+'</button>'
+        +'<button class="kds-topbtn" data-act="ctsndsheet" aria-label="카운터 반영 소리 설정">'+staffSoundLabel(ctSoundId())+'</button>'
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>';
     }else{ ctb.innerHTML=''; }
   }
@@ -12123,6 +12138,15 @@ function handleClick(e){
   }
   if(act==='voice'){ voiceParsed=[]; openSheet(voiceSheetHTML(),'voice'); return; }
   /* v8 · 서빙 음성 주문 — 큰 마이크·테이블 카드에서 열리고, 음성·예시·직접 입력으로 주방 직행 */
+  if(act==='ctsndsheet'){ openSheet(ctSoundSheetHTML(),'ctsnd'); return; }
+  if(act==='setctsnd'){
+    ui.ctSound=v||'off'; saveUI();
+    if(ui.ctSound!=='off') playStaffSound(ui.ctSound);
+    paintDevice();
+    openSheet(ctSoundSheetHTML(),'ctsnd');
+    toast('카운터 반영 소리: '+staffSoundLabel(ui.ctSound),'ok');
+    return;
+  }
   if(act==='staffsndsheet'){ openSheet(staffSoundSheetHTML(),'staffsnd'); return; }
   if(act==='setstaffsnd'){
     ui.staffSound=v||'knock'; saveUI();
