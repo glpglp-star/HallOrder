@@ -6358,6 +6358,11 @@ function placeOrder(){
   var store=storeById(ui.store);
   closeSheet();
   var res=commitOrder(items);
+  if(!ui.guest){
+    playStaffKnock();
+    openStaffOrderDone(res.o);
+    return;
+  }
   var after=function(){ openSuccessSheet(store,res.o,res.msg); };
   /* v20.24 · 광고 최대 3개 — 제목이 있는 활성 광고를 차례로 재생(예전과 같이 제목 없는 영상 전용 광고는 바로 접수 안내) */
   var adPlay=(store.ad&&store.ad.on)?activeAds(store).filter(function(a){ return String(a.title||'').trim(); }):[];
@@ -6366,6 +6371,30 @@ function placeOrder(){
   }else{
     after();
   }
+}
+function playStaffKnock(){
+  try{
+    var ctx=audioCtx(); if(!ctx) return;
+    var t0=(ctx.currentTime||0)+0.01;
+    tone(ctx,t0,520,0.06,0.35,'triangle');
+    tone(ctx,t0+0.11,660,0.07,0.38,'triangle');
+  }catch(e){}
+}
+var staffDoneTm=null;
+function openStaffOrderDone(o){
+  if(staffDoneTm){ clearTimeout(staffDoneTm); staffDoneTm=null; }
+  var lines=(o.items||[]).map(function(x){
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:var(--card2);margin-bottom:7px">'
+      +'<b style="font-size:18px;color:var(--ink)">'+esc(x.name)+'</b>'
+      +'<span style="font-family:var(--mono);font-size:20px;font-weight:900;color:var(--pine)">× '+x.qty+'</span></div>';
+  }).join('');
+  var html='<div class="sheet-head"><div><h3 style="font-size:22px;color:var(--pine)">✅ '+o.table+'번 테이블 주문 접수</h3>'
+    +'<div class="sub">주방으로 전송되었습니다 · #'+(o.no||1)+'</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>'
+    +'<div style="margin:6px 0 14px">'+lines+'</div>'
+    +'<button class="btn primary big block" data-act="closesheet">확인 (자동 닫힘)</button>';
+  openSheet(html,'staffdone');
+  staffDoneTm=setTimeout(function(){ if(sheetKind==='staffdone') closeSheet(); }, 2500);
 }
 function commitOrder(items){
   var store=storeById(ui.store), at=new Date();
