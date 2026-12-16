@@ -4683,8 +4683,9 @@ function staffLineHTML(){
     +'<button class="btn small'+((nm||p)?'':' primary')+'" data-act="staffedit">'+((nm||p)?'변경':'등록')+'</button></div>';
 }
 
-/* v3 · 카카오톡 인증 후 주문 */
-function kakaoRequired(storeId){ var st=storeById(storeId||ui.store); return !!(st&&st.kakao&&st.kakao.on); }
+/* v20.58 · 카카오톡 인증(간편인증·알림톡)은 쓰지 않는다 — 화면·안내에서 모두 뺐고, 상태 필드(st.kakao)는
+   예전 자료·백업을 깨지 않도록 그대로 둔다. 그래서 게이트는 항상 열려 있다. */
+function kakaoRequired(storeId){ return false; }
 function kakaoPassed(){ return !!ui.kakaoOk; }
 function kakaoPass(){ ui.kakaoOk=true; saveUI(); return true; }
 function kakaoReset(){ ui.kakaoOk=false; saveUI(); }
@@ -4730,7 +4731,6 @@ function orderGuard(){
     if(insideNow()!==true) return {ok:false,code:'geofence',msg:'매장 반경 '+geoRadiusOf(ui.store)+'m 안에서만 주문할 수 있어요 · 위치 확인을 허용해 주세요'};
   } else if(insideNow()===false) return {ok:false,code:'geofence',msg:'매장 내에서만 주문 가능합니다'};
   if(phoneRequired(ui.store)&&!sessPhone()) return {ok:false,code:'phone',msg:'주문자 휴대폰 번호를 입력해 주세요'};
-  if(kakaoRequired(ui.store)&&!kakaoPassed()) return {ok:false,code:'kakao',msg:'카카오톡 인증 후 주문할 수 있습니다'};
   return {ok:true,code:'ok',msg:'주문 가능'}
 }
 function guardState(){
@@ -4766,7 +4766,7 @@ function phoneBarHTML(){
       +'<button class="btn small" data-act="phoneedit">변경</button></div>';
   }
   return '<div class="phbar"><div class="txt"><b>휴대폰 번호'+(req?' 필수':'')+'</b>'
-    +'<span>매장 밖 장난 주문을 걸러내기 위해 확인합니다 · 상용은 SMS 인증 연동 자리</span></div>'
+    +'<span>주문 접수·결제 전 확인용으로 이 세션(2시간) 동안만 저장됩니다</span></div>'
     +'<input class="input phone-mono" id="phoneInput" data-input="phone" inputmode="tel" maxlength="13" placeholder="010-1234-5678" value="'+esc(ui.phoneDraft||'')+'">'
     +'<button class="btn small primary" data-act="phonesave">저장</button></div>';
 }
@@ -5349,28 +5349,9 @@ function openGuest(table){
   if(typeof window!=='undefined'&&window.scrollTo) window.scrollTo(0,0);
   toast('테이블 '+ui.table+' · 손님 화면 미리보기 · 위 ← 관리자 탭 복귀로 나갑니다','ok');
 }
-function kakaoGateHTML(){
-  return '<div class="kakao-gate" id="kakaoGate" style="margin-top:9px">'
-    +'<div style="display:flex;align-items:center;gap:8px"><span class="kakao-pill">K</span>'
-    +'<b style="font-size:13px">카카오톡 인증 후 주문</b></div>'
-    +'<div class="kgtxt">이 가게는 카카오톡 간편 인증을 마친 손님만 주문을 받습니다. 인증은 한 번만 하면 세션(2시간) 동안 유지됩니다.</div>'
-    +'<button class="btn block kakao" data-act="kakaoauth">카카오톡 간편 인증</button></div>';
-}
-function kakaoAuthSheetHTML(){
-  var st=storeById(ui.store);
-  return '<div class="sheet-head"><div><h3>카카오톡 간편 인증</h3>'
-    +'<div class="sub">'+esc(st.short)+' · 테이블 '+ui.table+'</div></div>'
-    +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>'
-    +'<div class="kakaocard" style="margin-top:2px"><div class="kk">K</div>'
-    +'<div class="kt"><b>카카오계정으로 본인 확인</b><span>'+(kakaoPassed()?'이미 인증되었습니다':'아래 버튼을 누르면 인증 흐름이 진행됩니다')+'</span></div></div>'
-    +'<div class="sec-block"><div class="sb-head"><b>인증 항목</b><span class="badge">시뮬레이션</span></div>'
-    +'<div class="kv"><span class="k">이름·휴대폰</span><span class="v">카카오계정에서 가져옴</span></div>'
-    +'<div class="kv"><span class="k">유효 시간</span><span class="v mono">주문 세션 2시간</span></div>'
-    +'<div class="kv"><span class="k">알림</span><span class="v">주문·호출 알림톡 수신</span></div></div>'
-    +'<div class="actions" style="margin-top:12px"><button class="btn primary big block kakao" data-act="kakaodone">인증 완료 (시뮬레이션)</button></div>'
-    +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="kakaoreset">인증 초기화</button></div>'
-    +'<p class="hint" style="margin-top:10px">상용 배布에서는 카카오 싱크 OAuth로 카카오계정을 연결해 이름·휴대폰을 받고, 주문 접수·호출은 카카오 알림톡으로 보냅니다. 이 화면은 그 흐름을 그대로 재현한 테스트입니다.</p>';
-}
+/* v20.58 · 카카오톡 인증 화면은 없앴다(함수는 예전 호출 자리 호환용으로 빈 문자열). */
+function kakaoGateHTML(){ return ''; }
+function kakaoAuthSheetHTML(){ return ''; }
 
 /* ─── 주문자 탭에서 메뉴 순서 편집 (관리자·카운터 앱에서만 · QR 손님 화면 guest=1 은 차단) ─── */
 function orderEditOn(){ return !!ui.orderEdit && !ui.guest; }
@@ -5507,9 +5488,7 @@ function renderOrderer(){
   if($('#sessStrip')) $('#sessStrip').innerHTML=sessionStripHTML();
   if($('#phoneBar')){
     var gd=orderGuard(), kbar='';
-    if(gd.code==='kakao') kbar=kakaoGateHTML();
-    else if(gd.ok&&kakaoRequired(ui.store)) kbar='<div class="phbar done" style="margin-top:8px"><div class="txt"><b>카카오톡 인증 완료</b><span>세션(2시간) 동안 유지 · 애플리케이션 확인용</span></div><button class="btn small" data-act="kakaoauth">보기</button></div>';
-    else if(!gd.ok&&gd.code!=='expired'&&gd.code!=='phone') kbar=blockBarHTML(gd.msg);
+    if(!gd.ok&&gd.code!=='expired'&&gd.code!=='phone') kbar=blockBarHTML(gd.msg);
     $('#phoneBar').innerHTML=staffBarHTML()+phoneBarHTML()+kbar;
   }
   if($('#staffNoticeBar')) $('#staffNoticeBar').innerHTML=staffNoticeHTML(st);
@@ -9249,15 +9228,8 @@ function toggleMenuEdit(){
   renderAdmin();
   toast('카운터 메뉴 편집 '+(st.menuEdit?'허용':'잠금'),'ok');
 }
-function toggleKakao(){
-  var st=editStore();
-  st.kakao=st.kakao||{on:false};
-  st.kakao.on=!st.kakao.on;
-  save('store',st);
-  if(!st.kakao.on) kakaoReset();
-  if(ui.role==='admin') renderAdmin(); else if(ui.role==='counter') renderCounter(); else renderOrderer();
-  toast('카카오톡 인증 후 주문 '+(st.kakao.on?'켜짐':'꺼짐'),'ok');
-}
+/* v20.58 · 카카오톡 인증 주문 토글은 없앴다(쓰지 않는 기능) */
+function toggleKakao(){ toast('카카오톡 인증은 쓰지 않습니다 · 바로 주문으로 동작합니다'); }
 function toggleNotice(){
   var st=noticeTargetStore();
   st.notice=st.notice||{on:false,text:''};
@@ -9352,13 +9324,8 @@ function tierCardHTML(st){
     +'</div>';
 }
 function feeLabelBare(st){ var f=storeFee(st); return f?('월 '+num(f)+'원'):'무료'; }
-function kakaoCardHTML(st){
-  var on=!!(st.kakao&&st.kakao.on);
-  return '<div class="kakaocard"><div class="kk">K</div>'
-    +'<div class="kt"><b>카카오톡 인증 후 주문</b><span>'+(on?'켜짐 · 손님은 카카오 간편 인증을 통과해야 주문할 수 있습니다':'꺼짐 · 인증 없이 바로 주문됩니다')+'</span></div>'
-    +'<button class="switch'+(on?' on':'')+'" data-act="kakaotoggle" aria-label="카카오톡 인증 후 주문"></button></div>'
-    +'<p class="hint" style="margin-top:6px">상용 배포에서는 카카오 싱크(카카오계정 연동)로 본인 확인을 받고, 주문·호출은 카카오 알림톡으로 보냅니다. 이 화면은 그 흐름을 그대로 보여주는 시뮬레이션입니다.</p>';
-}
+/* v20.58 · 카카오톡 인증 카드 제거 */
+function kakaoCardHTML(st){ return ''; }
 function noticeEditorHTML(st, scope){
   var n=(st&&st.notice)||{on:false,text:''};
   var pid='noticePrev-'+(scope||'x');
@@ -10676,8 +10643,6 @@ function adminPanelHTML(){
     +'<div class="seg"><button data-act="ctmode" data-v="phone" class="'+(st.tblMode==='tablet'?'':'on')+'">폰 모드</button>'
     +'<button data-act="ctmode" data-v="tablet" class="'+(st.tblMode==='tablet'?'on':'')+'">태블릿 큰 화면</button></div>'
     +'<p class="hint" style="margin-top:7px">태블릿 모드는 테이블 카드가 크고 글자·버튼이 커져 카운터 태블릿에서 한눈에 보입니다.</p></div>';
-  var V_KAKAO = '<div class="sec-title">카카오톡 인증 주문 <span class="n">큰 스위치</span></div>'
-    +kakaoCardHTML(st);
   var V_NOTICE = '<div class="sec-title">주문자 공지 문구</div>'
     +noticeEditorHTML(st,'admin');
   var V_INFO = '<div class="sec-title">가게 정보 · 간판</div>'
@@ -10715,7 +10680,7 @@ function adminPanelHTML(){
     + V_HQ
     + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_ORDER+V_TIER+V_PERM+V_MODE)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
-    + fold('advFoldNotice','📢 공지·카카오 인증','주문자 공지 문구 · 카카오톡 인증', V_KAKAO+V_NOTICE)
+    + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
     + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
     + fold('advFoldPin','🔒 보안·잠금','최종관리자·카운터 PIN · 카운터 잠금 · 비밀번호 힌트', V_PIN);
 }
@@ -12915,17 +12880,9 @@ function handleClick(e){
   if(act==='tablestep'){ applyTables(tablesWant(editStore().id)+Number(d)); return; }
   if(act==='tablepaid'){ togglePaid(); return; }
   if(act==='menuedittoggle'){ toggleMenuEdit(); return; }
-  if(act==='kakaotoggle'){ toggleKakao(); return; }
   if(act==='noticetoggle'){ toggleNotice(); return; }
   if(act==='noticereset'){ resetNotice(); return; }
   if(act==='coverdel'){ clearCover(); return; }
-  if(act==='kakaoauth'){ openSheet(kakaoAuthSheetHTML(),'kakao'); return; }
-  if(act==='kakaodone'){
-    kakaoPass(); closeSheet(); renderOrderer();
-    if(cartCount()>0){ openSheet(cartSheetHTML(),'cart'); renderCartSheet(); }
-    toast('카카오톡 인증 완료 · 이제 주문할 수 있습니다','ok'); return;
-  }
-  if(act==='kakaoreset'){ kakaoReset(); openSheet(kakaoAuthSheetHTML(),'kakao'); toast('카카오 인증을 초기화했습니다'); return; }
   if(act==='merge'){
     if(mergeTables(Number(tsheet.mergeTo),tsheet.table)) renderTableSheet();
     return;
