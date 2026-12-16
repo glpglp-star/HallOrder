@@ -5696,12 +5696,18 @@ function serveVoiceBlocked(){ return !!ui.guest; }
 var SV_BAR_HINT='누르고 있는 동안 말하고 떼면 주방으로 바로 · “3번 테이블 생고기 2개”';
 function serveVoiceBarHTML(){
   if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
+  var nm=(typeof staffNickname==='function'?staffNickname():'')||'';
+  var locked=(typeof staffNickLocked==='function'&&staffNickLocked());
+  var staffPill=locked&&nm
+    ?'<span class="svaux" style="cursor:default;background:var(--pine-soft);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 35%,transparent)"><span>👤</span>'+esc(nm)+' 🔒</span>'
+    :'<button class="svaux" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경"><span>👤</span>'+(nm?esc(nm):'직원 등록')+'</button>';
   return '<div class="servebar-row">'
     +'<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
     +'<span class="svmic">'+ICONS.mic+'</span>'
     +'<span class="svtxt"><b>서빙 음성 주문</b><span id="serveCap">'+SV_BAR_HINT+'</span></span>'
     +'<span class="svgo">🎤</span></button>'
     +'<button class="svaux" data-act="servingvoice" aria-label="직접 입력으로 서빙 음성 주문 열기"><span>⌨</span>직접 입력</button>'
+    +staffPill
     +'</div>';
 }
 /* 문장에서 “N번 / N번 테이블 / 테이블 N” 을 찾아 대상 테이블로 */
