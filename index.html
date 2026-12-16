@@ -5489,6 +5489,16 @@ function dishThumb(m){
   return '<button class="dish'+(ph?' photo':' '+m.tone)+'" data-act="zoom" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 사진 크게 보기">'+inner+mark+'</button>';
 }
 
+function staffShortName(m){
+  var n=String((m&&m.name)||'').trim();
+  if(!n) return '';
+  if(/모듬/.test(n)) return '모듬';
+  if(/(흑돼지|생고기).*(350g|1인|200g|250g|300g)/.test(n)) return '고기1인';
+  var al=(m&&Array.isArray(m.aliases))?m.aliases.filter(function(a){ return a&&String(a).trim().length<=5; })[0]:'';
+  if(al&&n.length>6) return String(al).trim();
+  var s=n.replace(/\(.*?\)/g,'').replace(/흑돼지생고기|흑돼지/g,'고기').replace(/\s+/g,'');
+  return s||n;
+}
 function renderMenu(){
   var self=drinkSelfOn(ui.store);
   var ord=orderEditOn(), seq=ord?menuSeq():null;
@@ -5516,7 +5526,7 @@ function renderMenu(){
     var rowAct=(!ord&&!m.soldout&&!q)?' data-act="add" data-v="'+m.id+'"':'';
     return '<div class="menu-row'+(q&&!ord?' in':'')+(m.soldout?' off':'')+(ord?' ordedit':'')+'"'+rowAct+'>'
       +(staffView?'':dishThumb(m))
-      +'<div class="menu-info"><b>'+esc(m.name)+'</b><span>'+esc(m.desc)+'</span><div class="price">'+won(m.price)+'</div></div>'
+      +'<div class="menu-info"><b>'+esc(staffView?staffShortName(m):m.name)+'</b><span>'+esc(m.desc)+'</span><div class="price">'+won(m.price)+'</div></div>'
       +right+'</div>';
   }).join('')||'<div class="empty"><b>메뉴가 없어요</b>카운터 메뉴 관리에서 추가해 보세요</div>');
 }
