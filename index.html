@@ -10937,7 +10937,7 @@ function menuAdminHTML(scope){
         +'<button class="btn tiny" data-act="mgpick" data-v="'+m.id+'">수정</button>'
         +'<button class="btn tiny" data-act="mgkitchen" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 주방 전송 여부" title="주방 전송 여부">'+(menuKitchen(m)?'🍳 주방':'🥤 홀')+'</button>'
         +'<button class="btn tiny" data-act="mgsold" data-v="'+m.id+'">'+(m.soldout?'재개':'품절')+'</button>'
-        +'<button class="btn tiny" data-act="mgdel" data-v="'+m.id+'" aria-label="삭제" style="color:var(--tomato);padding:0 7px">'+ICONS.trash+'</button></div>';
+        +((scope==='admin'||ui.role==='admin')?'<button class="btn tiny" data-act="mgdel" data-v="'+m.id+'" aria-label="삭제" style="color:var(--tomato);padding:0 7px">'+ICONS.trash+'</button>':'')+'</div>';
     }
     var row='<div class="mg-row'+(m.soldout?' off':'')+(editing?' editing':'')+'" data-mid="'+m.id+'">'
       +'<div class="mg-thumb">'+((m.photos&&m.photos[0])?'<img src="'+m.photos[0]+'" alt="">':(ICONS[m.icon]||ICONS.plate))+'</div>'
@@ -11654,9 +11654,9 @@ function handleClick(e){
   if(act==='mgsave'){ mgSave(); return; }
   if(act==='mgreset'||act==='mgcancel'){ mgReset(); renderMenuAdmin(); return; }
   if(act==='mgpick'){ mgPick(v); return; }
-  if(act==='mgdel'){ mgDel=v; renderMenuAdmin(); return; }
+  if(act==='mgdel'){ if(ui.role!=='admin'){ toast('메뉴 삭제는 최종관리자에서만 가능합니다'); return; } mgDel=v; renderMenuAdmin(); return; }
   if(act==='mgdelcancel'){ mgDel=null; renderMenuAdmin(); return; }
-  if(act==='mgdelok'){ mgDelete(v); return; }
+  if(act==='mgdelok'){ if(ui.role!=='admin'){ toast('메뉴 삭제는 최종관리자에서만 가능합니다'); return; } mgDelete(v); return; }
   if(act==='mgsold'){ mgToggleSold(v); return; }
   if(act==='mgphdel'){ mgDraft.photos.splice(Number(v),1); renderMenuAdmin(); return; }
   if(act==='mgicon'){ mgDraft.icon=v; renderMenuAdmin(); return; }
