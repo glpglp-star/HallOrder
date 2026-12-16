@@ -1010,6 +1010,12 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .pindots i{width:13px;height:13px;border-radius:50%;background:var(--line2);transition:transform .12s, background .12s}
 .pindots i.on{background:var(--pine);transform:scale(1.08)}
 .pindots.shake{animation:shake .34s ease-in-out}
+/* v30 · #8306 비밀번호 4~16자리 — 점이 많아지면 촘촘하게(16칸까지 한 줄) · 확인 버튼 */
+.pindots.dense{gap:6px}
+.pindots.dense i{width:10px;height:10px}
+.pinpad button.wide{grid-column:1 / -1;height:44px;font-family:var(--body);font-size:14px;font-weight:800;
+  background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.pinpad button.wide:active{background:var(--pine)}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
 .pinpad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .pinpad button{
@@ -1868,6 +1874,61 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .lgcard .lgbtn{display:flex;gap:6px;margin-top:11px}
 .lgcard .lgbtn .btn{flex:1}
 
+/* ═════════════════ v30 · #8326/#8345 미로그인 첫 화면 — 회사 홍보 + 역할 선택 + 매장 로그인 ═════════════════ */
+#companyLoginScreen{position:fixed;inset:0;z-index:100003;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  padding:calc(14px + env(safe-area-inset-top)) 13px calc(16px + env(safe-area-inset-bottom));
+  background:linear-gradient(168deg,#0f3d2e,#0b2b21 46%,#101d18);color:#f4efe4;
+  display:flex;align-items:flex-start;justify-content:center}
+#companyLoginScreen[hidden]{display:none!important}
+#companyLoginScreen .clwrap{width:100%;max-width:430px;margin:auto;display:grid;gap:10px}
+body.hq-locked{overflow:hidden}
+.clroles{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:9px 10px 10px}
+.clroles .crh{display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
+.clroles .crh b{font-size:12px;font-weight:900;letter-spacing:.02em;color:#eafaf3}
+.clroles .crh span{font-size:10.5px;color:rgba(255,255,255,.5)}
+.clroles .crg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.clrole{display:grid;justify-items:center;gap:2px;padding:8px 3px 7px;border-radius:12px;border:1.5px solid rgba(255,255,255,.14);
+  background:rgba(255,255,255,.04);color:#e8f5ef;font:inherit;transition:transform .1s,border-color .12s,background .12s}
+.clrole:active{transform:scale(.97)}
+.clrole .cri{font-size:17px;line-height:1.1}
+.clrole .crl{font-size:11px;font-weight:800;line-height:1.2;text-align:center;word-break:keep-all}
+.clrole .crs{font-size:9px;font-weight:700;color:rgba(255,255,255,.46);line-height:1.2}
+.clrole.on{border-color:#57c99d;background:rgba(87,201,157,.18);box-shadow:0 0 0 2px rgba(87,201,157,.14) inset}
+.clrole.on .crs{color:#8fe3c1}
+.clhero{position:relative;border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(150deg,rgba(87,201,157,.2),rgba(11,43,33,.62));box-shadow:0 14px 34px -18px rgba(0,0,0,.8)}
+.clhero-img{width:100%;max-height:190px;object-fit:cover;display:block}
+.clhero-tx{padding:13px 15px 15px}
+.clhero .clbrand{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.14em;text-transform:uppercase;
+  color:#8fe3c1;background:rgba(87,201,157,.14);border:1px solid rgba(87,201,157,.3);border-radius:999px;padding:3px 9px}
+.clhero h2{font-family:var(--disp);font-weight:400;font-size:23px;line-height:1.25;margin:9px 0 4px;color:#fff}
+.clhero .clsub{font-size:12.5px;line-height:1.5;color:rgba(255,255,255,.82);font-weight:700}
+.clhero .clbody{font-size:12px;line-height:1.65;color:rgba(255,255,255,.66);margin-top:8px}
+.clhero .clfeat{list-style:none;margin:11px 0 0;display:grid;gap:6px;padding:0}
+.clhero .clfeat li{position:relative;padding-left:20px;font-size:12px;line-height:1.45;color:#e8f5ef;font-weight:700}
+.clhero .clfeat li::before{content:"✓";position:absolute;left:0;top:-1px;color:#8fe3c1;font-weight:900}
+.clhero .cltel{margin-top:11px;font-size:12px;color:rgba(255,255,255,.72)}
+.clhero .cltel b{color:#fff;font-family:var(--mono)}
+.clhero.sm{border-color:rgba(20,40,30,.16);box-shadow:none;background:linear-gradient(150deg,#124a37,#0b2b21)}
+.clhero.sm .clhero-tx{padding:10px 12px 12px}
+.clhero.sm h2{font-size:16px;margin:7px 0 3px}
+.clhero.sm .clsub{font-size:11px}
+.clhero.sm .clfeat{gap:4px;margin-top:8px}
+.clhero.sm .clfeat li{font-size:11px}
+.clcard{background:var(--card);color:var(--ink);border-radius:18px;padding:14px 14px 13px;box-shadow:0 16px 40px -20px rgba(0,0,0,.7)}
+.clcard .clhead b{display:block;font-family:var(--disp);font-size:17px;font-weight:400}
+.clcard .clhead span{display:block;font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:2px}
+.clcard .clrow{margin-top:10px}
+.clcard .clrow label{display:block;font-size:11px;font-weight:800;color:var(--muted);margin-bottom:4px}
+.clcard .clrow .input{width:100%;box-sizing:border-box}
+.clcard .clrow .clid{text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
+.clcard .clmsg{min-height:16px;font-size:11.5px;font-weight:800;color:var(--tomato);margin-top:6px;line-height:1.4}
+.clcard .clhint{font-size:10.5px;line-height:1.55;color:var(--faint);margin-top:8px}
+.clcard .clhint b{color:var(--muted)}
+.clcard .clgo{width:100%;margin-top:8px}
+.clfoot{text-align:center;font-size:10.5px;letter-spacing:.03em;color:rgba(255,255,255,.42);padding:2px 0 4px}
+.clprevbox{margin:9px 0 4px}
+
 /* ═════════════════════ v17 · 주방·카운터 가독성 · 상단 슬림 · 관리자 모바일 · 태블릿 ═════════════════════ */
 /* v17 · 서빙 음성 수정 바: 투명(opacity:0)에서 부드럽게 진해지며 5초 유지 */
 .svfixbar{opacity:1;animation:svfixfade .45s ease-out both}
@@ -2384,7 +2445,7 @@ body{padding-top:0}
         <div class="pincard">
           <div class="pinicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 15v3"/></svg></div>
           <h3>카운터 · 마스터</h3>
-          <p class="pinsub">비밀번호 4자리를 입력하세요</p>
+          <p class="pinsub">비밀번호를 입력하세요 · 숫자 4~16자리</p>
           <div class="pindots" id="pinDots-counter"></div>
           <div class="pinmsg" id="pinMsg-counter"></div>
           <div class="pinpad" id="pinPad-counter"></div>
@@ -2409,8 +2470,10 @@ body{padding-top:0}
         <div class="advbody"><div class="adminutils" id="adminUtils">
           <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
           <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
+          <button class="btn tiny" data-act="hqlogout" aria-label="로그아웃하고 회사 첫 화면 보기">🚪 로그아웃 (회사 첫 화면 보기)</button>
         </div>
-        <p class="hint" style="margin:6px 0 0">같은 매장 기기를 붙이거나 앱 서버 주소를 바꿀 때만 엽니다 · 한 번 맞추면 거의 건드리지 않습니다.</p></div>
+        <p class="hint" style="margin:6px 0 0">같은 매장 기기를 붙이거나 앱 서버 주소를 바꿀 때만 엽니다 · 한 번 맞추면 거의 건드리지 않습니다.<br>
+          <b>로그아웃</b>을 누르면 이 기기는 회사 홍보 + 매장 로그인 첫 화면으로 돌아가고, 그 화면에서 다시 매장 아이디·비밀번호를 넣어 들어옵니다.</p></div>
       </details>
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
@@ -2470,7 +2533,7 @@ body{padding-top:0}
         <div class="pincard">
           <div class="pinicon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8l4 3 5-6 5 6 4-3-2 11H5L3 8Z"/><path d="M5 19h14"/></svg></div>
           <h3>최종관리자 · 슈퍼어드민</h3>
-          <p class="pinsub">비밀번호 4자리를 입력하세요</p>
+          <p class="pinsub">비밀번호를 입력하세요 · 숫자 4~16자리</p>
           <div class="pindots" id="pinDots-admin"></div>
           <div class="pinmsg" id="pinMsg-admin"></div>
           <div class="pinpad" id="pinPad-admin"></div>
@@ -2496,6 +2559,11 @@ body{padding-top:0}
 <!-- ══════════ v12 · 매장 잠금 게이트 (본사 승인 전 · 정지 · 이용기간 만료) ══════════ -->
 <div class="licgate" id="licGate" hidden>
   <div class="lgcard" id="licGateCard"></div>
+</div>
+
+<!-- ══════════ v30 · #8326 미로그인 첫 화면 — 회사 홍보 + 매장 로그인 (+ #8345 역할 선택) ══════════ -->
+<div id="companyLoginScreen" hidden aria-label="회사 홍보 · 매장 로그인">
+  <div class="clwrap" id="companyLoginCard"></div>
 </div>
 
 <!-- ══════════ 장바구니 바 ══════════ -->
@@ -2789,6 +2857,7 @@ var ui={ role:'orderer', store:'s1', table:1, kdsStore:'s1', ctStore:'s1', admin
          deviceMode:'all',
          cart:{}, memo:'', cat:'전체', ctab:'tables', pay:'카드', range:{from:'',to:''}, lastSource:'qr',
          geo:{state:'unknown'}, sessWifi:false, sessSimOutside:false,
+         hqLogin:false, hqIn:false,
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
          unlocked:{counter:false,admin:false} };
 var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
@@ -10382,6 +10451,8 @@ function adminPanelHTML(){
     +'<p class="hint" style="margin-top:7px">저장하면 이 지점 <b>직원 서빙 주문 화면 맨 위</b>에 바로 표시됩니다 · 손님 QR 화면에는 나오지 않습니다.</p>'
     +(String(st.staffNotice||'').trim()?'<div id="staffNoticePreview" style="margin-top:6px">'+staffNoticeHTML(st)+'</div>':'')
     +'</div>';
+  var V_HQ = '<div class="sec-title">🏢 회사 홍보 · 로그인 첫 화면 <span class="n">미로그인 시 보이는 회사 홍보 + 매장 로그인</span></div>'
+    +hqPromoEditorHTML();
   var V_PIN = '<div class="sec-title">보안 · 잠금 <span class="n">최종관리자 PIN · 비밀번호 힌트</span></div>'
     +pinFormHTML('admin')
     +'<div class="sec-title">카운터 보안 잠금 <span class="n">카운터 잠금 ON/OFF · PIN 변경 · 즉시 잠금</span></div>'
@@ -10399,6 +10470,7 @@ function adminPanelHTML(){
   return V_HEAD
     + V_DEVS
     + V_STAFFNOTICE
+    + V_HQ
     + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_ORDER+V_TIER+V_PERM+V_MODE)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
     + fold('advFoldNotice','📢 공지·카카오 인증','주문자 공지 문구 · 카카오톡 인증', V_KAKAO+V_NOTICE)
@@ -10489,27 +10561,51 @@ function pinPadHTML(){
   out+='<button class="fn" data-act="pinclr">지우기</button>';
   out+='<button data-act="pinkey" data-v="0">0</button>';
   out+='<button class="fn" data-act="pindel">⌫</button>';
+  /* v30 · #8306 — 4~16자리 긴 비밀번호도 바로 확인할 수 있는 확인 버튼 */
+  out+='<button class="wide" data-act="pincheck">확인</button>';
   return out;
 }
+/* v30 · #8306 — 비밀번호 길이에 맞춰 점을 최소 4칸 ~ 입력한 만큼(최대 16칸) 보여 준다 */
 function pinDotsHTML(role){
-  var n=(pinEntry[role]||'').length, s='';
-  for(var i=0;i<4;i++){ s+='<i class="'+(i<n?' on':'')+'"></i>'; }
+  var n=String(pinEntry[role]||'').length, total=Math.max(4,Math.min(16,n)), s='';
+  for(var i=0;i<total;i++){ s+='<i class="'+(i<n?' on':'')+'"></i>'; }
   return s;
 }
+/* 지금 정해진 비밀번호 길이(최소 4 · 최대 16) — 이만큼 넣고도 다르면 바로 안내한다 */
+function pinNeedLen(role){
+  var p='';
+  try{ p=String(getPin(role)||''); }catch(e){ p=''; }
+  return Math.max(4,Math.min(16,p.length||4));
+}
 function paintPin(role){
-  var dots=$('#pinDots-'+role); if(dots) dots.innerHTML=pinDotsHTML(role);
+  var dots=$('#pinDots-'+role);
+  if(dots){
+    dots.innerHTML=pinDotsHTML(role);
+    if(dots.classList) dots.classList.toggle('dense',String(pinEntry[role]||'').length>8);
+  }
   var pad=$('#pinPad-'+role); if(pad&&!pad.innerHTML) pad.innerHTML=pinPadHTML();
   var hint=pinHintOf(role), ph=$('#pinHint-'+role);
   if(ph){ ph.textContent=hint||''; ph.hidden=!hint; }
 }
+/* v30 · #8306 — 숫자 4~16자리 자유 입력:
+   한 글자 넣을 때마다 지금 비밀번호와 같은지 보고, 같으면 그 자리에서 바로 잠금 해제.
+   정해진 길이만큼 넣고도 다르면 안내(4자리 비밀번호는 예전과 똑같이 4번째에서 판정). */
 function pinKey(role,k){
   if(!(role==='counter'||role==='admin')) return;
   pinEntry[role]=String(pinEntry[role]||'');
-  if(pinEntry[role].length>=4) return;
+  if(pinEntry[role].length>=16) return;
   pinEntry[role]+=String(k);
   var m=$('#pinMsg-'+role); if(m) m.textContent='';
   paintPin(role);
-  if(pinEntry[role].length===4) checkPin(role);
+  if(pinEntry[role]===String(getPin(role))){ checkPin(role); return; }
+  if(pinEntry[role].length>=pinNeedLen(role)) checkPin(role);
+}
+/* 확인 버튼 — 긴 비밀번호를 다 넣은 뒤 눌러 곧바로 확인한다 */
+function pinCheckNow(role){
+  if(!(role==='counter'||role==='admin')) return;
+  var m=$('#pinMsg-'+role); if(m) m.textContent='';
+  if(!pinEntry[role]){ if(m) m.textContent='비밀번호를 입력해 주세요'; return; }
+  checkPin(role);
 }
 function pinDel(role){
   pinEntry[role]=String(pinEntry[role]||'').slice(0,-1);
@@ -10552,23 +10648,24 @@ function pinRoleOf(el){
 function pinSave(role){
   var d=pinDraft[role]||{n:'',c:''};
   var n=String(d.n||'').trim(), c=String(d.c||'').trim();
-  if(!/^[0-9]{4}$/.test(n)){ toast('비밀번호는 숫자 4자리로 정해 주세요'); return; }
+  if(!/^[0-9]{4,16}$/.test(n)){ toast('비밀번호는 숫자 4~16자리로 정해 주세요'); return; }
   if(n!==c){ toast('두 번 입력한 비밀번호가 다릅니다'); return; }
   setPin(role,n);
   pinDraft[role]={n:'',c:''};
   setUnlocked(role,true);
   render();
-  toast((role==='counter'?'카운터':'최종관리자')+' 비밀번호를 바꿨습니다','ok');
+  toast((role==='counter'?'카운터':'최종관리자')+' 비밀번호를 바꿨습니다 · 이제 '+n.length+'자리','ok');
 }
 function pinFormHTML(role){
   return '<div class="card" style="padding:12px">'
     +'<div class="sc-top" style="display:flex;align-items:center;gap:7px"><b style="font-size:13px">'+(role==='counter'?'카운터':'최종관리자')+' 비밀번호</b>'
     +'<span class="badge '+(hasPin(role)?'ok':'')+'">'+(hasPin(role)?'설정됨':'기본 PIN 사용 중')+'</span></div>'
-    +'<div class="formrow"><label>새 비밀번호 · 숫자 4자리</label><input class="input" data-input="pin" data-field="n" data-role="'+role+'" inputmode="numeric" maxlength="4" placeholder="••••" value="'+esc(pinDraft[role].n)+'"></div>'
-    +'<div class="formrow"><label>한 번 더 입력</label><input class="input" data-input="pin" data-field="c" data-role="'+role+'" inputmode="numeric" maxlength="4" placeholder="••••" value="'+esc(pinDraft[role].c)+'"></div>'
+    +'<div class="formrow"><label>새 비밀번호 · 숫자 4~16자리</label><input class="input" data-input="pin" data-field="n" data-role="'+role+'" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(pinDraft[role].n)+'"></div>'
+    +'<div class="formrow"><label>한 번 더 입력 · 숫자 4~16자리</label><input class="input" data-input="pin" data-field="c" data-role="'+role+'" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(pinDraft[role].c)+'"></div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="pinsave" data-v="'+role+'">비밀번호 변경</button>'
     +'<button class="btn" data-act="locknow" data-v="'+role+'">지금 잠그기</button></div>'
-    +'<p class="hint" style="margin-top:8px">잠그면 이 탭으로 다시 들어올 때 비밀번호를 물어봅니다. 변경하면 그때부터 새 번호가 필요합니다.</p>'
+    +'<p class="hint" style="margin-top:8px">4~16자리 숫자면 길든 짧든 됩니다(짧은 4자리는 바로, 긴 비밀번호는 넣는 대로 판정하고 잠금 화면의 <b>확인</b> 버튼으로도 확인).</p>'
+    +'<p class="hint" style="margin-top:4px">잠그면 이 탭으로 다시 들어올 때 비밀번호를 물어봅니다. 변경하면 그때부터 새 번호가 필요합니다.</p>'
     +'<p class="hint" style="margin-top:4px;opacity:.8">번호는 이 기기에 저장되고, 같은 매장 아이디면 서버로 함께 동기화됩니다.</p>'
     +(role==='admin'
       ? '<div class="formrow" style="margin-top:10px"><label>비밀번호 힌트 문구 · 카운터</label><input class="input" data-input="pinhint" data-role="counter" maxlength="40" placeholder="예) 우리집 강아지 이름" value="'+esc(pinHintAll().counter)+'"></div>'
@@ -10576,6 +10673,248 @@ function pinFormHTML(role){
         +'<p class="hint" style="margin-top:5px">여기에 적은 힌트는 해당 잠금 화면에만 보입니다 · 비워 두면 힌트가 표시되지 않습니다.</p>'
       : '')
     +'</div>';
+}
+
+/* ═════════════════════ v30 · #8326 회사 홍보 + 매장 로그인 첫 화면 · #8345 역할 선택 ═════════════════════
+   아직 매장에 로그인하지 않은 기기(?login=1 · 로그아웃을 누른 기기)는 POS 대신
+   회사 홍보 화면과 매장 로그인 폼(＋ 역할 선택)을 먼저 본다.
+   홍보 이미지·문구는 S.meta.hqPromo 로 저장해 두고 최종관리자(추후 본사 어드민)에서 그 자리에서 바꾼다. */
+var HQ_PROMO_DEFAULT={
+  brand:'한상 POS',
+  title:'홀 주문을 한 화면에서',
+  sub:'테이블 QR 주문 · 주방·카운터 실시간 · 매출·정산까지',
+  body:'한상 POS 는 매장 테이블 QR 로 손님이 바로 주문하고, 주방과 카운터가 같은 화면에서 실시간으로 받는 홀 주문 프로그램입니다. 여러 지점도 매장 아이디 하나로 함께 쓸 수 있습니다.',
+  image:'', phone:'',
+  features:['테이블 QR 주문 · 직원 서빙 주문','주방 대기·완료 · 테이블 현황 실시간','매출·정산·자동 백업 · 여러 지점 한 번에']
+};
+function hqPromoOf(){
+  var d=HQ_PROMO_DEFAULT, out={}, o=null, k;
+  for(k in d) out[k]=d[k];
+  try{ o=(S.meta&&S.meta['hqPromo'])?S.meta['hqPromo']:(LS.get(K.meta+'hqPromo',null)||LS.get(K.meta+'promoLanding',null)); }catch(e){ o=null; }
+  if(o&&typeof o==='object'){
+    for(k in o){
+      if(k==='id') continue;
+      if(k==='image'||k==='phone'){ if(o[k]!==undefined&&o[k]!==null) out[k]=String(o[k]); continue; }
+      if(o[k]!==undefined&&o[k]!==null&&o[k]!=='') out[k]=o[k];
+    }
+  }
+  out.id='hqPromo';
+  if(Object.prototype.toString.call(out.features)!=='[object Array]') out.features=String(out.features||'')?[String(out.features)]:d.features.slice(0);
+  if(!out.features.length) out.features=d.features.slice(0);
+  return out;
+}
+/* 본사 어드민이 나중에 같은 자리에 채울 이름 — 화면 코드는 이 한 함수만 본다 */
+function promoLanding(){ return hqPromoOf(); }
+function hqPromoSave(o){
+  var src=(o&&typeof o==='object')?o:{}, d=HQ_PROMO_DEFAULT;
+  function tx(v,def,n){
+    var s=(v===undefined||v===null)?String(def||''):String(v);
+    return s.slice(0,n||80);
+  }
+  var feats=(src.features&&src.features.length)?src.features:(src.features===undefined?hqPromoOf().features:[]);
+  feats=feats.map(function(x){ return String(x||'').trim().slice(0,40); }).filter(Boolean).slice(0,5);
+  var rec={ id:'hqPromo',
+    brand:tx(src.brand,d.brand,24), title:tx(src.title,d.title,40), sub:tx(src.sub,d.sub,60),
+    body:tx(src.body,d.body,240), image:tx(src.image,'',120000), phone:tx(src.phone,'',20),
+    features:feats.length?feats:d.features.slice(0), updatedAt:new Date().toISOString() };
+  if(!S.meta) S.meta={};
+  S.meta['hqPromo']=rec;
+  LS.set(K.meta+'hqPromo',rec);
+  return rec;
+}
+function hqPromoReset(){
+  hqDraft=null;
+  try{ if(S.meta&&S.meta['hqPromo']) delete S.meta['hqPromo']; }catch(e){}
+  try{ LS.del(K.meta+'hqPromo'); }catch(e){}
+}
+var hqDraft=null;
+function hqDraftOf(){ if(!hqDraft) hqDraft=hqPromoOf(); return hqDraft; }
+/* 홍보 카드 — 첫 화면과 최종관리자 미리보기가 같은 그림을 쓴다 */
+function hqPromoLandingHTML(p,compact){
+  p=p||hqPromoOf();
+  var feats=(p.features||[]).filter(function(x){ return String(x||'').trim(); }).map(function(x){
+    return '<li>'+esc(String(x).trim())+'</li>';
+  }).join('');
+  return '<div class="clhero'+(compact?' sm':'')+'">'
+    +(p.image?'<img class="clhero-img" src="'+esc(p.image)+'" alt="회사 홍보 이미지">':'')
+    +'<div class="clhero-tx">'
+    +'<span class="clbrand">'+esc(p.brand||'한상 POS')+'</span>'
+    +'<h2>'+esc(p.title||'')+'</h2>'
+    +'<p class="clsub">'+esc(p.sub||'')+'</p>'
+    +(compact?'':'<p class="clbody">'+esc(p.body||'')+'</p>')
+    +(feats?'<ul class="clfeat">'+feats+'</ul>':'')
+    +(p.phone&&!compact?'<div class="cltel">본사 문의 <b>'+esc(p.phone)+'</b></div>':'')
+    +'</div></div>';
+}
+function hqPaintPreview(){
+  var pv=$('#hqPromoPreview');
+  if(pv) pv.innerHTML=hqPromoLandingHTML(hqDraftOf(),true);
+}
+/* 홍보 이미지 — 서버 동기화 본문 한도(약 192KB)를 넘지 않게 작게 줄여서 담는다 */
+function readPromoFile(file,cb){
+  if(typeof FileReader==='undefined'){ cb(null); return; }
+  try{
+    var fr=new FileReader();
+    fr.onload=function(){
+      resizeImage(fr.result,720,0.62,function(d1){
+        if(!d1){ cb(null); return; }
+        if(String(d1).length<=120000){ cb(d1); return; }
+        resizeImage(fr.result,420,0.45,function(d2){ cb(d2||d1); });
+      });
+    };
+    fr.onerror=function(){ cb(null); };
+    fr.readAsDataURL(file);
+  }catch(e){ cb(null); }
+}
+/* 최종관리자 → 회사 홍보(첫 화면) 편집 — 추후 본사 어드민이 같은 값을 바꿈 */
+function hqPromoEditorHTML(){
+  var d=hqDraftOf();
+  var feats=(d.features||[]).join('\n');
+  return '<div class="card" style="padding:12px">'
+    +'<div class="sc-top" style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><b style="font-size:13px">회사 홍보 첫 화면</b>'
+    +'<span class="badge">미로그인 시 표시</span></div>'
+    +'<div id="hqPromoPreview" class="clprevbox">'+hqPromoLandingHTML(d,true)+'</div>'
+    +'<div class="formrow"><label>회사 이름(브랜드)</label><input class="input" data-input="hqpromo" data-field="brand" maxlength="24" value="'+esc(d.brand||'')+'"></div>'
+    +'<div class="formrow"><label>큰 제목</label><input class="input" data-input="hqpromo" data-field="title" maxlength="40" value="'+esc(d.title||'')+'"></div>'
+    +'<div class="formrow"><label>한 줄 소개</label><input class="input" data-input="hqpromo" data-field="sub" maxlength="60" value="'+esc(d.sub||'')+'"></div>'
+    +'<div class="formrow"><label>소개 문구</label><textarea class="input" data-input="hqpromo" data-field="body" maxlength="240" style="min-height:66px">'+esc(d.body||'')+'</textarea></div>'
+    +'<div class="formrow"><label>강조 항목 (한 줄에 하나 · 최대 5줄)</label><textarea class="input" data-input="hqpromo" data-field="features" maxlength="200" style="min-height:58px">'+esc(feats)+'</textarea></div>'
+    +'<div class="formrow"><label>홍보 이미지 URL</label><input class="input" data-input="hqpromo" data-field="image" placeholder="https://.../promo.jpg" value="'+esc(d.image||'')+'"></div>'
+    +'<div class="formrow"><label>홍보 이미지 올리기 (사진 선택)</label><input class="input" type="file" accept="image/*" data-input="hqpromoimg"></div>'
+    +'<div class="formrow"><label>본사 문의 전화 (비우면 안 보임)</label><input class="input" data-input="hqpromo" data-field="phone" maxlength="20" placeholder="예) 031-000-0000" value="'+esc(d.phone||'')+'"></div>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="hqpromosave">홍보 문구 저장</button>'
+    +'<button class="btn" data-act="hqpromopreview">첫 화면 미리보기</button>'
+    +'<button class="btn" data-act="hqpromoreset">기본값</button></div>'
+    +'<p class="hint" style="margin-top:8px">여기서 바꾼 홍보 이미지·문구가 <b>로그인 전 회사 첫 화면</b>에 그대로 나갑니다. 추후 본사 어드민에서 같은 값(S.meta.hqPromo)을 바꾸는 자리입니다.</p>'
+    +'</div>';
+}
+/* ── 역할 선택(#8345) — 로그인하면 그 역할 화면으로 바로 들어간다 ── */
+var HQ_ROLES=[
+  {id:'orderer',icon:'🎤',label:'직원(서빙)',sub:'주문·서빙'},
+  {id:'kitchen',icon:'🍳',label:'주방',sub:'대기·완료'},
+  {id:'counter',icon:'💳',label:'카운터',sub:'계산·정산'},
+  {id:'admin',icon:'⚙️',label:'관리자',sub:'전체 설정'}
+];
+function hqRoleValid(r){ for(var i=0;i<HQ_ROLES.length;i++){ if(HQ_ROLES[i].id===String(r||'')) return true; } return false; }
+function hqRoleDef(r){ for(var i=0;i<HQ_ROLES.length;i++){ if(HQ_ROLES[i].id===String(r||'')) return HQ_ROLES[i]; } return HQ_ROLES[3]; }
+function hqRoleLabel(r){ return hqRoleDef(r).icon+' '+hqRoleDef(r).label; }
+function hqRoleSaved(){ try{ var v=String(LS.get('hos.hq.role','')||''); return hqRoleValid(v)?v:'admin'; }catch(e){ return 'admin'; } }
+var hqForm={ id:'', pw:'', err:'', role:'' };
+function hqRoleOf(){ if(!hqRoleValid(hqForm.role)) hqForm.role=hqRoleSaved(); return hqForm.role; }
+function hqPickRole(r){
+  if(!hqRoleValid(r)) return;
+  hqForm.role=r;
+  try{ LS.set('hos.hq.role',r); }catch(e){}
+  paintCompanyLogin(true);
+}
+/* ── 로그인 상태 ── */
+function hqLoggedOut(){ try{ return LS.get('hos.hq.logout',false)===true; }catch(e){ return false; } }
+function hqSetLoggedOut(v){ try{ LS.set('hos.hq.logout',!!v); }catch(e){} }
+function hqLoginNeeded(){
+  if(ui.hqIn) return false;
+  if(ui.hqLogin) return true;
+  var q=null;
+  try{ q=new URLSearchParams(location.search); }catch(e){ q=null; }
+  if(q){
+    if(q.get('login')) return true;
+    if(q.get('guest')||q.get('table')) return false;
+    if(q.get('tenant')||q.get('store')||q.get('branch')) return false;
+  }
+  return hqLoggedOut();
+}
+function hqRoleStripHTML(){
+  var cur=hqRoleOf();
+  var btns=HQ_ROLES.map(function(r){
+    return '<button class="clrole'+(r.id===cur?' on':'')+'" data-act="hqrole" data-v="'+r.id+'" aria-label="'+esc(r.label)+' 화면으로 로그인">'
+      +'<span class="cri">'+r.icon+'</span><span class="crl">'+esc(r.label)+'</span><span class="crs">'+esc(r.sub)+'</span></button>';
+  }).join('');
+  return '<div class="clroles"><div class="crh"><b>어떤 화면으로 들어갈까요?</b><span>역할을 고르고 매장 로그인</span></div>'
+    +'<div class="crg">'+btns+'</div></div>';
+}
+function companyLoginHTML(){
+  var p=hqPromoOf();
+  var role=hqRoleOf();
+  return '<div class="clwrap">'
+    + hqRoleStripHTML()
+    + hqPromoLandingHTML(p,false)
+    + '<div class="clcard">'
+    + '<div class="clhead"><b>매장 로그인</b><span>'+esc(hqRoleDef(role).icon+' '+hqRoleDef(role).label)+' 화면으로 들어갑니다 · 매장 아이디와 비밀번호를 넣어 주세요</span></div>'
+    + '<div class="clrow"><label>매장 아이디</label><input class="input clid" data-input="hqid" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="예) HS-1001" value="'+esc(hqForm.id||'')+'"></div>'
+    + '<div class="clrow"><label>비밀번호 · 숫자 4~16자리</label><input class="input" data-input="hqpw" type="password" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="••••" value="'+esc(hqForm.pw||'')+'"></div>'
+    + '<div class="clmsg">'+esc(hqForm.err||'')+'</div>'
+    + '<button class="btn primary big block clgo" data-act="hqlogin">'+esc(hqRoleLabel(role))+'로 들어가기 →</button>'
+    + '<p class="clhint">매장 아이디는 라이선스 매장코드(예: <b>HS-1001</b>), 비밀번호는 그 매장의 <b>최종관리자 비밀번호</b>입니다(처음 <b>0000</b> · 4~16자리).</p>'
+    + (p.phone?'<p class="clhint">비밀번호를 잊으셨으면 본사 <b>'+esc(p.phone)+'</b> 로 문의해 주세요.</p>':'')
+    + '</div>'
+    + '<div class="clfoot">'+esc(p.brand||'한상 POS')+' · 홀 주문 SaaS</div>'
+    + '</div>';
+}
+function paintCompanyLogin(force){
+  var el=$('#companyLoginScreen'); if(!el) return;
+  var on=hqLoginNeeded();
+  if(!on){
+    if(!el.hidden){ el.hidden=true; if(el.setAttribute) el.setAttribute('aria-hidden','true'); }
+    try{ if(document.body&&document.body.classList) document.body.classList.remove('hq-locked'); }catch(e){}
+    return;
+  }
+  /* 이미 떠 있으면 입력 중인 값을 건드리지 않는다(강제로 다시 그릴 때만 새로 그린다) */
+  if(!el.hidden&&!force){
+    try{ if(document.body&&document.body.classList) document.body.classList.add('hq-locked'); }catch(e){}
+    return;
+  }
+  var box=$('#companyLoginCard');
+  if(box) box.innerHTML=companyLoginHTML();
+  el.hidden=false;
+  if(el.setAttribute) el.setAttribute('aria-hidden','false');
+  try{ if(document.body&&document.body.classList) document.body.classList.add('hq-locked'); }catch(e){}
+}
+function hqLoginTry(){
+  var code=String(hqForm.id||'').trim().toUpperCase();
+  var pw=String(hqForm.pw||'').replace(/[^0-9]/g,'');
+  hqForm.id=code; hqForm.pw=pw; hqForm.err='';
+  if(!code){ hqForm.err='매장 아이디를 넣어 주세요 · 예) HS-1001'; paintCompanyLogin(true); return; }
+  var sid=storeMatchCode(code);
+  if(!sid){ hqForm.err='매장 아이디 '+code+' 를 찾을 수 없습니다 · 아이디를 확인하거나 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
+  if(!/^[0-9]{4,16}$/.test(pw)){ hqForm.err='비밀번호는 숫자 4~16자리입니다'; paintCompanyLogin(true); return; }
+  if(pw!==String(getPin('admin'))){ hqForm.err='비밀번호가 맞지 않습니다'; paintCompanyLogin(true); return; }
+  var st=storeById(sid), sx=licState(st);
+  if(sx&&sx.locked){ hqForm.err='이 매장은 지금 '+sx.label+' 상태입니다 · 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
+  hqLoginOk(sid,code,hqRoleOf());
+}
+/* #8345 — 고른 역할(및 그 역할의 전용 기기 모드)으로 바로 들어간다 */
+function hqApplyRole(r,sid){
+  if(r==='kitchen'){ applyDeviceMode('kitchen',sid); return; }
+  if(r==='counter'){ applyDeviceMode('counter',sid); return; }
+  if(r==='orderer'){ applyDeviceMode('staff',sid); return; }
+  ui.deviceMode='all'; ui.role='admin';
+  setUnlocked('admin',true); saveUI();
+}
+function hqLoginOk(sid,code,role){
+  var st=storeById(sid);
+  var r=hqRoleValid(role)?String(role):'admin';
+  hqSetLoggedOut(false);
+  try{ LS.set('hos.hq.role',r); }catch(e){}
+  hqForm={ id:'', pw:'', err:'', role:r };
+  ui.hqLogin=false; ui.hqIn=true;
+  ui.store=sid; ui.kdsStore=sid; ui.ctStore=sid; ui.adminStore=sid;
+  try{ saveStoreCode(code); }catch(e){}
+  saveUI();
+  try{ hqApplyRole(r,sid); }catch(e){ ui.role='admin'; setUnlocked('admin',true); saveUI(); render(); }
+  paintCompanyLogin(true);
+  render();
+  var nm=(st&&st.name)?String(st.name):code;
+  toast(nm+' 매장 · '+hqRoleLabel(r)+' 화면으로 로그인했습니다','ok');
+}
+/* 최종관리자 → 🚪 로그아웃 · 회사 첫 화면 보기 */
+function hqLogout(){
+  hqSetLoggedOut(true);
+  ui.hqLogin=true; ui.hqIn=false;
+  hqForm={ id:'', pw:'', err:'', role:hqRoleSaved() };
+  hqDraft=null;
+  saveUI();
+  paintCompanyLogin(true);
+  render();
+  toast('로그아웃했습니다 · 회사 첫 화면에서 매장 아이디·비밀번호로 다시 들어오세요');
 }
 
 /* ═════════════════════ v7 · 기기 모드 (관리자 전체 / 주방 전용 / 카운터 전용) ═════════════════════
@@ -10656,6 +10995,8 @@ function devRegister(name,mode,storeId){
   rec.env=devEnvLabel();
   rec.lastAt=now;
   if(arguments.length>3) rec.pinHash=devPinHash(arguments[3]);
+  /* v30 · #8306 — 직원 비밀번호도 4~16자리 (길이를 기억해 두면 긴 비밀번호도 4자리에서 잘못 판정하지 않는다) */
+  if(arguments.length>4) rec.pinLen=Math.max(4,Math.min(16,Number(arguments[4])||String(arguments[3]||'').length||4));
   rec.revoked=found?!!found.revoked:false;
   if(!found) list.push(rec);
   devSaveList(list);
@@ -10766,8 +11107,9 @@ function openDeviceLogin(intent){
   openSheet(deviceLoginHTML(),'devlogin');
 }
 function devPinDotsHTML(){
-  var n=String(devLogin.pin||'').length, s='';
-  for(var i=0;i<4;i++) s+='<i class="'+(i<n?' on':'')+'"></i>';
+  /* v30 · #8306 — 4~16자리: 최소 4칸 ~ 입력한 만큼(최대 16칸) */
+  var n=String(devLogin.pin||'').length, total=Math.max(4,Math.min(16,n)), s='';
+  for(var i=0;i<total;i++) s+='<i class="'+(i<n?' on':'')+'"></i>';
   return s;
 }
 function devPadHTML(){
@@ -10776,11 +11118,41 @@ function devPadHTML(){
   out+='<button class="fn" data-act="devclr">지우기</button>';
   out+='<button data-act="devkey" data-v="0">0</button>';
   out+='<button class="fn" data-act="devdel">⌫</button>';
+  out+='<button class="wide" data-act="devcheck">확인</button>';
   return out;
+}
+/* 지금 확인해야 하는 길이 — 관리자 비밀번호 길이(최소 4)와 이 기기 직원 비밀번호 길이 중 긴 쪽 */
+function devNeedLen(){
+  var n=4;
+  try{ n=Math.max(4,String(getPin('admin')||'').length||4); }catch(e){ n=4; }
+  var r=staffDevRec();
+  if(r&&r.pinHash&&!r.revoked&&r.pinLen) n=Math.max(n,Number(r.pinLen)||4);
+  return Math.max(4,Math.min(16,n));
+}
+/* 이 기기에 등록된 직원 비밀번호와 같은지 — 해시끼리만 비교한다(비밀번호 평문 저장 없음).
+   길이(pinLen)를 기억해 두므로 긴 비밀번호도 중간 길이에서 잘못 통과하지 않는다. */
+function devStaffPinHit(){
+  var ownStaff=staffDevRec();
+  if(!ownStaff||!ownStaff.pinHash||ownStaff.revoked) return null;
+  var need=ownStaff.pinLen?Number(ownStaff.pinLen)||4:4;
+  if(String(devLogin.pin||'').length!==need) return null;
+  return devPinHash(devLogin.pin)===String(ownStaff.pinHash)?ownStaff:null;
+}
+function devLoginPassed(ownStaff){
+  devLogin.pin='';
+  applyDeviceMode('staff',ownStaff.storeId||devLogin.sid);
+  toast('📱 '+esc(ownStaff.name||'직원')+' 기기로 다시 열었습니다','ok');
+}
+function devFail(){
+  devLogin.pin='';
+  devLogin.err='비밀번호가 맞지 않습니다';
+  var dd=$('#devDots');
+  if(dd&&dd.classList){ dd.classList.add('shake'); setTimeout(function(){ dd.classList.remove('shake'); },420); }
+  toast('비밀번호가 맞지 않습니다');
 }
 function deviceLoginHTML(){
   var head='<div class="sheet-head"><div><h3>기기 모드 · 관리자 잠금</h3>'
-    +'<div class="sub">'+(devLogin.step==='pin'?'관리자 비밀번호 4자리를 입력하세요':'이 기기가 될 화면을 고르세요')+'</div></div>'
+    +'<div class="sub">'+(devLogin.step==='pin'?'관리자 비밀번호를 입력하세요 · 숫자 4~16자리':'이 기기가 될 화면을 고르세요')+'</div></div>'
     +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>';
   if(devLogin.step==='pin'){
     return head
@@ -10791,7 +11163,7 @@ function deviceLoginHTML(){
       +'<div class="pinicon">'+DEV_LOCK+'</div>'
       +'<h3>관리자 비밀번호</h3>'
       +'<p class="pinsub">'+(devLogin.intent==='logout'?'로그아웃 · 관리자 전체 모드로':'기기 모드 전환')+'</p>'
-      +'<div class="pindots" id="devDots">'+devPinDotsHTML()+'</div>'
+      +'<div class="pindots'+(String(devLogin.pin||'').length>8?' dense':'')+'" id="devDots">'+devPinDotsHTML()+'</div>'
       +'<div class="pinmsg" id="devMsg">'+esc(devLogin.err||'')+'</div>'
       +'<div class="pinpad" id="devPad">'+devPadHTML()+'</div>'
       +(pinHintOf('admin')?'<p class="pinhint">힌트 · '+esc(pinHintOf('admin'))+'</p>':'')
@@ -10806,16 +11178,16 @@ function deviceLoginHTML(){
       +'<div class="devcard" style="margin:2px 0 4px"><div class="dc-ic">📱</div>'
       +'<div class="dc-txt"><b>주문자(직원) 기기 등록</b><span>'+(locked
           ?'이 기기는 이미 <b>'+esc(exist.name)+'</b> 로 등록되어 있습니다 · 닉네임은 최종관리자만 바꿀 수 있습니다.'
-          :'직원 닉네임과 4자리 비밀번호를 넣으면 이 기기가 최종관리자 화면의 <b>등록 기기 관리</b>에 나타납니다.')+'</span></div></div>'
+          :'직원 닉네임과 비밀번호(숫자 4~16자리)를 넣으면 이 기기가 최종관리자 화면의 <b>등록 기기 관리</b>에 나타납니다.')+'</span></div></div>'
       +(locked
         ? '<div class="devnameself">👤 닉네임 <b>'+esc(exist.name)+'</b><span class="lk">🔒 최종관리자만 변경</span></div>'
           +'<p class="hint" style="margin-top:8px">역할 · 등록 시각 · 최근 접속은 최종관리자의 <b>📱 등록 기기 관리</b>에서 확인할 수 있습니다. 해제되면 이 기기는 바로 잠깁니다.</p>'
         : '<div class="formrow"><label>직원 닉네임 (이 기기 이름)</label>'
           +'<input class="input" data-input="devregname" maxlength="12" placeholder="예) 홀 지수" value="'+esc(devLogin.name||'')+'"></div>'
-          +'<div class="formrow"><label>직원 비밀번호 · 숫자 4자리</label>'
-          +'<input class="input" data-input="devregpin" inputmode="numeric" maxlength="4" placeholder="••••" value="'+esc(devLogin.staffPin||'')+'"></div>'
+          +'<div class="formrow"><label>직원 비밀번호 · 숫자 4~16자리</label>'
+          +'<input class="input" data-input="devregpin" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin||'')+'"></div>'
           +'<div class="formrow"><label>한 번 더 입력</label>'
-          +'<input class="input" data-input="devregpin2" inputmode="numeric" maxlength="4" placeholder="••••" value="'+esc(devLogin.staffPin2||'')+'"></div>'
+          +'<input class="input" data-input="devregpin2" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin2||'')+'"></div>'
           +'<p class="hint" style="margin-top:6px">등록 뒤에는 이 기기에서 닉네임을 바꿀 수 없습니다 · 바꾸려면 최종관리자에게 요청하세요.</p>')
       +'<div class="actions" style="margin-top:12px"><button class="btn primary big block" data-act="staffregok">'+(locked?'이 기기로 주문자 화면 시작':'등록하고 주문자 화면 시작')+'</button></div>'
       +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="devback">← 기기 모드 다시 고르기</button></div>';
@@ -10849,29 +11221,35 @@ function paintDevSheet(){
 }
 function devKey(k){
   if(devLogin.step!=='pin') return;
-  if(String(devLogin.pin||'').length>=4) return;
+  if(String(devLogin.pin||'').length>=16) return;
   devLogin.pin=String(devLogin.pin||'')+String(k);
   devLogin.err='';
-  if(String(devLogin.pin).length===4){
-    var ownStaff=staffDevRec();
-    if(ownStaff && ownStaff.pinHash && !ownStaff.revoked && devPinHash(devLogin.pin)===String(ownStaff.pinHash)){
-      devLogin.pin='';
-      applyDeviceMode('staff',ownStaff.storeId||devLogin.sid);
-      toast('📱 '+esc(ownStaff.name||'직원')+' 기기로 다시 열었습니다','ok');
-      return;
-    }
-    if(devLogin.pin===getPin('admin')){
-      devLogin.pin=''; devLogin.step='mode';
-      toast('관리자 확인 · 기기 모드를 고르세요','ok');
-    }else{
-      devLogin.pin='';
-      devLogin.err='비밀번호가 맞지 않습니다';
-      var dd=$('#devDots');
-      if(dd&&dd.classList){ dd.classList.add('shake'); setTimeout(function(){ dd.classList.remove('shake'); },420); }
-      toast('비밀번호가 맞지 않습니다');
-    }
+  var p=String(devLogin.pin||'');
+  var staffHit=devStaffPinHit();
+  if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
+  if(devLogin.pin===getPin('admin')){
+    devLogin.pin=''; devLogin.step='mode';
+    toast('관리자 확인 · 기기 모드를 고르세요','ok');
+    paintDevSheet(); return;
   }
+  /* 정해진 길이(관리자 4~16 · 직원 비밀번호)만큼 넣고도 다르면 안내 */
+  if(p.length>=devNeedLen()){ devFail(); paintDevSheet(); return; }
   paintDevSheet();
+}
+/* 확인 버튼 — 긴 비밀번호를 다 넣은 뒤 눌러 확인한다 */
+function devCheck(){
+  if(devLogin.step!=='pin') return;
+  var p=String(devLogin.pin||'');
+  devLogin.err='';
+  if(!p){ devLogin.err='비밀번호를 입력해 주세요'; paintDevSheet(); return; }
+  var staffHit=devStaffPinHit();
+  if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
+  if(p===String(getPin('admin'))){
+    devLogin.pin=''; devLogin.step='mode';
+    toast('관리자 확인 · 기기 모드를 고르세요','ok');
+    paintDevSheet(); return;
+  }
+  devFail(); paintDevSheet();
 }
 function devDel(){ devLogin.pin=String(devLogin.pin||'').slice(0,-1); paintDevSheet(); }
 function devClr(){ devLogin.pin=''; paintDevSheet(); }
@@ -10894,10 +11272,10 @@ function staffRegOk(){
   var nm=String(devLogin.name||'').trim().slice(0,12);
   var p1=String(devLogin.staffPin||''), p2=String(devLogin.staffPin2||'');
   if(!nm){ toast('직원 닉네임을 입력해 주세요'); return; }
-  if(!/^[0-9]{4}$/.test(p1)){ toast('비밀번호는 숫자 4자리로 정해 주세요'); return; }
+  if(!/^[0-9]{4,16}$/.test(p1)){ toast('비밀번호는 숫자 4~16자리로 정해 주세요'); return; }
   if(p1!==p2){ toast('두 번 입력한 비밀번호가 다릅니다'); return; }
   setStaffName(nm);
-  devRegister(nm,'staff',devLogin.sid,p1);
+  devRegister(nm,'staff',devLogin.sid,p1,p1.length);
   devLogin.name=''; devLogin.staffPin=''; devLogin.staffPin2='';
   applyDeviceMode('staff',devLogin.sid);
   toast('📱 '+nm+' · 주문자(직원) 기기로 등록했습니다','ok');
@@ -11305,6 +11683,7 @@ function render(){
   renderCartbar();
   updateTabCount();
   paintLicGate();
+  paintCompanyLogin();
   if(document.body&&document.body.classList) document.body.classList.toggle('has-dock',ui.role==='orderer'&&!ui.guest);
   if(sheetKind&&ui.role!=='orderer'&&sheetKind==='cart') closeSheet();
 }
@@ -12210,7 +12589,36 @@ function handleClick(e){
   if(act==='pinkey'){ pinKey(pinRoleOf(el),v); return; }
   if(act==='pindel'){ pinDel(pinRoleOf(el)); return; }
   if(act==='pinclr'){ var r0=pinRoleOf(el); pinEntry[r0]=''; paintPin(r0); return; }
+  if(act==='pincheck'){ pinCheckNow(pinRoleOf(el)); return; }
   if(act==='pinsave'){ pinSave(v); return; }
+  /* v30 · 기기 모드 비밀번호 확인 버튼 */
+  if(act==='devcheck'){ devCheck(); return; }
+  /* v30 · #8326/#8345 — 회사 첫 화면(역할 선택 · 매장 로그인 · 홍보 문구) */
+  if(act==='hqrole'){ hqPickRole(v); return; }
+  if(act==='hqlogin'){ hqLoginTry(); return; }
+  if(act==='hqlogout'){ hqLogout(); return; }
+  if(act==='hqpromosave'){
+    if(ui.role!=='admin'){ toast('회사 홍보 문구는 최종관리자에서만 바꿀 수 있습니다'); return; }
+    hqPromoSave(hqDraftOf()); hqDraft=null; render();
+    toast('회사 홍보 문구를 저장했습니다 · 로그인 첫 화면에 바로 나갑니다','ok');
+    return;
+  }
+  if(act==='hqpromopreview'){
+    var pp=hqDraftOf();
+    openSheet('<div class="sheet-head"><div><h3>회사 홍보 첫 화면 미리보기</h3>'
+      +'<div class="sub">저장 전 문구로 본 로그인 전 화면입니다</div></div><button class="x" data-act="closesheet">✕</button></div>'
+      +'<div style="padding:2px 12px 16px">'+hqPromoLandingHTML(pp,false)
+      +'<div class="card" style="padding:12px;margin-top:10px"><div class="clhead"><b>매장 로그인</b>'
+      +'<span>역할 선택 · 매장 아이디 · 비밀번호 숫자 4~16자리</span></div>'
+      +'<p class="hint" style="margin-top:8px">실제 첫 화면에서는 이 위에 <b>역할 선택(직원·주방·카운터·관리자)</b> 이 먼저 나옵니다.</p></div></div>','hqpreview');
+    return;
+  }
+  if(act==='hqpromoreset'){
+    if(ui.role!=='admin'){ toast('회사 홍보 문구는 최종관리자에서만 바꿀 수 있습니다'); return; }
+    hqPromoReset(); render();
+    toast('회사 홍보 문구를 기본값으로 되돌렸습니다','ok');
+    return;
+  }
   if(act==='locknow'){
     var r1=(v==='counter'||v==='admin')?v:(ui.role==='admin'?'admin':'counter');
     setUnlocked(r1,false); pinEntry[r1]='';
@@ -12273,6 +12681,21 @@ function handleChange(e){
   var el=e.target;
   if(el.dataset&&el.dataset.input==='mgfile'){
     addPhotos(el.files);
+    try{ el.value=''; }catch(err){}
+    return;
+  }
+  /* v30 · #8326 회사 홍보 첫 화면 이미지 올리기 */
+  if(el.dataset&&el.dataset.input==='hqpromoimg'){
+    var hpf=el.files&&el.files[0];
+    if(hpf){
+      readPromoFile(hpf,function(data){
+        if(!data){ toast('사진을 읽지 못했습니다 · 다른 사진으로 시도해 주세요'); return; }
+        if(String(data).length>120000){ toast('사진이 너무 큽니다 · 더 작은 사진을 써 주세요'); return; }
+        hqDraftOf().image=data;
+        hqPaintPreview();
+        toast('홍보 이미지를 올렸습니다 · 저장을 눌러 첫 화면에 반영하세요','ok');
+      });
+    }
     try{ el.value=''; }catch(err){}
     return;
   }
@@ -12451,8 +12874,18 @@ function handleInput(e){
     if(hitN){ devSaveList(listN); if(String(dvId)===localDevId()) setStaffName(dvNm); toast('기기 닉네임을 바꿨습니다'+(dvNm?(' · '+dvNm):''),'ok'); }
     return;
   }
-  if(kind==='devregpin'){ devLogin.staffPin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,4); return; }
-  if(kind==='devregpin2'){ devLogin.staffPin2=String(el.value||'').replace(/[^0-9]/g,'').slice(0,4); return; }
+  if(kind==='devregpin'){ devLogin.staffPin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); return; }
+  if(kind==='devregpin2'){ devLogin.staffPin2=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); return; }
+  /* v30 · #8326/#8345 — 회사 첫 화면의 매장 로그인 · 역할 선택 · 홍보 문구 입력 */
+  if(kind==='hqid'){ hqForm.id=String(el.value||'').toUpperCase().slice(0,20); return; }
+  if(kind==='hqpw'){ var hpw=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); hqForm.pw=hpw; if(String(el.value||'')!==hpw){ try{ el.value=hpw; }catch(e2){} } return; }
+  if(kind==='hqpromo'){
+    var fld=String(el.dataset.field||'title'), dft=hqDraftOf();
+    if(fld==='features'){ dft.features=String(el.value||'').split('\n').map(function(x){ return x.trim(); }).filter(Boolean).slice(0,5); }
+    else dft[fld]=String(el.value||'');
+    hqPaintPreview();
+    return;
+  }
   if(kind==='storename'){
     var stN=editStore();
     var oldNm=stN.name;
@@ -12491,7 +12924,7 @@ function handleInput(e){
   if(kind==='staffnm'){ return; }
   if(kind==='pin'){
     var role=el.dataset.role||'counter', field=el.dataset.field||'n';
-    var val=String(el.value||'').replace(/[^0-9]/g,'').slice(0,4);
+    var val=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16);
     if(!pinDraft[role]) pinDraft[role]={n:'',c:''};
     pinDraft[role][field]=val;
     el.value=val; return;
@@ -12532,6 +12965,11 @@ function boot(){
   loadUI();
   var q=new URLSearchParams(location.search);
   if(q.get('role')&&['orderer','kitchen','counter','admin'].indexOf(q.get('role'))>=0) ui.role=q.get('role');
+  /* v30 · #8326/#8345 — ?login=1 이면 회사 홍보 + 매장 로그인 첫 화면을 먼저 보여 준다(?role= 로 역할 미리 고르기) */
+  try{
+    if(q.get('login')) ui.hqLogin=true;
+    if(q.get('login')&&hqRoleValid(q.get('role'))) hqForm.role=String(q.get('role'));
+  }catch(e){}
   if(q.get('table')){ var tn=parseInt(q.get('table'),10); if(tn>=1&&tn<=MAX_TABLES){ ui.table=tn; ui.role='orderer'; } }
   /* v13 · ?branch= 뿐 아니라 ?tenant= / ?store=(매장 아이디) 로도 그 매장을 연다 */
   var brArg=q.get('branch')||q.get('store')||q.get('tenant');
