@@ -538,6 +538,11 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .succad-tx b{display:block;font-size:12.5px;font-weight:900;color:var(--ink)}
 .succad-tx span{display:block;font-size:11.5px;color:var(--muted);white-space:pre-wrap}
 .succad-tx .badge{display:inline-flex;margin-bottom:2px}
+/* v20.24 · 광고 최대 3개 — 주문 접수 안내 시트에 함께 표시 */
+.succad-list{display:flex;flex-direction:column;gap:5px;margin:0 0 4px}
+.succad-item{border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 13%,var(--card)),var(--card));border-radius:12px;padding:7px 9px;display:flex;gap:8px;align-items:center}
+.succad-item.hasvid{flex-direction:column;align-items:stretch;gap:5px}
+.succad-item .succad-tx em{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-top:1px}
 .succvid{display:block;width:100%;aspect-ratio:16/9;max-height:180px;border:0;border-radius:10px;background:#000;object-fit:cover}
 
 /* ───────── kitchen ───────── */
@@ -810,6 +815,15 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .seg{display:flex;gap:4px;background:var(--card2);padding:3px;border-radius:10px}
 .seg button{flex:1;height:30px;border-radius:7px;font-size:12px;font-weight:800;color:var(--muted);font-family:var(--mono)}
 .seg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+/* v20.24 · 광고 노출 시간 − 숫자 + 스텝퍼 · 광고 최대 3개 슬롯 */
+.adsec-step{display:flex;align-items:center;gap:6px;margin-top:2px}
+.adsec-step button{width:38px;height:38px;flex:none;border-radius:11px;background:var(--card2);border:1px solid var(--line);font-size:20px;font-weight:800;color:var(--ink);display:grid;place-items:center;line-height:1}
+.adsec-step button:active{transform:scale(.95)}
+.adsec-step input{width:76px;height:38px;flex:none;text-align:center;font-family:var(--mono);font-size:17px;font-weight:800;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:11px;padding:0 4px}
+.adslot{padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--card);margin-top:8px}
+.adslot-head{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.adslot-head b{font-size:12.5px;font-weight:900}
+.adslot-head .btn{margin-left:auto}
 .storecards{display:grid;gap:9px}
 @media (min-width:700px){ .storecards{grid-template-columns:repeat(2,1fr)} }
 .storecard{
@@ -1483,28 +1497,20 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .kds-big .ticket{padding:16px 18px;border-radius:20px}
 .kds-big .ticket .tk-table .big{font-size:62px;padding:8px 18px}
 .kds-big .ticket .tk-table .lab{font-size:13px}
-.kds-big .ticket .tk-when{font-size:24px}
-.kds-big .ticket .tk-age{font-size:21px}
-.kds-big .ticket .tkl{font-size:25px;line-height:1.55}
-.kds-big .ticket .tkl .q{font-size:28px;min-width:44px}
-.kds-big .ticket .confirm{height:54px;font-size:17px}
-.kds-big .ticket .fixbtn{height:54px;font-size:15px}
-.kds-big .kms-chip{font-size:17px;padding:6px 12px}
-.kds-big .done-grid{gap:12px}
-.kds-big .done-card{width:300px;min-width:280px;max-width:340px}
 .kds-big .ticket .tk-no{font-size:16px}
 .kds-big .ticket .tk-when{font-size:24px}
 .kds-big .ticket .tk-age{font-size:23px;padding:5px 13px;border-radius:11px}
 .kds-big .ticket .tk-phone{font-size:14px}
-.kds-big .ticket .tkl{font-size:20px;line-height:1.55}
-.kds-big .ticket .tkl .q{font-size:19px;min-width:32px}
+.kds-big .ticket .tkl{font-size:25px;line-height:1.55}
+.kds-big .ticket .tkl .q{font-size:28px;min-width:44px}
 .kds-big .ticket .tkmemo,.kds-big .ticket .tknoself{font-size:15px}
+.kds-big .kms-chip{font-size:17px;padding:6px 12px}
 .kds-big .ticket .confirm{height:58px;font-size:17px;border-radius:14px}
 .kds-big .ticket .confirm svg{width:24px;height:24px}
 .kds-big .ticket .fixbtn{height:58px;font-size:15px;padding:0 18px;border-radius:14px}
-.kds-big .done-grid{grid-template-columns:repeat(2,1fr);gap:11px}
+.kds-big .done-grid{grid-template-columns:repeat(2,1fr);gap:12px}
 @media (min-width:900px){ .kds-big .done-grid{grid-template-columns:repeat(3,1fr)} }
-.kds-big .done-card{padding:11px 12px}
+.kds-big .done-card{width:300px;min-width:280px;max-width:340px;padding:11px 12px}
 .kds-big .done-card .dc-t{font-size:38px}
 .kds-big .done-card .dc-items{font-size:13.5px;-webkit-line-clamp:3}
 .kds-big .done-card .dc-no{font-size:12px}
@@ -1733,6 +1739,14 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .bkcard{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 .bkcard .bk-lab{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:800;color:var(--faint);letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px}
 .bkcard .bk-lab .n{margin-left:auto;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:0;text-transform:none}
+/* v20.24 · #7920 백업 시각 — 시:분 직접 선택(time) 메인 + 빠른 선택 */
+.bktime-main{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line2)}
+.bktime-main .bktime-input{flex:none;width:132px;height:40px;font-family:var(--mono);font-size:17px;font-weight:800;color:var(--ink);background:var(--card);border:1px solid var(--line2);border-radius:10px;padding:0 8px}
+.bktime-main .bktime-val{flex:1;min-width:0}
+.bktime-main .bktime-val b{display:block;font-family:var(--mono);font-size:19px;font-weight:800;letter-spacing:-.01em}
+.bktime-main .bktime-val span{display:block;font-size:10.5px;color:var(--muted);line-height:1.4}
+.bktime-quick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px}
+.bktime-quick .btn{font-family:var(--mono);font-weight:800}
 .bkprompt{display:flex;align-items:center;justify-content:center;gap:7px;height:42px;border-radius:11px;margin-top:11px;
   background:var(--pine);color:var(--pine-ink);font-size:13px;font-weight:800;text-decoration:none;box-shadow:var(--shadow);
   text-align:center;line-height:1.25;padding:0 10px}
@@ -2899,6 +2913,8 @@ function storeDefaults(st){
   /* v20.7 · 광고·홍보 영상 링크(YouTube 또는 .mp4) — 주문 접수 안내 광고 슬롯에서 재생 */
   if(typeof st.ad.videoUrl!=='string') st.ad.videoUrl='';
   if(typeof st.promo.videoUrl!=='string') st.promo.videoUrl='';
+  /* v20.24 · 광고 최대 3개(st.ads) — 1번 슬롯은 기존 st.ad 와 같은 개체로 묶어 양방향 동기화 */
+  adsSync(st);
   /* v5 · 광고 배너 위치와 주방 알림음도 지점별 설정 — 예전 저장값에는 기본값을 채운다 */
   if(AD_POS_IDS.indexOf(st.promo.pos)<0) st.promo.pos='top';
   if(SOUND_IDS.indexOf(st.kdsSound)<0) st.kdsSound='voice_kitchen';
@@ -6120,23 +6136,23 @@ function serveDoneHTML(r){
 }
 
 /* ═════════════════════ ad ═════════════════════ */
-var adT=null, adLeft=0, adTotal=0, adDone=null;
+var adT=null, adLeft=0, adTotal=0, adDone=null, adList=null, adIdx=-1, adStore=null, adPreview=false;
 function adGradient(st){
   var p=({s1:['#24503c','#07130d'],s2:['#33284d','#0b0814'],s3:['#4a2a17','#140a05']})[st.id]||['#2a2a2a','#0a0a0a'];
   return 'radial-gradient(120% 90% at 88% 6%, '+p[0]+'99, transparent 62%), radial-gradient(90% 70% at 4% 96%, #a97c26aa, transparent 58%), linear-gradient(160deg,'+p[0]+','+p[1]+')';
 }
 function playAd(store,ad,preview,onDone){
-  if(!ad||!ad.on||!ad.title){
-    if(onDone) onDone();
-    return;
-  }
-  adTotal=clamp(parseInt(ad.sec,10)||7,5,10);
+  /* v20.24 · 광고 최대 3개 — 배열을 주면 설정 초(adSec) 안에서 차례로 돌아가며 보인다 */
+  var raw=(Object.prototype.toString.call(ad)==='[object Array]')?ad.slice():[ad];
+  var list=raw.filter(function(a){ return a && adHasContent(a); });
+  if(!list.length){ if(onDone) onDone(); return; }
+  adStore=store;
+  adPreview=!!preview;
+  adList=list;
+  adIdx=-1;
+  adTotal=adSec(store);
   adLeft=adTotal;
   adDone=onDone||null;
-  $('#adKicker').textContent=store.short+' · '+(preview?'광고 미리보기':'주문 후 광고');
-  $('#adTitle').textContent=ad.title||'광고';
-  $('#adText').textContent=ad.text||'';
-  $('#adAdv').textContent=ad.adv||store.name;
   $('#adArt').style.background=adGradient(store);
   $('#ad').classList.add('open');
   document.body.style.overflow='hidden';
@@ -6148,8 +6164,22 @@ function playAd(store,ad,preview,onDone){
     if(adLeft<=0) endAd();
   },1000);
 }
+function paintAdFace(){
+  if(!adList||!adList.length) return;
+  var n=adList.length, total=adTotal||1;
+  var elapsed=total-Math.max(0,adLeft);
+  var i=n>1?Math.min(n-1,Math.floor(elapsed*n/total)):0;
+  if(i===adIdx) return;
+  adIdx=i;
+  var a=adList[i];
+  $('#adKicker').textContent=(adStore?adStore.short:'')+' · '+(adPreview?'광고 미리보기':'주문 후 광고')+(n>1?(' · '+(i+1)+'/'+n):'');
+  $('#adTitle').textContent=a.title||'광고';
+  $('#adText').textContent=a.text||'';
+  $('#adAdv').textContent=a.adv||(adStore?adStore.name:'');
+}
 function tickAd(){
   var total=adTotal||1, left=Math.max(0,adLeft);
+  paintAdFace();
   $('#adNum').textContent=left;
   var p=1-left/total;
   $('#adRing').setAttribute('stroke-dashoffset',String((144.5*p).toFixed(1)));
@@ -6164,6 +6194,7 @@ function endAd(){
   clearInterval(adT); adT=null;
   $('#ad').classList.remove('open');
   document.body.style.overflow='';
+  adList=null; adIdx=-1;
   var cb=adDone; adDone=null;
   if(cb) setTimeout(cb,140);
 }
@@ -6214,12 +6245,26 @@ function videoEmbedHTML(url){
   }
   return '';
 }
-/* 주문 접수 안내의 광고 슬롯 — 켜진 광고/홍보가 있으면 영상·문구를, 없으면 깔끔한 감사/안내 카드를 */
+/* 주문 접수 안내의 광고 슬롯 — 켜진 광고(최대 3개)/홍보가 있으면 영상·문구를, 없으면 깔끔한 감사/안내 카드를 */
 function successAdSlotHTML(store){
-  var ad=store&&store.ad, pr=store&&store.promo;
-  var useAd=!!(ad&&ad.on&&(String(ad.title||'').trim()||String(ad.text||'').trim()||String(ad.videoUrl||'').trim()));
+  var pr=store&&store.promo;
+  var ads=activeAds(store);
   var usePr=!!(pr&&pr.on&&(String(pr.title||'').trim()||String(pr.text||'').trim()||String(pr.badge||'').trim()||String(pr.videoUrl||'').trim()));
-  var src=useAd?ad:(usePr?pr:null);
+  /* v20.24 · 광고가 2개 이상이면 함께 깔끔하게 나열, 1개(또는 홍보)면 예전과 같은 카드 하나 */
+  if(ads.length>1){
+    var itemsHTML=ads.map(function(a,i){
+      var emb=videoEmbedHTML(a.videoUrl);
+      var title=String(a.title||'').trim();
+      var text=String(a.text||'').trim();
+      var adv=String(a.adv||'').trim();
+      return '<div class="succad-item'+(emb?' hasvid':'')+'">'+emb
+        +'<div class="succad-tx"><span class="badge warn">광고 '+(i+1)+'/'+ads.length+'</span>'
+        +(title?'<b>'+esc(title)+'</b>':'')+(text?'<span>'+esc(text)+'</span>':'')+(adv?'<em>'+esc(adv)+'</em>':'')+'</div></div>';
+    }).join('');
+    return '<div class="succad-list" id="successAdSlot">'+itemsHTML+'</div>';
+  }
+  var useAd=ads.length>0;
+  var src=useAd?ads[0]:(usePr?pr:null);
   var emb=videoEmbedHTML(src?src.videoUrl:'');
   var title=src?String(src.title||'').trim():'';
   var text=src?String(src.text||'').trim():'';
@@ -6256,10 +6301,12 @@ function clearSuccessAuto(){ if(SUCCESS_AUTO_T){ clearTimeout(SUCCESS_AUTO_T); S
 function openSuccessSheet(store,o,msg){
   clearSuccessAuto();
   openSheet(successHTML(store,o,msg),'success');
+  /* v20.24 · 자동 닫힘 시간도 광고 노출 시간(adSec) 설정을 따른다 */
+  var autoMs=adSec(store)*1000;
   SUCCESS_AUTO_T=setTimeout(function(){
     SUCCESS_AUTO_T=null;
     if(sheetKind==='success') closeSheet();
-  },5000);
+  },autoMs);
 }
 function placeOrder(){
   if(licLocked(storeById(ui.store))){ toast('🔒 '+licState(storeById(ui.store)).title+' · 주문할 수 없습니다'); return; }
@@ -6288,8 +6335,10 @@ function placeOrder(){
   closeSheet();
   var res=commitOrder(items);
   var after=function(){ openSuccessSheet(store,res.o,res.msg); };
-  if(store.ad&&store.ad.on&&store.ad.title){
-    playAd(store,store.ad,false,after);
+  /* v20.24 · 광고 최대 3개 — 제목이 있는 활성 광고를 차례로 재생(예전과 같이 제목 없는 영상 전용 광고는 바로 접수 안내) */
+  var adPlay=(store.ad&&store.ad.on)?activeAds(store).filter(function(a){ return String(a.title||'').trim(); }):[];
+  if(adPlay.length){
+    playAd(store,adPlay,false,after);
   }else{
     after();
   }
@@ -8844,7 +8893,47 @@ function clearCover(){
   toast('대표 사진을 지웠습니다 · 기본 간판 일러스트로 표시');
 }
 
-function adSec(st){ return clamp(parseInt(st.ad.sec,10)||7,5,10); }
+/* ═════════════════════ v20.24 · 광고 최대 3개(st.ads) — 1번 슬롯 st.ad 와 양방향 동기화 ═════════════════════ */
+function adsSync(st){
+  if(!st||typeof st!=='object') return [];
+  if(!st.ad||typeof st.ad!=='object') st.ad={on:false,sec:7,title:'',text:'',adv:'',videoUrl:''};
+  if(typeof st.ad.on!=='boolean') st.ad.on=!!st.ad.on;
+  if(typeof st.ad.title!=='string') st.ad.title='';
+  if(typeof st.ad.text!=='string') st.ad.text='';
+  if(typeof st.ad.adv!=='string') st.ad.adv='';
+  if(typeof st.ad.videoUrl!=='string') st.ad.videoUrl='';
+  var rest=[], cur=Array.isArray(st.ads)?st.ads:[];
+  for(var i=0;i<cur.length && rest.length<2;i++){
+    var a=cur[i];
+    if(!a||typeof a!=='object') continue;
+    if(i===0){
+      /* 예전 저장본에서 st.ads[0] 에만 값이 있고 st.ad 가 비어 있으면 st.ad 로 끌어올린다 */
+      if(a!==st.ad && !String(st.ad.title||'').trim() && !String(st.ad.text||'').trim() && !String(st.ad.videoUrl||'').trim()
+         && (String(a.title||'').trim() || String(a.text||'').trim() || String(a.videoUrl||'').trim())){
+        st.ad.title=String(a.title||''); st.ad.text=String(a.text||''); st.ad.adv=String(a.adv||''); st.ad.videoUrl=String(a.videoUrl||'');
+      }
+      continue;
+    }
+    if(typeof a.title!=='string') a.title='';
+    if(typeof a.text!=='string') a.text='';
+    if(typeof a.adv!=='string') a.adv='';
+    if(typeof a.videoUrl!=='string') a.videoUrl='';
+    rest.push(a);
+  }
+  st.ads=[st.ad].concat(rest);   /* 1번 슬롯은 항상 st.ad 와 같은 개체 */
+  return st.ads;
+}
+function adSecClamp(v,def){ var n=parseInt(v,10); return clamp(isNaN(n)?(def===undefined?7:def):n,1,60); }
+function adSec(st){ return adSecClamp(st&&st.ad&&st.ad.sec,7); }
+function adHasContent(a){ return !!(a&&(String(a.title||'').trim()||String(a.text||'').trim()||String(a.videoUrl||'').trim())); }
+function activeAds(st){
+  if(!st) return [];
+  adsSync(st);
+  if(!st.ad.on) return [];
+  var list=st.ads, out=[];
+  for(var i=0;i<list.length && out.length<3;i++){ if(adHasContent(list[i])) out.push(list[i]); }
+  return out;
+}
 
 /* ═════════════════════ v3 · 지점 설정 조각(관리자·카운터 공용) ═════════════════════ */
 function editStore(){ return storeById(ui.role==='admin'?ui.adminStore:ui.ctStore); }
@@ -8922,7 +9011,7 @@ function bkSchedule(){
   if(s&&typeof s==='object') return {on:!!s.on,time:s.time||'04:00',target:s.target||'drive'};
   return {on:true,time:'04:00',target:'drive'};
 }
-function bkTargetLabel(t){ return t==='server'?'서버 로컬 스냅샷':'Google Drive'; }
+function bkTargetLabel(t){ return t==='server'?'서버 로컬 스냅샷':(t==='device'?'📱 해당 기기':'Google Drive'); }
 function bkWhen(iso){
   if(!iso) return '아직 없음';
   var d=new Date(iso);
@@ -8999,6 +9088,7 @@ function bkHistoryHTML(snaps){
 function bkTopHTML(){
   var sched=bkSchedule(), on=!!sched.on, tg=sched.target||'drive';
   var last=BK.lastAt||'';
+  var devLast=bkDeviceLast();
   return '<div class="bkhero"><div class="bh-top"><div class="bh-ic">'+BK_CLOUD+'</div>'
     +'<div class="bh-t"><b>☁️ 클라우드 DB 백업 · 새 폰 복구</b>'
     +'<span>'+((on?'매일 '+esc(sched.time)+' 자동 백업':'자동 백업 꺼짐')+' · '+esc(bkTargetLabel(tg)))+'</span></div>'
@@ -9006,6 +9096,8 @@ function bkTopHTML(){
     +'<div class="bh-grid">'
     +'<div class="bh-cell"><div class="bh-k">마지막 백업</div><div class="bh-v">'+esc(last?bkWhen(last):'아직 없음')+'</div></div>'
     +'<div class="bh-cell"><div class="bh-k">보관</div><div class="bh-v">최근 7일 · backups/</div></div>'
+    +'<div class="bh-cell" id="bkDevLastCell"><div class="bh-k">📱 기기 자동 백업</div><div class="bh-v">'+esc(devLast&&devLast.at?bkWhen(devLast.at):'아직 없음')+'</div></div>'
+    +'<div class="bh-cell"><div class="bh-k">기기 자동 시각</div><div class="bh-v">'+esc(on&&tg==='device'?('매일 '+sched.time):'해당 기기 선택 시')+'</div></div>'
     +'</div></div>'
     +(BK.err?('<div class="bkerr">'+esc(BK.err)+'</div>'):'')
     +(BK.ok?('<div class="bkok">'+esc(BK.ok)+'</div>'):'');
@@ -9013,21 +9105,28 @@ function bkTopHTML(){
 /* ① 카드의 스위치·시각·대상 (prompt 링크와 안내문은 index.html 마크업에 그대로 있다) */
 function bkDriveBodyHTML(){
   var sched=bkSchedule(), on=!!sched.on, tg=sched.target||'drive';
-  var segs=['03:00','04:00','05:00'].map(function(t){
-    return '<button data-act="backuptime" data-v="'+t+'" class="'+(sched.time===t?'on':'')+'">'+t+'</button>';
+  var devLast=bkDeviceLast();
+  /* v20.24 · #7920 — 고정 3버튼 대신 시:분 직접 선택(time)을 메인으로, 기존 backuptime 버튼은 빠른 선택으로 호환 유지 */
+  var quick=['03:00','04:00','05:00'].map(function(t){
+    return '<button class="btn tiny'+(sched.time===t?' primary':'')+'" data-act="backuptime" data-v="'+t+'">'+t+'</button>';
   }).join('');
-  var tgs=[['drive','Google Drive'],['server','서버 로컬']].map(function(x){
+  var tgs=[['drive','Google Drive'],['server','서버 로컬'],['device','📱 해당 기기']].map(function(x){
     return '<button data-act="backuptarget" data-v="'+x[0]+'" class="'+(tg===x[0]?'on':'')+'">'+x[1]+'</button>';
   }).join('');
+  var tgNote=tg==='drive'?'피클이 드라이브에 올려 둡니다':(tg==='server'?'이 서버 backups/ 폴더':'매일 이 기기에 자동 저장 + 파일 저장');
   return '<div class="switchrow"><div class="txt"><b>매일 자동 백업</b>'
-    +'<span>'+(on?'켜짐 · 매일 '+esc(sched.time)+' 에 DB 스냅샷을 만들어 둡니다':'꺼짐 · 스위치를 켜면 매일 자동으로 백업합니다')+'</span></div>'
+    +'<span>'+(on?'켜짐 · 매일 '+esc(sched.time)+' 에 '+(tg==='device'?'이 기기에':'DB 스냅샷을')+' 만들어 둡니다':'꺼짐 · 스위치를 켜면 매일 자동으로 백업합니다')+'</span></div>'
     +'<button class="switch'+(on?' on':'')+'" data-act="backuptoggle" aria-label="매일 자동 백업"></button></div>'
-    +'<div class="bk-lab" style="margin-top:11px">백업 시각 <span class="n">직접 입력도 됩니다</span></div>'
-    +'<div class="seg">'+segs+'</div>'
-    +'<div class="formrow" style="margin-top:7px"><label>직접 입력 · HH:MM</label>'
-    +'<input class="input" type="time" data-input="bktime" value="'+esc(sched.time)+'"></div>'
-    +'<div class="bk-lab" style="margin-top:11px">백업 대상 <span class="n">'+(tg==='drive'?'피클이 드라이브에 올려 둡니다':'이 서버 backups/ 폴더')+'</span></div>'
-    +'<div class="seg">'+tgs+'</div>';
+    +'<div class="bk-lab" style="margin-top:11px">백업 시각 <span class="n">시(00~23) : 분(00~59) 직접 선택</span></div>'
+    +'<div class="bktime-main">'
+    +'<input class="input bktime-input" type="time" data-input="bktime" value="'+esc(sched.time)+'" step="60" aria-label="매일 자동 백업 시각">'
+    +'<div class="bktime-val"><b>'+esc(sched.time)+'</b><span>매일 · 원하는 시각을 시:분으로 지정</span></div>'
+    +'</div>'
+    +'<div class="bktime-quick"><span class="hint" style="margin:0">빠른 선택</span>'+quick+'</div>'
+    +'<div class="bk-lab" style="margin-top:11px">백업 대상 <span class="n">'+esc(tgNote)+'</span></div>'
+    +'<div class="seg">'+tgs+'</div>'
+    +'<p class="bkhint" style="margin-top:7px">📱 해당 기기 자동 백업 · 마지막 자동 백업 <b>'+esc(devLast&&devLast.at?bkWhen(devLast.at):'아직 없음')+'</b>'+(devLast&&devLast.name?(' · '+esc(devLast.name)):'')+'</p>'
+    +'<p class="bkhint">「해당 기기」를 고르고 매일 자동 백업을 켜 두면, 앱이 켜져 있을 때 지정한 시각이 지나면 하루 한 번 이 기기 저장본을 만들고 백업 파일(.json)도 자동으로 저장합니다.</p>';
 }
 function bkRestHTML(){
   var card2='<div class="sec-title">② 지금 DB 백업 파일 (.json)</div>'
@@ -9087,6 +9186,7 @@ function bkSaveSchedule(patch,msg){
     BK.schedule=next; BK.loaded=true;
     bkPaint();
     if(msg) toast(msg,'ok');
+    try{ bkDeviceAutoCheck(); }catch(e){}
     return;
   }
   if(BK.busy) return;
@@ -9099,6 +9199,7 @@ function bkSaveSchedule(patch,msg){
         BK.schedule={on:!!d.schedule.on,time:d.schedule.time||next.time,target:d.schedule.target||next.target};
         BK.loaded=true; bkPaint();
         if(msg) toast(msg,'ok');
+        try{ bkDeviceAutoCheck(); }catch(e){}
       }else{
         BK.err=(d&&d.error)||'자동 백업 설정을 저장하지 못했습니다';
         bkPaint(); toast(BK.err);
@@ -9115,8 +9216,61 @@ function bkSetTime(v){
   bkSaveSchedule({time:t},'백업 시각 '+t+' 로 저장했습니다');
 }
 function bkSetTarget(v){
-  var t=(v==='server')?'server':'drive';
+  var t=(v==='server')?'server':(v==='device'?'device':'drive');
   bkSaveSchedule({target:t},'백업 대상 · '+bkTargetLabel(t));
+}
+/* ═════════════════════ v20.24 · #7920 📱 해당 기기 자동 백업 (1일 1회 · 지정 시각이 지나면) ═════════════════════ */
+var BK_DEV_LAST_KEY='hos.backup.device.last';
+function bkDeviceLast(){
+  var d=LS.get(BK_DEV_LAST_KEY,null);
+  return (d&&typeof d==='object')?d:null;
+}
+function bkDeviceBase64(txt){
+  try{ if(typeof btoa==='function') return btoa(unescape(encodeURIComponent(String(txt||'')))); }catch(e){}
+  return '';
+}
+function bkDeviceAutoFileName(d){
+  d=d||new Date();
+  return 'hall-order-device-'+dkey(d)+'_'+pad(d.getHours())+pad(d.getMinutes())+'.json';
+}
+function bkDeviceAutoFile(txt,name){
+  /* 앱(HOBridge.saveFile)이 있으면 앱 Downloads 로, 없으면 브라우저 다운로드로 한 부 더 내려받는다 */
+  var saved=false;
+  try{
+    if(window.HOBridge && typeof window.HOBridge.saveFile==='function'){
+      var b64=bkDeviceBase64(txt);
+      if(b64){ window.HOBridge.saveFile(name,'application/json',b64); saved=true; }
+    }
+  }catch(e){ saved=false; }
+  if(!saved){ try{ saved=fileDownload(name,txt,'application/json'); }catch(e2){ saved=false; } }
+  return saved;
+}
+function deviceBackupSave(){ return deviceBackupNow('auto'); }
+function bkDeviceAutoDue(now){
+  var sched=bkSchedule();
+  if(!sched.on || sched.target!=='device') return false;
+  now=now||new Date();
+  var last=bkDeviceLast();
+  if(last && last.date===dkey(now)) return false;   /* 오늘은 이미 한 번 실행 */
+  var m=/^([0-9]{1,2}):([0-9]{2})$/.exec(String(sched.time||'04:00'));
+  var hh=m?parseInt(m[1],10):4, mm=m?parseInt(m[2],10):0;
+  if(now.getHours()<hh || (now.getHours()===hh && now.getMinutes()<mm)) return false;   /* 아직 오늘 시각 전 */
+  return true;
+}
+function bkDeviceAutoCheck(now){
+  var nowD=(now instanceof Date)?now:new Date();
+  if(!bkDeviceAutoDue(nowD)) return false;
+  if(!deviceBackupSave()) return false;
+  var snap=null; try{ snap=LS.get(deviceBackupKey(),null); }catch(e){ snap=null; }
+  if(!snap||!snap.data) return false;
+  var txt=''; try{ txt=JSON.stringify(snap); }catch(e){ txt=''; }
+  var name=bkDeviceAutoFileName(nowD);
+  var filed=txt?bkDeviceAutoFile(txt,name):false;
+  var rec={ date:dkey(nowD), at:nowD.toISOString(), name:(filed?name:''), filed:!!filed };
+  LS.set(BK_DEV_LAST_KEY, rec);
+  try{ if(ADMIN_TAB==='backup') bkPaint(); }catch(e){}
+  try{ toast('📱 매일 자동 백업 · 이 기기에 저장했습니다'+(filed?' · '+name:''),'ok'); }catch(e){}
+  return true;
 }
 /* ═════════════════════ v14 · 📱 이 기기에 저장 · 복구 (localStorage + 앱 내부 저장소) ═════════════════════ */
 var DEVICE_BK_T={ t:null };
@@ -10020,9 +10174,41 @@ function deviceAdminHTML(){
     +'</div></details>';
 }
 function adminPanelHTML(){
-  var st=storeById(ui.adminStore), ad=st.ad, sec=adSec(st);
+  var st=storeById(ui.adminStore), ads=adsSync(st), ad=st.ad, sec=adSec(st);
   var dleft=Math.ceil((new Date(st.until+'T23:59:59').getTime()-Date.now())/86400000);
-  var segs=''; for(var i=5;i<=10;i++){ segs+='<button data-act="adsec" data-v="'+i+'" class="'+(i===sec?'on':'')+'">'+i+'</button>'; }
+  /* v20.24 · 광고 최대 3개 슬롯 — 1번 슬롯(st.ads[0])은 기존 st.ad 와 같은 개체 */
+  var adSlotsHTML='';
+  for(var si=0;si<ads.length && si<3;si++){
+    var sa=ads[si], first=(si===0), slotRows;
+    if(first){
+      slotRows='<div class="formrow"><label>광고 제목</label><input class="input" data-input="ad" data-field="title" value="'+esc(sa.title)+'" placeholder="예) 이천쌀로 빚은 생막걸리"></div>'
+        +'<div class="formrow"><label>광고 문구</label><textarea class="input" data-input="ad" data-field="text" placeholder="줄바꿈으로 두 줄까지">'+esc(sa.text)+'</textarea></div>'
+        +'<div class="formrow"><label>광고주 표기</label><input class="input" data-input="ad" data-field="adv" value="'+esc(sa.adv)+'" placeholder="예) 이천양조 · 지점 광고"></div>'
+        +'<div class="formrow"><label>YouTube / 영상 링크 (선택)</label><input class="input" data-input="ad" data-field="videoUrl" value="'+esc(sa.videoUrl||'')+'" placeholder="https://www.youtube.com/watch?v=... · https://youtu.be/... · https://.../영상.mp4"></div>';
+    }else{
+      slotRows='<div class="formrow"><label>광고 제목</label><input class="input" data-input="ads" data-idx="'+si+'" data-field="title" value="'+esc(sa.title)+'" placeholder="예) 이천쌀로 빚은 생막걸리"></div>'
+        +'<div class="formrow"><label>광고 문구</label><textarea class="input" data-input="ads" data-idx="'+si+'" data-field="text" placeholder="줄바꿈으로 두 줄까지">'+esc(sa.text)+'</textarea></div>'
+        +'<div class="formrow"><label>광고주 표기</label><input class="input" data-input="ads" data-idx="'+si+'" data-field="adv" value="'+esc(sa.adv)+'" placeholder="예) 이천양조 · 지점 광고"></div>'
+        +'<div class="formrow"><label>YouTube / 영상 링크 (선택)</label><input class="input" data-input="ads" data-idx="'+si+'" data-field="videoUrl" value="'+esc(sa.videoUrl||'')+'" placeholder="https://www.youtube.com/watch?v=... · https://youtu.be/... · https://.../영상.mp4"></div>';
+    }
+    adSlotsHTML+='<div class="adslot" data-adslot="'+si+'">'
+      +'<div class="adslot-head"><b>광고 '+(si+1)+'</b>'+(first?'<span class="badge">대표 · 1번 슬롯</span>':'<span class="badge">'+(si+1)+'번 슬롯</span>')
+      +'<button class="btn tiny" data-act="adsdel" data-v="'+si+'" aria-label="광고 '+(si+1)+' 삭제">삭제</button></div>'
+      +slotRows+'</div>';
+  }
+  var actAds=activeAds(st);
+  var adPrevInner=(ad.on&&actAds.length)
+    ? (actAds.length===1
+        ? '<div><span class="ad-tag" style="border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:1px 4px;font-family:var(--mono);font-size:8px">AD</span>'
+          +'<div class="t" style="margin-top:6px">'+esc(actAds[0].title||'광고')+'</div>'
+          +'<div class="s">'+esc((actAds[0].text||'').split('\n')[0])+'</div></div>'
+          +'<span class="sec">'+sec+'s</span>'
+        : '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">'
+          +actAds.map(function(pa,pi){
+              return '<div style="display:flex;align-items:baseline;gap:5px;min-width:0"><span class="ad-tag" style="border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:1px 4px;font-family:var(--mono);font-size:8px;flex:none">AD '+(pi+1)+'</span><span style="font-family:var(--disp);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(pa.title||('광고 '+(pi+1)))+'</span></div>';
+            }).join('')
+          +'</div><span class="sec">'+sec+'s</span>')
+    : '<span style="opacity:.7;font-size:12px">광고 꺼짐 · 주문 시 광고 없이 바로 접수</span>';
   var V_HEAD = '<div class="card" style="padding:13px">'
     +'<div class="sc-top" style="display:flex;align-items:center;gap:8px"><span class="n" style="font-family:var(--disp);font-size:18px">'+esc(st.name)+'</span>'+stateBadge(st)+'</div>'
     +'<div class="kv"><span class="k">연간 사용료</span><span class="v mono">'+(st.fee?won(st.fee)+' / 년':'무료 체험')+'</span></div>'
@@ -10030,27 +10216,27 @@ function adminPanelHTML(){
     +'<div class="kv"><span class="k">갱신 예정</span><span class="v mono">'+(st.until?(dleft>=0?'D-'+dleft:'만료'):'미정')+'</span></div>'
     +'<div class="kv"><span class="k">사업자 / 연락처</span><span class="v mono">'+esc(st.biz)+' · '+esc(st.tel)+'</span></div>'
     +'</div>';
-  var V_AD = '<div class="sec-title">광고 배너 <span class="n">주문 직후 · '+sec+'초</span></div>'
-    +'<div class="switchrow"><div class="txt"><b>지점 광고 노출</b><span>켜면 이 지점에서 주문할 때 광고가 '+sec+'초 재생됩니다</span></div>'
+  var V_AD = '<div class="sec-title">광고 배너 <span class="n">주문 직후 · '+sec+'초 · 최대 3개</span></div>'
+    +'<div class="switchrow"><div class="txt"><b>지점 광고 노출</b><span>켜면 이 지점에서 주문할 때 등록된 광고(최대 3개)가 '+sec+'초 동안 나옵니다</span></div>'
     +'<button class="switch'+(ad.on?' on':'')+'" data-act="adtoggle" aria-label="광고 켜기/끄기"></button></div>'
-    +'<div class="formrow"><label>광고 제목</label><input class="input" data-input="ad" data-field="title" value="'+esc(ad.title)+'" placeholder="예) 이천쌀로 빚은 생막걸리"></div>'
-    +'<div class="formrow"><label>광고 문구</label><textarea class="input" data-input="ad" data-field="text" placeholder="줄바꿈으로 두 줄까지">'+esc(ad.text)+'</textarea></div>'
-    +'<div class="formrow"><label>광고주 표기</label><input class="input" data-input="ad" data-field="adv" value="'+esc(ad.adv)+'" placeholder="예) 이천양조 · 지점 광고"></div>'
-    +'<div class="formrow"><label>YouTube / 영상 링크 (선택)</label><input class="input" data-input="ad" data-field="videoUrl" value="'+esc(ad.videoUrl||'')+'" placeholder="https://www.youtube.com/watch?v=... · https://youtu.be/... · https://.../영상.mp4"></div>'
-    +'<p class="hint" style="margin-top:-2px">링크를 넣으면 주문 접수 안내 시트의 광고 슬롯에서 영상이 바로 재생됩니다(YouTube는 자동 변환 · .mp4는 영상 플레이어).</p>'
-    +'<div class="formrow"><label>노출 시간</label><div class="seg">'+segs+'</div></div>'
+    +adSlotsHTML
+    +(ads.length<3
+      ? '<div class="actions" style="margin-top:8px"><button class="btn small" data-act="adsadd">＋ 광고 추가 ('+ads.length+'/3)</button></div>'
+      : '<p class="hint" style="margin-top:7px">광고는 최대 3개까지 등록할 수 있습니다 ('+ads.length+'/3)</p>')
+    +'<p class="hint" style="margin-top:4px">제목·문구·광고주·영상 링크를 넣은 광고만 실제로 노출됩니다. 1번 슬롯이 대표 광고이고, 최대 3개까지 추가할 수 있습니다.</p>'
+    +'<div class="formrow" style="margin-top:8px"><label>노출 시간 · 1~60초</label>'
+    +'<div class="adsec-step">'
+    +'<button type="button" data-act="adsecstep" data-v="-1" aria-label="노출 시간 1초 줄이기">−</button>'
+    +'<input type="number" data-input="adsecnum" inputmode="numeric" min="1" max="60" step="1" value="'+sec+'" aria-label="광고 노출 시간(초)">'
+    +'<span class="hint" style="margin:0">초</span>'
+    +'<button type="button" data-act="adsecstep" data-v="1" aria-label="노출 시간 1초 늘리기">+</button>'
+    +'</div></div>'
+    +'<p class="hint" style="margin-top:-2px">− / + 로 1초씩 조절하거나 숫자를 직접 넣을 수 있습니다. 손님 주문 접수 안내 시트도 이 초만큼 뒤에 자동으로 닫힙니다.</p>'
     +'<div class="sec-title">주문자 화면 미리보기</div>'
     +'<div class="preview-mini"><div class="pm-bar"><i></i><i></i><i></i> '+esc(st.short)+' · 광고 오버레이</div>'
-    +'<div class="pm-stage" style="background:'+adGradient(st)+'">'
-    +(ad.on&&ad.title
-      ? '<div><span class="ad-tag" style="border:1px solid rgba(255,255,255,.5);border-radius:4px;padding:1px 4px;font-family:var(--mono);font-size:8px">AD</span>'
-        +'<div class="t" style="margin-top:6px">'+esc(ad.title)+'</div>'
-        +'<div class="s">'+esc((ad.text||'').split('\n')[0])+'</div></div>'
-        +'<span class="sec">'+sec+'s</span>'
-      : '<span style="opacity:.7;font-size:12px">광고 꺼짐 · 주문 시 광고 없이 바로 접수</span>')
-    +'</div></div>'
+    +'<div class="pm-stage" style="background:'+adGradient(st)+'">'+adPrevInner+'</div></div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn primary" data-act="adpreview" style="flex:1.4">광고 재생</button><button class="btn" data-act="openorderer">주문자 화면</button></div>'
-    +'<p class="hint" style="margin-top:8px">설정은 즉시 저장되어, 이 지점 주문자 화면에 바로 반영됩니다.</p>';
+    +'<p class="hint" style="margin-top:8px">설정은 즉시 저장되어, 이 지점 주문자 화면에 바로 반영됩니다. 광고가 2개 이상이면 노출 시간 안에서 차례로 돌아가며 보이고, 주문 접수 안내 시트에는 함께 표시됩니다.</p>';
   var V_PROMO = '<div class="sec-title">가게 홍보 <span class="n">손님 화면 배너 · 주문 접수 안내</span></div>'
     +'<div class="card" style="padding:11px 12px">'+promoHTML()+'</div>';
   var V_ORDER = '<div class="sec-title">주문 설정 <span class="n">지점 공통</span></div>'
@@ -10133,7 +10319,7 @@ function renderAdmin(){
     return '<button class="storecard'+(x.id===ui.adminStore?' sel':'')+'" data-act="astore" data-v="'+x.id+'">'
       +'<div class="sc-top"><span class="n">'+esc(x.name)+'</span>'+stateBadge(x)+'</div>'
       +'<div class="sc-meta"><span>'+esc(x.plan)+'</span><span>테이블 <b>'+tablesOf(x.id)+'</b>개</span><span>연 <b>'+(x.fee?num(x.fee):'0')+'</b>원</span><span>~'+(x.until||'미정')+'</span></div>'
-      +'<div class="sc-ad"><i class="'+(x.ad.on?'on':'')+'"></i>광고 '+(x.ad.on?'ON · '+adSec(x)+'초':'OFF')+' · 좌석 '+feeLabelBare(x)+'</div>'
+      +'<div class="sc-ad"><i class="'+(x.ad.on?'on':'')+'"></i>광고 '+(x.ad.on?('ON · '+adSec(x)+'초 · '+activeAds(x).length+'개'):'OFF')+' · 좌석 '+feeLabelBare(x)+'</div>'
       +'</button>';
   }).join('');
   $('#adminPanel').innerHTML=adminPanelHTML();
@@ -11571,20 +11757,56 @@ function handleClick(e){
   if(act==='astore'){ ui.adminStore=v; ui.kdsStore=v; ui.ctStore=v; saveUI(); renderAdmin(); return; }
   if(act==='adtoggle'){
     var st2=storeById(ui.adminStore);
+    adsSync(st2);
     st2.ad.on=!st2.ad.on; save('store',st2);
     renderAdmin(); toast(esc(st2.short)+' 광고 '+(st2.ad.on?'ON':'OFF'),'ok');
     return;
   }
   if(act==='adsec'){
+    /* 예전 고정 버튼(5~10초) 호환 — 이제 1~60초 범위 */
     var st3=storeById(ui.adminStore);
-    st3.ad.sec=clamp(Number(v),5,10); save('store',st3);
+    adsSync(st3);
+    st3.ad.sec=adSecClamp(v,adSec(st3)); save('store',st3);
     renderAdmin(); toast('광고 노출 '+st3.ad.sec+'초로 설정'); return;
+  }
+  if(act==='adsecstep'){
+    var st3s=storeById(ui.adminStore);
+    adsSync(st3s);
+    st3s.ad.sec=clamp(adSec(st3s)+(parseInt(v,10)||0),1,60); save('store',st3s);
+    renderAdmin(); toast('광고 노출 '+st3s.ad.sec+'초','ok'); return;
+  }
+  if(act==='adsadd'){
+    var st3a=storeById(ui.adminStore), list3a=adsSync(st3a);
+    if(list3a.length>=3){ toast('광고는 최대 3개까지 등록할 수 있습니다'); return; }
+    list3a.push({title:'',text:'',adv:'',videoUrl:''});
+    adsSync(st3a); save('store',st3a);
+    renderAdmin(); toast('광고 '+list3a.length+' 추가 · 최대 3개','ok');
+    return;
+  }
+  if(act==='adsdel'){
+    var st3d=storeById(ui.adminStore), list3d=adsSync(st3d), idx3d=parseInt(v,10);
+    if(!(idx3d>=0&&idx3d<list3d.length)) return;
+    if(idx3d===0){
+      if(list3d.length>1){
+        var nx3=list3d[1];
+        st3d.ad.title=String(nx3.title||''); st3d.ad.text=String(nx3.text||''); st3d.ad.adv=String(nx3.adv||''); st3d.ad.videoUrl=String(nx3.videoUrl||'');
+        list3d.splice(1,1);
+      }else{
+        st3d.ad.title=''; st3d.ad.text=''; st3d.ad.adv=''; st3d.ad.videoUrl='';
+      }
+    }else{
+      list3d.splice(idx3d,1);
+    }
+    adsSync(st3d); save('store',st3d);
+    renderAdmin(); toast('광고 '+(idx3d+1)+' 삭제 ('+adsSync(st3d).length+'/3)','ok');
+    return;
   }
   if(act==='openorderer'){ ui.store=ui.adminStore; setRole('orderer'); return; }
   if(act==='adpreview'){
     var st4=storeById(ui.adminStore);
-    if(!st4.ad.on||!st4.ad.title){ toast('광고를 켜고 제목을 입력해 주세요'); return; }
-    playAd(st4,st4.ad,true,null); return;
+    var pv4=activeAds(st4).filter(function(a){ return String(a.title||'').trim(); });
+    if(!st4.ad.on||!pv4.length){ toast('광고를 켜고 제목을 입력해 주세요'); return; }
+    playAd(st4,pv4,true,null); return;
   }
 
   /* QR 세션 · 매장 인증 */
@@ -11989,6 +12211,15 @@ function handleChange(e){
   }
   if(el.dataset.input==='rfrom'){ ui.range.from=el.value; saveUI(); var b1=$('#rangeBox'); if(b1) b1.innerHTML=rangeResultHTML(); return; }
   if(el.dataset.input==='rto'){ ui.range.to=el.value; saveUI(); var b2=$('#rangeBox'); if(b2) b2.innerHTML=rangeResultHTML(); return; }
+  if(el.dataset.input==='adsecnum'){
+    var st3c=storeById(ui.adminStore);
+    var raw3c=String(el.value||'').replace(/[^0-9]/g,'');
+    if(raw3c) st3c.ad.sec=adSecClamp(raw3c,adSec(st3c));
+    save('store',st3c);
+    if(ui.role==='admin') renderAdmin();
+    toast('광고 노출 '+adSec(st3c)+'초로 설정','ok');
+    return;
+  }
 }
 document.addEventListener('change',handleChange);
 
@@ -12016,8 +12247,25 @@ function handleInput(e){
   }
   if(kind==='ad'){
     var st2=storeById(ui.adminStore);
+    adsSync(st2);
     st2.ad[el.dataset.field]=el.value;
     saveSoon(function(){ save('store',st2); });
+    return;
+  }
+  if(kind==='ads'){
+    var st2b=storeById(ui.adminStore), list2b=adsSync(st2b), idx2b=parseInt(el.dataset.idx,10)||0;
+    if(list2b[idx2b]){
+      list2b[idx2b][el.dataset.field]=el.value;
+      saveSoon(function(){ save('store',st2b); });
+    }
+    return;
+  }
+  if(kind==='adsecnum'){
+    var st2s=storeById(ui.adminStore);
+    var raw2s=String(el.value||'').replace(/[^0-9]/g,'');
+    if(!raw2s) return;
+    st2s.ad.sec=adSecClamp(raw2s,7);
+    saveSoon(function(){ save('store',st2s); });
     return;
   }
   if(kind==='ctomemo'){ ctOrder.memo=el.value; return; }
@@ -12175,7 +12423,9 @@ function boot(){
   if(!LS.get(K.seed,false)){ seedData(); load(); }
   /* v14 · 이 기기 저장본 자동 보관(부팅 직후 + 1분마다) */
   try{ deviceBackupNow('boot'); }catch(e){}
-  try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} }, 60000); }catch(e){}
+  /* v20.24 · #7920 대상이 '해당 기기'면 지정 시각이 지난 뒤 1일 1회 자동으로 기기 저장본 + 파일 저장 */
+  try{ bkDeviceAutoCheck(); }catch(e){}
+  try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} try{ bkDeviceAutoCheck(); }catch(e){} }, 60000); }catch(e){}
   if(brArg){
     var br2=storeMatchCode(brArg);
     if(br2){ ui.store=br2; ui.kdsStore=br2; ui.ctStore=br2; ui.adminStore=br2;
@@ -12209,7 +12459,7 @@ function boot(){
   /* v5 · 지금 화면의 메뉴·지점 설정을 앱(폰) 안 백업에도 한 번 맞춰 둔다 */
   try{ hoBackupSoon(); }catch(e){}
   try{ window.addEventListener('pagehide',function(){ try{ hoBackupNow(); }catch(e){} }); }catch(e){}
-  try{ document.addEventListener('visibilitychange',function(){ if(document.hidden){ try{ hoBackupNow(); }catch(e){} } }); }catch(e){}
+  try{ document.addEventListener('visibilitychange',function(){ if(document.hidden){ try{ hoBackupNow(); }catch(e){} } else { try{ bkDeviceAutoCheck(); }catch(e){} } }); }catch(e){}
   tickClock();
   setInterval(tickClock,1000);
   setInterval(soundTick,3000);

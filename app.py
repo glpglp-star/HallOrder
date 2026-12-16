@@ -1681,7 +1681,7 @@ BACKUP_VERSION = 1
 BACKUP_DIR = os.environ.get("BACKUP_DIR") or os.path.join(DATA_DIR, "backups")
 BACKUP_KEEP_DAYS = 7
 BACKUP_KEEP_FILES = 30
-BACKUP_TARGETS = (("drive", "Google Drive"), ("server", "서버 로컬 스냅샷"))
+BACKUP_TARGETS = (("drive", "Google Drive"), ("server", "서버 로컬 스냅샷"), ("device", "📱 해당 기기"))
 SCHEDULE_KEY = "backup_schedule"
 LAST_BACKUP_KEY = "backup_last"
 HISTORY_KEY = "backup_history"
@@ -1726,7 +1726,7 @@ def backup_schedule(c):
         t = hhmm(d.get("time"))
         if t:
             out["time"] = t
-        if str(d.get("target") or "") in ("drive", "server"):
+        if str(d.get("target") or "") in ("drive", "server", "device"):
             out["target"] = str(d["target"])
     return out
 
@@ -1841,6 +1841,8 @@ def maybe_auto_backup():
         sched = backup_schedule(c)
         if not sched["on"]:
             return None
+        if sched.get("target") == "device":
+            return None  # 백업 대상이 '해당 기기'면 서버가 아니라 그 기기가 하루 한 번 자동 저장한다
         today = datetime.now().strftime("%Y-%m-%d")
         last = state_json(c, LAST_BACKUP_KEY, None) or {}
         if str(last.get("created_at_iso") or "")[:10] == today:
@@ -1984,7 +1986,7 @@ def api_restore():
             t = hhmm(stg.get("time"))
             if t:
                 cur["time"] = t
-            if str(stg.get("target") or "") in ("drive", "server"):
+            if str(stg.get("target") or "") in ("drive", "server", "device"):
                 cur["target"] = str(stg["target"])
             set_state(c, SCHEDULE_KEY, dumps(cur))
         saved.append({"kind": "restore", "id": "all", "blobs": nblob,
@@ -2037,8 +2039,8 @@ def api_backup_schedule_post():
             cur["time"] = t
         if "target" in d:
             tg = str(d.get("target") or "")
-            if tg not in ("drive", "server"):
-                return jsonify(ok=False, error="백업 대상은 drive 또는 server 입니다"), 400
+            if tg not in ("drive", "server", "device"):
+                return jsonify(ok=False, error="백업 대상은 drive · server · device 입니다"), 400
             cur["target"] = tg
         c.execute("BEGIN IMMEDIATE")
         try:
