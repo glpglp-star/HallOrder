@@ -7645,7 +7645,7 @@ function counterTablesHTML(){
   var cs=cadjStats(ui.ctStore);
   var active=rows.length;
   var byT={}; rows.forEach(function(r){ byT[r.table]=r; });
-  var tables=tableListOf(ui.ctStore);
+  var tables=tableListOf(ui.ctStore), tableTotal=tables.length;
   /* 수량을 줄였어도 주문이 남은 테이블은 사라지지 않게 목록에 붙여 준다 */
   rows.forEach(function(r){ if(tables.indexOf(r.table)<0) tables.push(r.table); });
   var pend=pendingTableMap(ui.ctStore);
@@ -7717,7 +7717,7 @@ function counterTablesHTML(){
     '<p class="hint" style="margin-top:12px">테이블을 누르면 주방 주문과 연동된 상세가 열리고, <b>합석·나눠 계산·카운터 항목</b>을 그 자리에서 다룰 수 있습니다. 계산을 마치면 <b>계산완료</b> 탭에서 다시 고칠 수 있습니다.</p>';
   return toolsHTML
     +statsHTML
-    +'<div class="sec-title">테이블 합계 <span class="n">'+esc(st.short)+' · '+tables.length+'개 테이블 · '+active+'개 사용 중</span></div>'
+    +'<div class="sec-title">테이블 합계 <span class="n">'+esc(st.short)+' · '+tableTotal+'개 테이블 · '+active+'개 사용 중</span></div>'
     +(tables.length? '<div class="tblgrid'+(tablet?' tblgrid-tablet':'')+'">'+cards+'</div>'
             : '<div class="empty"><b>테이블이 없어요</b>최종관리자에서 테이블 수량을 늘려 주세요</div>')
     +logHTML
