@@ -1197,7 +1197,7 @@ body:not(.guest-mode) .brand{display:none}
 body:not(.guest-mode) .appbar-right{width:100%;justify-content:flex-end;gap:5px}
 body.counter-mode:not(.guest-mode) .appbar-right,body.kitchen-mode:not(.guest-mode) .appbar-right,body.orderer-mode:not(.guest-mode) .appbar-right,body.admin-mode:not(.guest-mode) .appbar-right{width:auto;margin-left:auto}
 body.counter-mode:not(.guest-mode) #v-counter .viewhead,body.kitchen-mode:not(.guest-mode) .kds-head,body.kitchen-mode:not(.guest-mode) .kds-fab,body.admin-mode:not(.guest-mode) #v-admin .viewhead{display:none!important}
-body.orderer-mode:not(.guest-mode) .ord-top-corner{display:none!important}
+body.orderer-mode:not(.guest-mode) .ord-topcorner,body.orderer-mode:not(.guest-mode) #staffTopCorner{display:none!important}
 body.kitchen-mode:not(.guest-mode) #kdsSoundBar .snd-row{display:none}
 body.kitchen-mode:not(.guest-mode) #kdsSoundBar:not(:has(.snd-panel:not([hidden]))){display:none}
 .kds-topbtn{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;cursor:pointer}
@@ -12152,6 +12152,7 @@ function handleClick(e){
     ui.staffSound=v||'knock'; saveUI();
     playStaffSound(ui.staffSound);
     if($('#staffTopCorner')) $('#staffTopCorner').innerHTML=staffTopCornerHTML();
+    paintDevice();
     openSheet(staffSoundSheetHTML(),'staffsnd');
     toast(staffSoundLabel(ui.staffSound)+' 설정됨','ok');
     return;
