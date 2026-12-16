@@ -246,7 +246,14 @@ def out_rows(kind, rows):
 
 def snapshot(c, since=None):
     """전체 상태(또는 since 이후 바뀐 것만). 현재 시각·난수를 넣지 않는다."""
-    out = {"rev": get_rev(c)}
+    cur_rev = get_rev(c)
+    out = {"rev": cur_rev}
+    if since is not None:
+        try:
+            if int(since) > cur_rev:
+                since = None
+        except (TypeError, ValueError):
+            since = None
     if since is None:
         out["full"] = True
         out["seeded"] = seeded(c)
@@ -731,7 +738,7 @@ def unique_order_no(c, rec, rev=0):
             used.add(int(o.get("no") or 0))
         except (TypeError, ValueError):
             pass
-    if no in used:
+    if no <= 0 or no in used:
         no = (max(used) + 1) if used else 1
         rec["no"] = no
     store_id = str(rec.get("storeId") or "")
@@ -1584,6 +1591,9 @@ def api_push():
                 if kind == "meta":
                     obj = merge_meta(c, obj)
                 elif kind == "orders":
+                    cur_ord = find(c, "orders", eid)
+                    if isinstance(cur_ord, dict) and cur_ord.get("confirmedAt") and not obj.get("confirmedAt"):
+                        obj["confirmedAt"] = cur_ord["confirmedAt"]
                     obj = unique_order_no(c, obj, rev)
                 put(c, kind, eid, obj, rev)
                 saved.append({"kind": kind, "id": eid})
