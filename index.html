@@ -2178,6 +2178,8 @@ body{padding-top:0}
     <!-- ══════════ 주문자 ══════════ -->
     <section class="view orderer" id="v-orderer">
       <div id="ordererMain">
+      <!-- v20.4 · 직원 서빙 화면 맨 위 직원 공지 (최종관리자가 입력 · 손님 화면에는 안 나옴) -->
+      <div id="staffNoticeBar"></div>
       <!-- v17 · 직원 서빙 주문 ↔ 손님 화면 미리보기 2단 전환 바 (실제 QR 손님 ?guest=1 에서는 숨김) -->
       <div class="ordvtabs" id="ordViewTabs"></div>
       <!-- v6 · 손님 화면 미리보기 중에만 채워지는 복귀 바(← 관리자 탭 복귀) -->
@@ -2197,8 +2199,6 @@ body{padding-top:0}
 
       <div class="sess" id="sessStrip"></div>
       <div id="phoneBar"></div>
-      <!-- v20.4 · 직원 서빙 화면 맨 위 직원 공지 (최종관리자가 입력 · 손님 화면에는 안 나옴) -->
-      <div id="staffNoticeBar"></div>
 
       <!-- v20.15 · 직원 서빙 상단 고정 독: 최근 주문(위 고정) + 가운데 서빙 음성 주문 -->
       <div class="servedock" id="serveDock" hidden>
@@ -9988,14 +9988,15 @@ function deviceAdminHTML(){
               : '<button class="btn tiny" data-act="devrevoke" data-v="'+esc(d.devId)+'" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">강제 해제</button>'))
       +'</div></div>';
   }).join('');
-  return '<div class="card" style="padding:11px 12px">'
-    +'<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><b style="font-size:12.5px">연결된 기기</b>'
+  return '<details class="admfold card" style="padding:11px 12px">'
+    +'<summary style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;cursor:pointer;list-style:none"><b style="font-size:12.5px">📱 연결된 기기</b>'
     +'<span class="badge">'+list.length+'대</span>'
-    +'<span class="hint" style="margin:0 0 0 auto;font-size:10.5px">닉네임은 여기서만 바꿀 수 있습니다</span></div>'
-    +(list.length?'<div class="devlist" style="margin-top:7px">'+rows+'</div>'
-      :'<p class="hint" style="margin-top:6px">아직 등록된 기기가 없습니다 · 기기 모드에서 <b>주문자(직원)</b>·주방·카운터로 로그인하면 여기에 쌓입니다.</p>')
+    +'<span class="hint" style="margin:0 0 0 auto;font-size:10.5px">눌러서 접고 펼치기 ▾</span></summary>'
+    +'<div style="margin-top:8px">'
+    +(list.length?'<div class="devlist">'+rows+'</div>'
+      :'<p class="hint" style="margin-top:4px">아직 등록된 기기가 없습니다 · 기기 모드에서 <b>주문자(직원)</b>·주방·카운터로 로그인하면 여기에 쌓입니다.</p>')
     +'<p class="hint" style="margin-top:8px">강제 해제하면 그 기기는 다음 동기화 즉시 잠금 화면으로 바뀌고, 최종관리자가 재인증하기 전까지 주문·접근이 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
-    +'</div>';
+    +'</div></details>';
 }
 function adminPanelHTML(){
   var st=storeById(ui.adminStore), ad=st.ad, sec=adSec(st);
