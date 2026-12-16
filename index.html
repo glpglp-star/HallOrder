@@ -4690,7 +4690,33 @@ function myOrdersHTML(){
       : '<div class="empty"><b>아직 주문한 내역이 없어요</b>메뉴를 담아 주문하면 여기에 바로 쌓입니다</div>')
     +'<div class="actions" style="margin-top:14px"><button class="btn primary block" data-act="closesheet">메뉴 보러 가기</button></div>';
 }
+function paintGuestOrderedBox(){
+  var box=$('#guestOrderedBox'); if(!box) return;
+  if(!ui.guest){ box.innerHTML=''; return; }
+  var list=myOrdersOf(ui.store,ui.table);
+  if(!list.length){ box.innerHTML=''; return; }
+  var total=sum(list,function(o){ return totalOf(o.items); });
+  var rows=list.map(function(o){
+    var stBadge=o.confirmedAt
+      ?'<span style="font-size:11px;font-weight:700;color:#0b6e4f;background:#dff3e8;padding:2px 6px;border-radius:999px">조리완료</span>'
+      :'<span style="font-size:11px;font-weight:700;color:#925200;background:#fff1d6;padding:2px 6px;border-radius:999px">접수대기</span>';
+    var itemsTxt=o.items.map(function(it){ return esc(it.name)+' ×'+it.qty; }).join(', ');
+    return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px dashed #d7e8de;font-size:12.5px">'
+      +'<span style="flex:1;min-width:0;color:#173226;font-weight:600">#'+pad(o.no)+' · '+itemsTxt+'</span>'
+      +stBadge
+      +'</div>';
+  }).join('');
+  box.innerHTML='<div style="margin:8px 0 10px;padding:10px 12px;border:1.5px solid #b9dac7;background:#f2faf5;border-radius:14px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">'
+    +'<b style="font-size:13.5px;color:#0b3b2c">✅ 이미 주문한 내역 ('+list.length+'건)</b>'
+    +'<span style="font-size:13.5px;font-weight:900;color:#0b3b2c">'+num(total)+'원</span>'
+    +'</div>'
+    +rows
+    +'<div style="font-size:11px;color:#4d6b5c;margin-top:5px">아래 메뉴판에서 고르는 항목은 <b>지금 새로 추가할 주문</b>입니다.</div>'
+    +'</div>';
+}
 function paintMyOrdersBtn(){
+  paintGuestOrderedBox();
   var b=$('#myOrdersCount'); if(!b) return;
   var list=myOrdersOf(ui.store,ui.table);
   b.textContent=list.length;
