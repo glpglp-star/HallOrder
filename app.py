@@ -756,8 +756,78 @@ def unique_order_no(c, rec, rev=0):
     return rec
 
 
+def _dev_list_merge(cur_list, new_list):
+    """기기 등록부(meta id='devices')를 devId 별로 합친다.
+
+    v20.58 · 여러 기기가 각자 자기 기록만 담아 목록 전체를 올려도 서로 덮어쓰지 않게
+      · 같은 devId 는 lastAt(없으면 at)이 더 최신인 기록을 바탕으로 삼고
+      · 관리자의 강제 해제/해제 풀기는 revAt(또는 revokedAt)이 더 늦은 결정을,
+        닉네임 수정은 nameAt 이 더 늦은 쪽을 남긴다.
+      · pinHash/pinLen 처럼 최신 기록에 없으면 다른 쪽 값을 살린다.
+    """
+    def _last(x):
+        return str(x.get("lastAt") or x.get("at") or "")
+
+    def _revkey(x):
+        return str(x.get("revAt") or x.get("revokedAt") or "")
+
+    out = {}
+    order = []
+    for d in (cur_list or []):
+        if isinstance(d, dict) and d.get("devId"):
+            k = str(d["devId"])
+            if k not in out:
+                order.append(k)
+            out[k] = dict(d)
+    for n in (new_list or []):
+        if not isinstance(n, dict) or not n.get("devId"):
+            continue
+        k = str(n["devId"])
+        c = out.get(k)
+        if c is None:
+            out[k] = dict(n)
+            order.append(k)
+            continue
+        base, other = (n, c) if _last(n) >= _last(c) else (c, n)
+        m = dict(base)
+        # 처음 등록된 시각(at)은 더 이른 값을 남긴다
+        ats = [str(x.get("at")) for x in (c, n) if x.get("at")]
+        if ats:
+            m["at"] = min(ats)
+        # 관리자의 강제 해제 / 해제 풀기 — 더 늦은 결정이 이긴다
+        if _revkey(c) or _revkey(n):
+            win = n if _revkey(n) >= _revkey(c) else c
+            m["revoked"] = bool(win.get("revoked"))
+            m["revokedAt"] = win.get("revokedAt") or ""
+            m["revAt"] = win.get("revAt") or win.get("revokedAt") or ""
+        elif c.get("revoked") or n.get("revoked"):
+            # 옛 기록 호환 — 어느 한쪽이라도 해제 상태면 해제 유지
+            m["revoked"] = True
+            m["revokedAt"] = c.get("revokedAt") or n.get("revokedAt") or ""
+        else:
+            m["revoked"] = False
+            m["revokedAt"] = m.get("revokedAt") or ""
+        # 관리자의 닉네임 수정 — nameAt 이 더 늦은 쪽
+        na_c, na_n = str(c.get("nameAt") or ""), str(n.get("nameAt") or "")
+        if na_c or na_n:
+            win = n if na_n >= na_c else c
+            if win.get("name"):
+                m["name"] = win.get("name")
+            m["nameAt"] = win.get("nameAt") or ""
+        for fld in ("pinHash", "pinLen"):
+            if not m.get(fld) and other.get(fld):
+                m[fld] = other.get(fld)
+        out[k] = m
+    lst = [out[k] for k in order if k in out]
+    lst.sort(key=_last, reverse=True)
+    return lst[:40]
+
+
 def merge_meta(c, rec):
-    """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다."""
+    """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다.
+
+    v20.58 · id='devices'(등록 기기 명단)는 기기별로 합쳐서 어느 기기가 올려도
+    다른 기기의 기록이 사라지지 않게 한다."""
     cur = find(c, "meta", rec.get("id")) or {}
     out = dict(rec)
     try:
@@ -765,6 +835,11 @@ def merge_meta(c, rec):
             out["seq"] = max(int(cur.get("seq") or 0), int(out.get("seq") or 0))
     except (TypeError, ValueError):
         pass
+    if str(rec.get("id") or "") == "devices":
+        cur_list = cur.get("list") if isinstance(cur, dict) else None
+        new_list = out.get("list") if isinstance(out.get("list"), list) else []
+        if isinstance(cur_list, list) or isinstance(out.get("list"), list):
+            out["list"] = _dev_list_merge(cur_list if isinstance(cur_list, list) else [], new_list)
     return out
 
 

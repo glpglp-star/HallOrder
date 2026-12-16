@@ -841,7 +841,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .storecard .sc-ad i{width:7px;height:7px;border-radius:50%;background:var(--line2)}
 .storecard .sc-ad i.on{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
 .admin-grid{display:grid;gap:12px}
-@media (min-width:920px){ .admin-grid{grid-template-columns:1.05fr .95fr;align-items:start} }
+@media (min-width:920px){ .admin-grid{grid-template-columns:1fr;align-items:start} }
 .kv{display:flex;gap:8px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line)}
 .kv:last-child{border-bottom:0}
 .kv .k{color:var(--muted)}
@@ -1234,6 +1234,20 @@ body.device-locked .servebar-bottom{bottom:calc(10px + env(safe-area-inset-botto
 .ord-topcorner .svmini.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
 .ord-topcorner .svmini.noticechip{border-color:color-mix(in srgb,var(--brass) 45%,var(--line));background:color-mix(in srgb,var(--brass) 14%,var(--card));color:color-mix(in srgb,var(--brass) 72%,var(--ink))}
 .ord-topcorner .svmini.locked{background:var(--pine-soft);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 35%,transparent);cursor:default}
+/* v20.58 · 주문자 화면 ⚙️ 설정 칩 + 설정 시트 */
+.svmini.stgchip{font-weight:900}
+.stglist{display:grid;gap:7px;margin-top:2px}
+.stgrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:13px;background:var(--card);
+  border:1px solid var(--line);text-align:left;font:inherit;color:inherit;box-shadow:var(--shadow);min-width:0}
+.stgrow.on{background:var(--pine-soft);border-color:color-mix(in srgb,var(--pine) 40%,transparent)}
+.stgrow.off{opacity:.62}
+.stgrow[disabled]{opacity:.5}
+.stgrow .stgic{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--card2);font-size:14px}
+.stgrow .stgtx{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3}
+.stgrow .stgtx b{font-size:13px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stgrow .stgtx span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stgrow .stgck{flex:none;font-size:14px;font-weight:900;color:var(--faint)}
+.stgrow .stglk{flex:none;font-size:10.5px;font-weight:900;color:var(--pine);background:var(--pine-soft);border-radius:7px;padding:3px 7px}
 .servedock .svfixbar{display:none!important}
 body.has-dock{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
@@ -2075,7 +2089,8 @@ html,body{overflow-x:clip;max-width:100%}
   font-size:12px;font-weight:900;color:var(--pine);background:color-mix(in srgb,var(--pine) 12%,transparent);line-height:1}
 
 /* v17 · 상단 헤더 슬림 — 본문이 화면을 최대한 크게 쓰게 */
-.appbar{padding:calc(4px + env(safe-area-inset-top)) 10px 4px;gap:6px;min-height:0}
+/* v20.58 · 맨 위 빈 공간 제거 — 상태바 여백(env)만 남기고 위쪽 여백·줄바꿈 허용 */
+.appbar{padding:env(safe-area-inset-top,0px) 10px 4px;gap:6px;min-height:0;flex-wrap:wrap;row-gap:2px}
 .appbar .brand{gap:6px}
 .appbar .brandmark{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.14)}
 .appbar .brandmark svg{width:15px;height:15px}
@@ -2090,9 +2105,9 @@ html,body{overflow-x:clip;max-width:100%}
 body.device-locked .appbar .clock{font-size:11.5px;padding:2px 5px}
 body.device-locked .appbar .brand-txt b{font-size:13px}
 body{padding-top:0}
-.wrap{padding:8px 12px 22px}
+.wrap{padding:5px 12px 22px}
 .viewhead{margin-bottom:8px}
-.cats{top:calc(36px + env(safe-area-inset-top))}
+.cats{top:calc(31px + env(safe-area-inset-top,0px))}
 
 /* v17 · 태블릿/넓은 화면(@media min-width:768px) 시인성 강화 — 글씨·대비·다열 그리드 */
 @media (min-width:768px){
@@ -2134,6 +2149,7 @@ body{padding-top:0}
 }
 
 /* v17 · 주문자 화면 2단 전환 바(직원 서빙 주문 ↔ 손님 화면 미리보기) */
+.ordvtabs:empty{display:none}
 .ordvtabs{display:flex;gap:4px;padding:2px;background:var(--card2);border-radius:11px;margin:0 0 5px}
 .ordvtabs .ordvtab{flex:1;min-width:0;height:29px;border-radius:8px;font-size:11.5px;font-weight:800;color:var(--muted);
   display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2360,8 +2376,8 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
       <div id="staffNoticeBar"></div>
       <!-- v20.22 · 맨 위 구석: 직접 입력 · 담당 직원 등록 -->
       <div class="ord-topcorner" id="staffTopCorner"></div>
-      <!-- v17 · 직원 서빙 주문 ↔ 손님 화면 미리보기 2단 전환 바 (실제 QR 손님 ?guest=1 에서는 숨김) -->
-      <div class="ordvtabs" id="ordViewTabs"></div>
+      <!-- v20.58 · 직원 서빙 주문 ↔ 손님 화면 미리보기 2단 전환 바는 뺐다(주문자 화면 정리) — 손님 화면 미리보기는 QR 목록의 'qrguest' 로 연다 -->
+      <div class="ordvtabs" id="ordViewTabs" hidden></div>
       <!-- v6 · 손님 화면 미리보기 중에만 채워지는 복귀 바(← 관리자 탭 복귀) -->
       <div id="guestExitBar"></div>
       <div class="shophero" id="shopHero"></div>
@@ -2555,19 +2571,9 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
       </details>
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
+      <!-- v20.58 · 지점 관리는 아래 🏢 본사 승인·구독 탭 안으로 옮겼다(현재 지점 설정을 깔끔하게) -->
       <div class="admin-grid" id="adminGrid">
         <div id="adminPanel"></div>
-        <div>
-          <div class="sec-title">지점 선택 <span class="n" id="adminStoreCount"></span></div>
-          <div class="storecards" id="adminStores"></div>
-          <div class="actions" style="margin-top:8px">
-            <button class="btn small primary" data-act="addstore" style="flex:1">＋ 새 지점 추가</button>
-            <button class="btn small" data-act="delstore" style="flex:1">🗑 지점 삭제</button>
-          </div>
-          <p class="hint" style="margin-top:8px">
-            지점마다 QR·메뉴·주문·매출이 따로 쌓이고, 매장 아이디로 기기를 연결합니다.
-          </p>
-        </div>
       </div>
       <details class="advfold" id="adminMenuFold">
         <summary id="adminMenuTitle"><b>📋 메뉴 관리</b><span class="n">전 지점 공통 · 주문자 메뉴판 (접고 펼치기)</span><span class="car">▾</span></summary>
@@ -2595,6 +2601,16 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
       <div class="tqpane" id="adminTenantPane">
         <div id="tqAuth"></div>
         <div class="tqkpi" id="tqKpi"></div>
+        <!-- v20.58 · 지점 관리(지점 목록 · 추가 · 삭제 · 전환) — 본사 승인·구독 탭 안으로 이동 -->
+        <div class="sec-title">🏪 지점 관리 <span class="n" id="adminStoreCount"></span></div>
+        <div class="storecards" id="adminStores"></div>
+        <div class="actions" style="margin-top:8px">
+          <button class="btn small primary" data-act="addstore" style="flex:1">＋ 새 지점 추가</button>
+          <button class="btn small" data-act="delstore" style="flex:1">🗑 지점 삭제</button>
+        </div>
+        <p class="hint" style="margin-top:4px">
+          지점마다 QR·메뉴·주문·매출이 따로 쌓이고, 매장 아이디로 기기를 연결합니다 · 카드를 누르면 그 지점 설정으로 전환합니다.
+        </p>
         <div class="sec-title">신규 가맹점 신청 테스트 <span class="n">가입 → 승인 대기(잠금)</span></div>
         <div class="bkcard" id="tqReg"></div>
         <div class="sec-title">가맹점 리스트 <span class="n" id="tqListN">전 지점</span></div>
@@ -3402,6 +3418,13 @@ function svrWrite(kind,obj){
   var key=svrKeyOf(kind);
   if(!key) return;
   key=key+obj.id;
+  /* v20.58 · 서버에서 온 기기 명단은 이 기기가 아는 기기와 devId 로 합친다 —
+     서버가 오래된 목록을 돌려 줘도 방금 붙은 다른 기기가 사라지지 않는다. */
+  if(kind==='meta'&&String(obj.id)==='devices'){
+    var curL=LS.get(key,null);
+    var mergedL=(typeof devMergeLists==='function')?devMergeLists(curL&&curL.list,obj.list):(obj.list||[]);
+    obj={ id:'devices', list:mergedL };
+  }
   var cur=LS.get(key,null);
   /* 서버가 사진 주소(api/blob/…)를 줘도 이 기기가 이미 들고 있는 data URI 는 그대로 쓴다 */
   if(kind==='menus'&&cur&&cur.photos&&obj.photos&&cur.photos.length===obj.photos.length){
@@ -4543,11 +4566,15 @@ function setStaffName(v){
   return n;
 }
 /* v20.4 · 담당 직원은 닉네임 우선 — 주문자(직원) 기기 모드면 등록된 기기 닉네임이 고정된다 */
-function staffNickLocked(){ return ui.deviceMode==='staff' && !!(staffDevRec()&&staffDevRec().name); }
+function staffNickLocked(){ var d=staffDevRec(); return ui.deviceMode==='staff' && !!(d&&d.name&&d.reg); }
+/* v20.58 · 최초 등록(닉네임/번호) 뒤에는 직원이 스스로 바꾸지 못한다 — 최종관리자 비밀번호가 필요하다.
+   등록 전(비어 있음)에는 그 자리에서 바로 등록할 수 있다. */
+function staffNeedAdmin(){ return !!(staffName()||staffPhone()); }
 function staffNickname(){
   if(ui.deviceMode==='staff'){
     var d=staffDevRec();
-    if(d&&d.name) return String(d.name).slice(0,12);
+    /* 기기 자동 이름('기기 xxxx')은 담당 직원 닉네임이 아니다 — 사람이 등록한(reg) 이름만 쓴다 */
+    if(d&&d.name&&d.reg) return String(d.name).slice(0,12);
   }
   return staffName();
 }
@@ -4586,6 +4613,7 @@ function afterStaffChange(back){
   try{
     if(back==='servevoice') openSheet(serveVoiceSheetHTML(),'servevoice');
     else if(back==='ctorder') openSheet(ctOrderSheetHTML(),'ctorder');
+    else if(back==='staffsettings') openStaffSettings();
   }catch(e){}
 }
 function staffBarHTML(){
@@ -4613,7 +4641,7 @@ function staffSheetHTML(){
   var p=staffPhone(), nm=staffNickname();
   var st=storeById(ui.role==='admin'?ui.adminStore:(ui.role==='counter'?ui.ctStore:ui.store));
   return '<div class="sheet-head"><div><h3>담당 직원</h3>'
-    +'<div class="sub">'+esc(st.short)+' · 이 기기에서 넣는 직원 오더에 자동으로 붙습니다</div></div>'
+    +'<div class="sub">'+esc(st.short)+' · 이 기기에서 넣는 직원 오더에 자동으로 붙습니다'+(staffNeedAdmin()?' · 🔒 변경은 최종관리자 비밀번호로':'' )+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="formrow"><label>닉네임 (표시 이름)</label>'
     +'<input class="input" id="staffNameInput" data-input="staffnm" maxlength="12" placeholder="예) 김철수 · 홀1" value="'+esc(nm)+'"></div>'
@@ -5460,7 +5488,7 @@ function renderOrderer(){
   /* 테이블은 QR로 배정된 번호만 고정 표시 — 손님이 바꿀 수 없다 */
   if($('#lockTblNo')) $('#lockTblNo').textContent=ui.table;
   /* v8 · 서빙 음성 주문: 큰 마이크 · 테이블 카드·미니 마이크는 관리자 앱에서만(QR 손님 화면은 숨김) */
-  if($('#ordViewTabs')) $('#ordViewTabs').innerHTML=ordViewTabsHTML();
+  if($('#ordViewTabs')){ $('#ordViewTabs').innerHTML=ordViewTabsHTML(); $('#ordViewTabs').hidden=true; }
   if($('#staffTopCorner')) $('#staffTopCorner').innerHTML=staffTopCornerHTML();
   if($('#serveVoiceBar')) $('#serveVoiceBar').innerHTML=serveVoiceBarHTML();
   if($('#serveDock')) $('#serveDock').hidden=!!ui.guest;
@@ -5522,8 +5550,9 @@ function renderMenu(){
   var gridEl=$('#menuGrid');
   if(gridEl&&gridEl.classList) gridEl.classList.toggle('staff-compact',staffView);
   var list=ordererMenu().filter(function(m){ return (ui.cat==='전체'||m.cat===ui.cat)&&!(self&&isDrinkItem(m)); });
-  var showNotice=ui.guest||!(typeof deviceLocked==='function'&&deviceLocked());
-  var notice=showNotice?noticeHTML(storeById(ui.store),!ui.guest):'';
+  /* v20.58 · '음료·주류는 셀프입니다' 같은 공지 배너는 손님 QR 화면에만 —
+     직원 서빙 화면은 메뉴·테이블에 바로 붙도록 배너를 그리지 않는다. */
+  var notice=ui.guest?noticeHTML(storeById(ui.store),false):'';
   $('#menuGrid').innerHTML=notice+(list.map(function(m){
     var q=ui.cart[m.id]||0;
     var right;
@@ -5978,22 +6007,39 @@ function soundPickSheetHTML(title,sub,cur,act){
 }
 function staffTopCornerHTML(){
   if(serveVoiceBlocked()) return '';
+  /* v20.58 · 주문자(서빙) 화면 맨 위는 '서빙 · ⚙️ 설정' 한 줄만 —
+     상단 칩(↕ 순서편집·📢 공지·🔊 소리·👤 담당 직원)은 ⚙️ 설정 안으로 접어 한 줄로 유지한다. */
+  return '<button class="svmini stgchip" data-act="staffsettings" aria-label="서빙 화면 설정 · 순서편집 · 공지 · 소리 · 담당 직원">⚙️ 설정</button>';
+}
+/* ⚙️ 설정 시트 — 예전 상단 칩들(순서편집·공지·소리·담당 직원)을 한 곳에 모았다 */
+function staffSettingsSheetHTML(){
   var st=storeById(ui.store);
   var nm=(typeof staffNickname==='function'?staffNickname():'')||'';
   var locked=(typeof staffNickLocked==='function'&&staffNickLocked());
-  var staffPill=locked&&nm
-    ?'<span class="svmini locked">👤 '+esc(nm)+' 🔒</span>'
-    :'<button class="svmini" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경">👤 '+(nm?esc(nm):'직원 등록')+'</button>';
-  /* #8364 · 큰 메뉴 순서 편집 박스 대신 이 구석의 작은 칩 — 관리자 전체 모드(기기 잠금 아님)에서만 보인다 */
-  var chips='';
-  if(!(typeof deviceLocked==='function'&&deviceLocked())){
-    var eon=orderEditOn();
-    chips+='<button class="svmini ordchip'+(eon?' on':'')+'" data-act="orderedit" aria-pressed="'+(eon?'true':'false')+'" aria-label="메뉴 순서 편집">↕ '+(eon?'편집 끝':'순서편집')+'</button>';
-  }
-  /* #8364 · 직원 공지 다시 보기(공지가 있을 때만) — 평소 화면에는 베너를 두지 않는다 */
-  if(staffNoticeText(st)) chips+='<button class="svmini noticechip" data-act="staffnoticeview" aria-label="직원 공지 다시 보기">📢 공지</button>';
-  return chips+'<button class="svmini" data-act="staffsndsheet" aria-label="직원 주문 접수 소리 설정">'+staffSoundLabel()+'</button>'
-    +'<button class="svmini" data-act="servingvoice" aria-label="직접 입력으로 서빙 음성 주문 열기">⌨ 직접 입력</button>'+staffPill;
+  var hasNotice=!!staffNoticeText(st);
+  var ordOn=(typeof orderEditOn==='function'&&orderEditOn());
+  var ordLocked=(typeof deviceLocked==='function'&&deviceLocked());
+  var ordRow=ordLocked
+    ? '<div class="stgrow off"><span class="stgic">↕</span><span class="stgtx"><b>메뉴 순서편집</b><span>전용 기기 모드에서는 최종관리자만 바꿀 수 있습니다</span></span><span class="stglk">🔒 관리자</span></div>'
+    : '<button class="stgrow'+(ordOn?' on':'')+'" data-act="orderedit" aria-pressed="'+(ordOn?'true':'false')+'"><span class="stgic">↕</span><span class="stgtx"><b>메뉴 순서편집</b><span>'+(ordOn?'편집 중 · 메뉴의 ↑ ↓ 로 순서를 바꾸세요':'켜면 메뉴 카드에 ↑ ↓ 가 나와 바로 순서를 바꿉니다')+'</span></span><span class="stgck">'+(ordOn?'✓':'›')+'</span></button>';
+  var staffRow=locked&&nm
+    ? '<div class="stgrow"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원 · '+esc(nm)+'</b><span>등록된 닉네임은 이 기기에서 바꿀 수 없습니다 · 최종관리자가 변경합니다</span></span><span class="stglk">🔒 관리자 변경</span></div>'
+    : '<button class="stgrow" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원'+(nm?' · '+esc(nm):'')+'</b><span>'+(nm?((typeof staffNeedAdmin==='function'&&staffNeedAdmin())?'이미 등록됨 · 변경은 최종관리자 비밀번호가 필요합니다':'이 기기에서 넣는 주문에 담당 직원으로 남습니다'):'닉네임을 등록하면 주문에 누가 넣었는지 남습니다')+'</span></span><span class="stgck">'+(nm?'🔒':'›')+'</span></button>';
+  return '<div class="sheet-head"><div><h3>⚙️ 서빙 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="stglist">'
+    +ordRow
+    +'<button class="stgrow" data-act="staffnoticeview"'+(hasNotice?'':' disabled')+'><span class="stgic">📢</span><span class="stgtx"><b>공지 보기</b><span>'+(hasNotice?'최종관리자가 보낸 직원 공지':'지금은 등록된 공지가 없습니다')+'</span></span><span class="stgck">›</span></button>'
+    +'<button class="stgrow" data-act="staffsndsheet"><span class="stgic">'+(staffSoundId()==='off'?'🔇':'🔊')+'</span><span class="stgtx"><b>주문 접수 소리</b><span>'+esc(staffSoundLabel())+' · 무음 / 똑똑 / 딩 / 톡</span></span><span class="stgck">›</span></button>'
+    +staffRow
+    +'</div>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
+}
+function openStaffSettings(){ openSheet(staffSettingsSheetHTML(),'staffsettings'); }
+function paintStaffSettings(){
+  if(sheetKind!=='staffsettings') return;
+  var el=$('#sheetContent');
+  if(el) el.innerHTML=staffSettingsSheetHTML();
 }
 function serveVoiceBarHTML(){
   if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
@@ -10481,6 +10527,20 @@ function deleteStore(id){
 }
 
 /* v17 · 최종관리자 · 등록 기기 관리 — 이 기기 표시 + 닉네임 수정 + 강제 해제 */
+/* v20.58 · 최종관리자 📱 등록 기기 관리 — 서버에 있는 기기 명단을 지금 바로 당겨 합친다 */
+function devPullFromServer(msg){
+  if(!svrOn()){ if(msg) toast('서버에 연결되지 않아 이 기기 목록만 보입니다'); return Promise.resolve(false); }
+  return fetch(apiUrl('api/load'),{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; })
+    .then(function(d){
+      var remote=(d&&d.meta)?(d.meta.filter(function(m){ return m&&m.id==='devices'; })[0]||null):null;
+      var cur=LS.get(K.meta+'devices',null);
+      var merged=devMergeLists(cur&&cur.list, (remote&&remote.list)||[]);
+      devSaveList(merged);
+      try{ renderAdmin(); }catch(e){}
+      if(msg) toast('등록 기기 '+merged.length+'대를 서버에서 새로 불러왔습니다','ok');
+      return true;
+    })['catch'](function(){ if(msg) toast('서버에 연결하지 못했습니다'); return false; });
+}
 function devWhenLabel(iso){
   if(!iso) return '기록 없음';
   return dkey(new Date(iso))+' '+hhmmss(new Date(iso));
@@ -10515,11 +10575,12 @@ function deviceAdminHTML(){
   return '<details class="admfold card" id="devRegFold" style="padding:11px 12px">'
     +'<summary style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;cursor:pointer;list-style:none"><b style="font-size:12.5px">📱 연결된 기기</b>'
     +'<span class="badge">'+list.length+'대</span>'
-    +'<span class="hint" style="margin:0 0 0 auto;font-size:10.5px">눌러서 접고 펼치기 ▾</span></summary>'
+    +'<button class="btn tiny" data-act="devrefresh" style="margin-left:auto" aria-label="서버에서 연결된 기기 명단 새로고침">🔄 새로고침</button>'
+    +'<span class="hint" style="margin:0;font-size:10.5px">▾</span></summary>'
     +'<div style="margin-top:8px">'
     +(list.length?'<div class="devlist">'+rows+'</div>'
-      :'<p class="hint" style="margin-top:4px">아직 등록된 기기가 없습니다 · 기기 모드에서 <b>주문자(직원)</b>·주방·카운터로 로그인하면 여기에 쌓입니다.</p>')
-    +'<p class="hint" style="margin-top:8px">강제 해제하면 그 기기는 다음 동기화 즉시 잠금 화면으로 바뀌고, 최종관리자가 재인증하기 전까지 주문·접근이 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
+      :'<p class="hint" style="margin-top:4px">아직 등록된 기기가 없습니다 · 기기 모드(주문자(직원)·주방·카운터·관리자)로 켜면 여기에 쌓입니다.</p>')
+    +'<p class="hint" style="margin-top:8px">같은 매장 서버(매장 아이디)로 연결된 기기는 서버 명단과 합쳐서 보입니다 · <b>🔄 새로고침</b>을 누르면 지금 연결된 기기를 바로 당겨 옵니다. 강제 해제하면 그 기기는 다음 동기화 즉시 잠금 화면으로 바뀌고, 최종관리자가 재인증하기 전까지 주문·접근이 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
     +'</div></details>';
 }
 function adminPanelHTML(){
@@ -11172,8 +11233,55 @@ function devSaveList(list){
   var rec={ id:'devices', list:(list||[]).slice(0,40) };
   if(!S.meta) S.meta={};
   S.meta['devices']=rec;
+  /* 내용이 똑같으면 다시 쓰지 않는다 — 쓸 때마다 서버 rev 가 올라 다른 기기가 줄창 동기화하게 되는 걸 막는다 */
+  var cur=null;
+  try{ cur=LS.get(K.meta+'devices',null); }catch(e){ cur=null; }
+  try{
+    if(cur&&JSON.stringify(cur.list||[])===JSON.stringify(rec.list||[])) return cur;
+  }catch(e){}
   LS.set(K.meta+'devices',rec);
   return rec;
+}
+/* v20.58 · 기기 등록부 합치기 — 서버(app.py merge_meta)와 같은 규칙으로 devId 별로 합친다.
+   · 같은 기기는 lastAt 이 더 새 기록이 바탕 · 강제 해제는 revAt/revokedAt 이 더 늦은 결정
+   · 닉네임은 nameAt 이 더 늦은 쪽 · 비밀번호 해시는 비어 있으면 살린다 */
+function devMergeLists(a,b){
+  function last(x){ return String((x&&(x.lastAt||x.at))||''); }
+  function revk(x){ return String((x&&(x.revAt||x.revokedAt))||''); }
+  var out={}, order=[];
+  function put(d){
+    if(!d||!d.devId) return;
+    var k=String(d.devId);
+    if(!(k in out)){ order.push(k); out[k]=d; return; }
+    var c=out[k];
+    var base=(last(d)>=last(c))?d:c, other=(base===d)?c:d;
+    var m={}, f;
+    for(f in base) m[f]=base[f];
+    for(f in other){ if(f!=='devId'&&(m[f]===undefined||m[f]==='')) m[f]=other[f]; }
+    var ats=[c.at,d.at].filter(function(v){ return v; });
+    if(ats.length) m.at=ats.sort()[0];
+    if(revk(c)||revk(d)){
+      var w=(revk(d)>=revk(c))?d:c;
+      m.revoked=!!w.revoked; m.revokedAt=w.revokedAt||''; m.revAt=w.revAt||w.revokedAt||'';
+    }else{
+      m.revoked=!!(c.revoked||d.revoked);
+      m.revokedAt=c.revokedAt||d.revokedAt||'';
+    }
+    var nac=String(c.nameAt||''), nad=String(d.nameAt||'');
+    if(nac||nad){
+      var wn=(nad>=nac)?d:c;
+      if(wn.name) m.name=wn.name;
+      m.nameAt=wn.nameAt||'';
+    }
+    if(!m.pinHash&&other.pinHash) m.pinHash=other.pinHash;
+    if(!m.pinLen&&other.pinLen) m.pinLen=other.pinLen;
+    out[k]=m;
+  }
+  (a||[]).forEach(put);
+  (b||[]).forEach(put);
+  var list=order.map(function(k){ return out[k]; });
+  list.sort(function(x,y){ return last(y)>last(x)?1:(last(y)<last(x)?-1:0); });
+  return list.slice(0,40);
 }
 function devRoleLabel(role){
   if(role==='kitchen') return '주방';
@@ -11192,7 +11300,9 @@ function devRegister(name,mode,storeId){
   var list=devicesList(), found=null;
   list.forEach(function(d){ if(String(d.devId)===id) found=d; });
   var rec=found||{ devId:id, at:now };
-  rec.name=String(name||'').trim().slice(0,12)||rec.name||('기기 '+id.slice(-4));
+  var regName=String(name||'').trim().slice(0,12);
+  rec.name=regName||rec.name||('기기 '+id.slice(-4));
+  if(regName) rec.reg=true;   /* 사람이 정한 닉네임 — 기기 이름('기기 xxxx')과 구분한다 */
   rec.role=mode||rec.role||'staff';
   rec.storeId=storeId||rec.storeId||ui.store;
   rec.env=devEnvLabel();
@@ -11205,21 +11315,43 @@ function devRegister(name,mode,storeId){
   devSaveList(list);
   return rec;
 }
-function devTouch(){
+/* v20.58 · 이 기기의 역할 — 4가지 기기 모드 모두 등록부에 남긴다(예전에는 staff 만 남았다) */
+function devRoleOfDevice(){
+  var m=ui.deviceMode||'all';
+  if(m==='kitchen') return 'kitchen';
+  if(m==='counter') return 'counter';
+  if(m==='staff') return 'staff';
+  return 'admin';
+}
+var DEV_TOUCH_AT=0;
+function devTouch(force){
+  /* 주방·카운터·관리자·직원 — 어느 화면이든 이 기기를 등록부에 올리고 최근 접속을 갱신한다.
+     서버로 나가는 쓰기가 너무 잦지 않게, 기록이 그대로면 10분에 한 번만 적는다(강제는 예외). */
   try{
-    var id=localDevId(), list=devicesList(), hit=false;
+    var id=localDevId(), now=Date.now();
+    if(!force && DEV_TOUCH_AT && (now-DEV_TOUCH_AT)<45000) return;
+    var iso=new Date().toISOString(), list=devicesList(), hit=false, role=devRoleOfDevice();
+    var regName=((role==='staff'||ui.role==='orderer')&&staffName())||'';
+    var fallback=regName||('기기 '+id.slice(-4));
+    var same=false;
     list.forEach(function(d){
       if(String(d.devId)!==id) return;
-      hit=true; d.lastAt=new Date().toISOString(); d.env=devEnvLabel();
-      if(!d.name) d.name='기기 '+id.slice(-4);
-      if(!d.role||d.role==='all') d.role=(ui.deviceMode||'admin');
-      if(!d.storeId) d.storeId=ui.store;
+      hit=true;
+      var touched=Date.parse(d.lastAt||d.at||'')||0;
+      same=!!(d.role===role && (!ui.store||d.storeId===ui.store) && d.name && !d.revoked && touched && (now-touched)<600000);
+      if(same) return;
+      d.lastAt=iso; d.env=devEnvLabel(); d.role=role;
+      if(ui.store) d.storeId=ui.store;
+      if(!d.name) d.name=fallback;
+      if(regName) d.reg=true;
+      if(!d.at) d.at=iso;
     });
-    if(!hit && ui.deviceMode==='staff'){
-      list.push({ devId:id, name:staffName()||('기기 '+id.slice(-4)), role:'staff', storeId:ui.store, env:devEnvLabel(),
-                  at:new Date().toISOString(), lastAt:new Date().toISOString(), revoked:false });
+    if(hit&&same) return;   /* 방금 적은 그대로 — 다시 쓰지 않는다 */
+    if(!hit){
+      list.push({ devId:id, name:fallback, role:role, storeId:ui.store, env:devEnvLabel(),
+                  at:iso, lastAt:iso, revoked:false, reg:!!regName });
     }
-    if(hit) devSaveList(list);
+    devSaveList(list);
   }catch(e){}
 }
 function staffDevRec(){ return devRecOf(localDevId()); }
@@ -11342,7 +11474,6 @@ function applyDeviceMode(mode,sid){
   }else if(m==='staff'){
     if(sid) ui.store=sid;
     ui.role='orderer';
-    devTouch();
   }else{
     ui.role='admin';
     setUnlocked('admin',true);
@@ -11350,17 +11481,19 @@ function applyDeviceMode(mode,sid){
   saveUI();
   closeSheet();
   render();
-  if(m!=='staff'&&ui.deviceMode!=='revoked'){ try{ devTouch(); }catch(e){} }
+  /* v20.58 · 모드를 바꿀 때마다 이 기기의 역할을 등록부·서버에 바로 남긴다 */
+  try{ devTouch(true); }catch(e){}
   if(m==='all') toast('관리자 전체 모드 · 주문자·주방·카운터·관리자 4개 탭이 모두 보입니다','ok');
   else if(m==='staff') toast('📱 주문자(직원) 모드 · 이 기기는 주문자 화면만 · 닉네임은 최종관리자만 바꿀 수 있습니다','ok');
   else toast(deviceModeLabel(m)+' · 이 기기는 '+esc(m==='kitchen'?'주방':'카운터')+' 화면만 보입니다 · 해제는 상단 🔒 배지','ok');
 }
 function openDeviceLogin(intent){
   if(ui.guest){ toast('QR 손님 화면에서는 기기 모드를 바꿀 수 없습니다'); return; }
+  var it=(intent==='logout'||intent==='staffedit'||intent==='staff')?intent:'mode';
   devLogin={
     step:'pin', pin:'', err:'',
-    intent:(intent==='logout'?'logout':'mode'),
-    mode:(intent==='logout'?'all':(ui.deviceMode||'all')),
+    intent:it,
+    mode:(it==='logout'?'all':(ui.deviceMode||'all')),
     sid:(ui.deviceMode==='counter'?ui.ctStore:ui.kdsStore)||'s1'
   };
   openSheet(deviceLoginHTML(),'devlogin');
@@ -11380,13 +11513,34 @@ function devPadHTML(){
   out+='<button class="wide" data-act="devcheck">확인</button>';
   return out;
 }
-/* 지금 확인해야 하는 길이 — 관리자 비밀번호 길이(최소 4)와 이 기기 직원 비밀번호 길이 중 긴 쪽 */
+/* 지금 확인해야 하는 길이 — 이 시트에서 받는 비밀번호의 길이만 본다.
+   v20.58 · 모드변경·로그아웃·담당직원 변경은 **최종관리자 비밀번호**만 받으므로 관리자 길이만,
+            직원 재로그인(intent='staff')만 이 기기 직원 비밀번호 길이를 본다.
+   (예전에는 둘 중 긴 쪽을 봐서, 직원 비밀번호가 관리자 비밀번호보다 길면
+    관리자 비밀번호를 다 넣었는데도 실패로 판정되는 일이 있었다.) */
 function devNeedLen(){
+  if(devLogin&&devLogin.intent==='staff'){
+    var rr=staffDevRec();
+    if(rr&&rr.pinHash&&!rr.revoked&&rr.pinLen) return Math.max(4,Math.min(16,Number(rr.pinLen)||4));
+  }
   var n=4;
   try{ n=Math.max(4,String(getPin('admin')||'').length||4); }catch(e){ n=4; }
-  var r=staffDevRec();
-  if(r&&r.pinHash&&!r.revoked&&r.pinLen) n=Math.max(n,Number(r.pinLen)||4);
   return Math.max(4,Math.min(16,n));
+}
+/* 관리자 비밀번호로 통과했을 때 — 의도별로 할 일 */
+function devAdminPassed(){
+  devLogin.pin=''; devLogin.err='';
+  if(devLogin.intent==='logout'){ hqLogout(); return; }
+  if(devLogin.intent==='staffedit'){
+    closeSheet();
+    staffBack='staffsettings';
+    openSheet(staffSheetHTML(),'staff');
+    toast('최종관리자 확인 · 담당 직원을 바꿀 수 있습니다','ok');
+    return;
+  }
+  devLogin.step='mode';
+  toast('관리자 확인 · 기기 모드를 고르세요','ok');
+  paintDevSheet();
 }
 /* 이 기기에 등록된 직원 비밀번호와 같은지 — 해시끼리만 비교한다(비밀번호 평문 저장 없음).
    길이(pinLen)를 기억해 두므로 긴 비밀번호도 중간 길이에서 잘못 통과하지 않는다. */
@@ -11410,18 +11564,18 @@ function devFail(){
   toast('비밀번호가 맞지 않습니다');
 }
 function deviceLoginHTML(){
-  var head='<div class="sheet-head"><div><h3>기기 모드 · 관리자 잠금</h3>'
-    +'<div class="sub">'+(devLogin.step==='pin'?'관리자 비밀번호를 입력하세요 · 숫자 4~16자리':'이 기기가 될 화면을 고르세요')+'</div></div>'
+  var head='<div class="sheet-head"><div><h3>'+(devLogin.intent==='staffedit'?'담당 직원 변경 · 관리자 잠금':'기기 모드 · 관리자 잠금')+'</h3>'
+    +'<div class="sub">'+(devLogin.step==='pin'?'최종관리자 비밀번호를 입력하세요 · 숫자 4~16자리':'이 기기가 될 화면을 고르세요')+'</div></div>'
     +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>';
   if(devLogin.step==='pin'){
     return head
       +'<div class="devcard" style="margin:2px 0 4px">'
       +'<div class="dc-ic">'+DEV_LOCK+'</div>'
-      +'<div class="dc-txt"><b>관리자 로그인</b><span>기기 모드를 바꾸거나 로그아웃하려면 최종관리자 비밀번호가 필요합니다.</span></div></div>'
+      +'<div class="dc-txt"><b>관리자 로그인</b><span>'+(devLogin.intent==='staffedit'?'등록된 담당 직원을 바꾸려면 최종관리자 비밀번호가 필요합니다.':'기기 모드를 바꾸거나 로그아웃하려면 최종관리자 비밀번호가 필요합니다.')+'</span></div></div>'
       +'<div class="pinwrap" style="padding:2px 0 6px"><div class="pincard" style="box-shadow:none">'
       +'<div class="pinicon">'+DEV_LOCK+'</div>'
       +'<h3>관리자 비밀번호</h3>'
-      +'<p class="pinsub">'+(devLogin.intent==='logout'?'로그아웃 · 관리자 전체 모드로':'기기 모드 전환')+'</p>'
+      +'<p class="pinsub">'+(devLogin.intent==='logout'?'로그아웃 · 관리자 전체 모드로':devLogin.intent==='staffedit'?'담당 직원 변경':'기기 모드 전환')+'</p>'
       +'<div class="pindots'+(String(devLogin.pin||'').length>8?' dense':'')+'" id="devDots">'+devPinDotsHTML()+'</div>'
       +'<div class="pinmsg" id="devMsg">'+esc(devLogin.err||'')+'</div>'
       +'<div class="pinpad" id="devPad">'+devPadHTML()+'</div>'
@@ -11432,7 +11586,8 @@ function deviceLoginHTML(){
   }
   if(devLogin.step==='staffreg'){
     var exist=staffDevRec();
-    var locked=!!(exist&&!exist.revoked&&exist.name);
+    /* v20.58 · 기기 자동 이름('기기 xxxx')은 등록이 아니다 — 사람이 정한 닉네임(reg)이 있을 때만 잠근다 */
+    var locked=!!(exist&&!exist.revoked&&exist.reg&&exist.name);
     return head
       +'<div class="devcard" style="margin:2px 0 4px"><div class="dc-ic">📱</div>'
       +'<div class="dc-txt"><b>주문자(직원) 기기 등록</b><span>'+(locked
@@ -11485,16 +11640,14 @@ function devKey(k){
   devLogin.pin=String(devLogin.pin||'')+String(k);
   devLogin.err='';
   var p=String(devLogin.pin||'');
-  var staffHit=devStaffPinHit();
-  if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
-  if(devLogin.pin===getPin('admin')){
-    devLogin.pin='';
-    if(devLogin.intent==='logout'){ hqLogout(); return; }
-    devLogin.step='mode';
-    toast('관리자 확인 · 기기 모드를 고르세요','ok');
-    paintDevSheet(); return;
+  /* v20.58 · 최종관리자 비밀번호를 먼저 본다 — 직원 비밀번호가 관리자 비밀번호와 같거나 앞부분이 같아도
+     '모드변경'이 직원 화면으로 되돌아가 버리지 않게 한다. */
+  if(p===String(getPin('admin'))){ devAdminPassed(); return; }
+  if(devLogin.intent==='staff'){
+    var staffHit=devStaffPinHit();
+    if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
   }
-  /* 정해진 길이(관리자 4~16 · 직원 비밀번호)만큼 넣고도 다르면 안내 */
+  /* 정해진 길이(관리자 4~16자리)만큼 넣고도 다르면 안내 */
   if(p.length>=devNeedLen()){ devFail(); paintDevSheet(); return; }
   paintDevSheet();
 }
@@ -11504,14 +11657,10 @@ function devCheck(){
   var p=String(devLogin.pin||'');
   devLogin.err='';
   if(!p){ devLogin.err='비밀번호를 입력해 주세요'; paintDevSheet(); return; }
-  var staffHit=devStaffPinHit();
-  if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
-  if(p===String(getPin('admin'))){
-    devLogin.pin='';
-    if(devLogin.intent==='logout'){ hqLogout(); return; }
-    devLogin.step='mode';
-    toast('관리자 확인 · 기기 모드를 고르세요','ok');
-    paintDevSheet(); return;
+  if(p===String(getPin('admin'))){ devAdminPassed(); return; }
+  if(devLogin.intent==='staff'){
+    var staffHit=devStaffPinHit();
+    if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
   }
   devFail(); paintDevSheet();
 }
@@ -11528,7 +11677,7 @@ function devApply(){
 /* v17 · 주문자(직원) 기기 등록 확인 — 닉네임은 등록 뒤 이 기기에서 잠긴다 */
 function staffRegOk(){
   var exist=staffDevRec();
-  if(exist&&!exist.revoked&&exist.name){
+  if(exist&&!exist.revoked&&exist.reg&&exist.name){
     devTouch();
     applyDeviceMode('staff',devLogin.sid);
     return;
@@ -12099,16 +12248,20 @@ function handleClick(e){
     var dvRev=v, listR=devicesList();
     if(String(dvRev)===localDevId()){ toast('지금 보고 있는 이 기기는 강제 해제할 수 없습니다 · 다른 기기에서 해제해 주세요'); return; }
     var hitR=false;
-    listR.forEach(function(d){ if(String(d.devId)===String(dvRev)){ d.revoked=true; d.revokedAt=new Date().toISOString(); hitR=true; } });
+    listR.forEach(function(d){ if(String(d.devId)===String(dvRev)){ d.revoked=true; d.revokedAt=new Date().toISOString(); d.revAt=d.revokedAt; hitR=true; } });
     if(!hitR){ toast('기기를 찾지 못했습니다'); return; }
     devSaveList(listR); renderAdmin();
     toast('기기 사용을 강제 해제했습니다 · 그 기기는 다음 동기화에 바로 잠깁니다','ok');
     return;
   }
+  if(act==='devrefresh'){
+    if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
+    devPullFromServer(true); return;
+  }
   if(act==='devgrant'){
     if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
     var listG=devicesList(), hitG=false;
-    listG.forEach(function(d){ if(String(d.devId)===String(v)){ d.revoked=false; d.revokedAt=''; hitG=true; } });
+    listG.forEach(function(d){ if(String(d.devId)===String(v)){ d.revoked=false; d.revokedAt=''; d.revAt=new Date().toISOString(); hitG=true; } });
     if(!hitG){ toast('기기를 찾지 못했습니다'); return; }
     devSaveList(listG); renderAdmin();
     toast('기기 사용 해제를 풀었습니다 (다시 사용 가능)','ok');
@@ -12142,7 +12295,10 @@ function handleClick(e){
      #8364 · 큰 박스 대신 상단 구석 칩(data-act="orderedit") · 예전 이름(ordertoggle)도 그대로 동작 */
   if(act==='orderedit'||act==='ordertoggle'){
     if(ui.guest){ toast('QR 손님 화면에서는 메뉴 순서를 바꿀 수 없습니다'); return; }
+    if(deviceLocked()){ toast('전용 기기 모드에서는 최종관리자만 메뉴 순서를 바꿀 수 있습니다'); return; }
     ui.orderEdit=!ui.orderEdit; saveUI(); renderOrderer();
+    try{ paintStaffSettings(); }catch(e){}
+    if(ui.orderEdit) closeSheet();   /* 편집을 켜면 시트를 닫아 메뉴의 ↑ ↓ 를 바로 누를 수 있게 */
     toast(ui.orderEdit?'메뉴 순서 편집 · ↑ ↓ 로 바꾸면 바로 반영':'메뉴 순서 편집을 끝냈습니다', ui.orderEdit?'ok':'');
     return;
   }
@@ -12658,7 +12814,14 @@ function handleClick(e){
   /* v5 · 담당 직원(직원 오더) — v20.4 닉네임 우선 · 휴대폰 선택 */
   if(act==='staffedit'){
     if(staffNickLocked()){ toast('담당 직원 닉네임은 주문자(직원) 기기 모드에서 고정됩니다 · 변경은 최종관리자에서'); return; }
-    staffBack=sheetKind; openSheet(staffSheetHTML(),'staff'); return;
+    /* v20.58 · 최초 등록 뒤에는 직원이 마음대로 바꾸지 못한다 — 최종관리자 비밀번호를 먼저 받는다 */
+    if(staffNeedAdmin()&&!isUnlocked('admin')){ openDeviceLogin('staffedit'); return; }
+    staffBack=(sheetKind==='staffsettings'?'staffsettings':sheetKind); openSheet(staffSheetHTML(),'staff'); return;
+  }
+  /* v20.58 · 주문자 맨 위 ⚙️ 설정 — 순서편집 · 공지 · 소리 · 담당 직원을 한 곳에 */
+  if(act==='staffsettings'){
+    if(ui.guest){ toast('QR 손님 화면에서는 설정을 열 수 없습니다'); return; }
+    openStaffSettings(); return;
   }
   if(act==='staffsave'){
     var sEl=$('#staffPhoneInput'), nEl=$('#staffNameInput');
@@ -13176,7 +13339,7 @@ function handleInput(e){
     var dvId=el.dataset.v||'', dvNm=String(el.value||'').trim().slice(0,12);
     if(!dvId) return;
     var listN=devicesList(), hitN=false;
-    listN.forEach(function(d){ if(String(d.devId)===String(dvId)){ d.name=dvNm||d.name; hitN=true; } });
+    listN.forEach(function(d){ if(String(d.devId)===String(dvId)){ d.name=dvNm||d.name; d.nameAt=new Date().toISOString(); hitN=true; } });
     if(hitN){ devSaveList(listN); if(String(dvId)===localDevId()) setStaffName(dvNm); toast('기기 닉네임을 바꿨습니다'+(dvNm?(' · '+dvNm):''),'ok'); }
     return;
   }
@@ -13330,6 +13493,8 @@ function boot(){
   saveUI();   /* 저장된 ui 안의 guest 흔적을 이 자리에서 지운다 */
   mgReset();
 
+  /* v20.58 · 켜질 때 이 기기를 최종관리자 '등록 기기 관리'에 올린다(4가지 모드 모두) */
+  try{ if(!ui.guest) devTouch(true); }catch(e){}
   render();
   soundBaselineAll();   /* v5 · 지금 있는 대기주문은 알림음 없이 기준값으로만 잡는다 */
   svrStart();           /* v10 · 서버 모드면 2.5초 폴링 + 화면 복귀 시 동기화 시작 */
