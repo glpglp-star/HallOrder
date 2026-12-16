@@ -7470,11 +7470,14 @@ function tableSheetHTML(){
   var pend=ordersArr().filter(function(o){ return o.storeId===ui.ctStore&&o.table===t&&!o.confirmedAt; })
     .sort(function(a,b){ return new Date(a.createdAt)-new Date(b.createdAt); });
   var pBlocks=pend.map(function(o){
-    var payList=payItemsOf(o.items);
+    var payList=payItemsIdxOf(o.items);
     return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+' · '+esc(srcLabel(o.source))+staffBadgeHTML(o)
       +'<button class="btn tiny" data-act="ordedit" data-v="'+o.id+'" style="margin-left:auto;flex:none">수정</button></div>'
-      +payList.map(function(it){
-          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>'+won(it.price)+'</span></div><div class="amt">'+won(it.price*it.qty)+'</div></div>';
+      +payList.map(function(en){
+          var it=en.it, idx=en.i;
+          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>'+won(it.price)+'</span></div>'
+            +'<div class="stepper kstep"><button data-act="kadj" data-v="'+o.id+'" data-i="'+idx+'" data-d="-1" aria-label="'+esc(it.name)+' 수량 줄이기">−</button><span class="q">'+it.qty+'</span><button data-act="kadj" data-v="'+o.id+'" data-i="'+idx+'" data-d="1" aria-label="'+esc(it.name)+' 수량 늘리기">+</button></div>'
+            +'<div class="amt">'+won(it.price*it.qty)+'</div></div>';
         }).join('')
       +(payList.length?'':'<p class="hint" style="margin:2px 0 0">무료(0원) 항목만 있는 주문입니다 · 주방으로는 그대로 전달됩니다</p>')
       +'</div>';
