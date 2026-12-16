@@ -5749,20 +5749,24 @@ var serveVoice={ text:'', table:0, auto:false, demo:0, listening:false, parsed:n
 function serveVoiceBlocked(){ return !!ui.guest; }
 var SV_BAR_HINT='누르고 있는 동안 말하고 떼면 주방으로 바로 · “3번 테이블 생고기 2개”';
 function staffSoundId(){ return ui.staffSound||'knock'; }
-function staffSoundLabel(id){ id=id||staffSoundId(); return id==='off'?'🔇 무음':(id==='two'?'🔔 경쾌':(id==='voice_order'?'🗣️ 주문이요':'🔊 똑똑')); }
+function staffSoundLabel(id){ id=id||staffSoundId(); return id==='off'?'🔇 무음':(id==='ding'?'🔔 딩':(id==='tok'?'🪵 톡':'🔊 똑똑')); }
 function playStaffSound(id){
   id=id||staffSoundId();
   if(id==='off') return;
-  if(id==='two'){ playSound('two'); return; }
-  if(id==='voice_order'){ playSound('voice_order'); return; }
+  try{
+    var ctx=audioCtx(); if(!ctx) return;
+    var t0=(ctx.currentTime||0)+0.01;
+    if(id==='ding'){ tone(ctx,t0,880,0.16,0.38,'sine'); return; }
+    if(id==='tok'){ tone(ctx,t0,440,0.08,0.4,'triangle'); return; }
+  }catch(e){}
   playStaffKnock();
 }
 function staffSoundSheetHTML(){
   var cur=staffSoundId();
   var opts=[
-    {id:'knock',t:'🔊 똑똑 (기본)',s:'짧고 가벼운 똑똑 소리'},
-    {id:'two',t:'🔔 경쾌한 딩동',s:'조금 더 또렷한 2음 알림'},
-    {id:'voice_order',t:'🗣️ 주문이요',s:'한국어 음성으로 알림'},
+    {id:'knock',t:'🔊 똑똑 (단음 1 · 기본)',s:'짧고 가벼운 똑똑 소리'},
+    {id:'ding',t:'🔔 딩 (단음 2)',s:'맑고 짧은 1음 알림'},
+    {id:'tok',t:'🪵 톡 (단음 3)',s:'낮고 부드러운 짧은 톡 소리'},
     {id:'off',t:'🔇 무음',s:'소리 없이 화면만 확인'}
   ];
   return '<div class="sheet-head"><div><h3>직원 주문 접수 소리</h3><div class="sub">직원 서빙 화면에서 주문을 넣을 때 나는 소리</div></div>'
