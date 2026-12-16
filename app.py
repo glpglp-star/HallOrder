@@ -607,6 +607,12 @@ def seed_db(c, rev=0):
     for m in SEED_MENUS:
         put(c, "menus", m["id"], m, rev)
 
+    if os.environ.get("NO_DEMO_ORDERS") == "1" or os.environ.get("RENDER"):
+        for st in SEED_STORES:
+            put(c, "meta", st["id"], {"id": st["id"], "day": today, "seq": 0}, rev)
+        set_state(c, "seeded", "1")
+        return
+
     orders = [
         ("ord_s1_12", "s1", 5, 12, [it("m1", 2), it("m16", 2), it("m13", 1)], "덜 맵게 부탁드려요", at(9), None, "qr"),
         ("ord_s1_13", "s1", 2, 13, [it("m4", 1), it("m5", 1), it("m10", 2)], "", at(6), None, "voice"),
