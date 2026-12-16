@@ -8295,9 +8295,9 @@ function mergedChildMap(storeId){
 /* ═════════ v20.61 · #9477 합석 기록 (매장별 meta id='merge_<지점>') ═════════
    list:[{host:2, srcs:[1], at:'ISO'}] — 주문이 나중에 지워져도 '언제 합쳤는지'가 남는다. */
 function mergeRegList(storeId){
+  /* 저장소(LS)가 기준 — 동기화로 들어온 다른 기기의 기록도 그대로 보인다 */
   var o=null;
   try{ o=LS.get(K.meta+'merge_'+storeId,null); }catch(e){ o=null; }
-  if(!o||!o.list||!o.list.length){ try{ var sm=S.meta&&S.meta['merge_'+storeId]; o=(sm&&sm.list&&sm.list.length)?sm:o; }catch(e){} }
   return (o&&o.list&&o.list.length)?o.list:[];
 }
 function mergeRegFor(storeId,host){
