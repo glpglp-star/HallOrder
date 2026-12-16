@@ -1190,6 +1190,14 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .menu-grid.staff-compact .stepper{padding:2px}
 .menu-grid.staff-compact .stepper button{width:24px;height:24px}
 .menu-grid.staff-compact .stepper .q{min-width:16px;font-size:12px}
+/* v20.40 · 직원 서빙 모드 상단 초슬림화 (한상 POS 로고 숨김 + 여백 최소화) */
+body.device-locked.staff-mode .appbar-inner{min-height:38px;padding:4px 10px;gap:5px}
+body.device-locked.staff-mode .brand{display:none}
+body.device-locked.staff-mode .appbar-right{width:100%;justify-content:space-between;flex-wrap:wrap;gap:4px}
+body.device-locked.staff-mode .page{padding-top:4px}
+body.device-locked.staff-mode .ord-topcorner{margin:0 0 3px;gap:4px}
+body.device-locked.staff-mode .recentwrap{padding:5px 7px 4px;margin-bottom:4px}
+body.device-locked.staff-mode .rc-card{padding:5px 7px;min-width:132px}
 .servebar-bottom{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:25;margin:8px auto 4px;max-width:440px;display:flex;justify-content:center}
 /* #8364 · 하단 탭바(60px)에 반쯤 가리지 않게 탭바 위로 올린다 · 기기 잠금(전용 모드)일 땐 탭바가 없으니 10px */
 body:not(.device-locked) .servebar-bottom{bottom:calc(64px + env(safe-area-inset-bottom,0px))}
@@ -5871,8 +5879,8 @@ var SERVE_EX=[
 var serveVoice={ text:'', table:0, auto:false, demo:0, listening:false, parsed:null, last:null, fix:null };
 function serveVoiceBlocked(){ return !!ui.guest; }
 var SV_BAR_HINT='누르고 있는 동안 말하고 떼면 주방으로 바로 · “3번 테이블 생고기 2개”';
-function staffSoundId(){ return ui.staffSound||'knock'; }
-function staffSoundLabel(id){ id=id||staffSoundId(); return id==='off'?'🔇 무음':(id==='ding'?'🔔 딩':(id==='tok'?'🪵 톡':'🔊 똑똑')); }
+function staffSoundId(){ return ui.staffSound||'off'; }
+function staffSoundLabel(id){ id=id||staffSoundId(); return id==='knock'?'🔊 똑똑':(id==='ding'?'🔔 딩':(id==='tok'?'🪵 톡':'🔇 무음')); }
 function playStaffSound(id){
   id=id||staffSoundId();
   if(id==='off') return;
@@ -6900,7 +6908,7 @@ function notifyNewOrders(storeId){
   var newest=kitchenPendingOf(storeId).filter(function(o){ return prevIds.indexOf(o.id)<0; })[0];
   playSound((st&&st.kdsSound)||'voice_kitchen', newest?newest.table:'');
 }
-function soundTick(){ if(ui.guest) return; S.stores.forEach(function(st){ notifyNewOrders(st.id); }); }
+function soundTick(){ if(ui.guest||ui.role!=='kitchen') return; S.stores.forEach(function(st){ notifyNewOrders(st.id); }); }
 /* v20.10 · 지금 나가야 할 메뉴 합계 — 대기 주문 전체의 주방 조리 항목을 같은 메뉴명끼리 합산 */
 function kdsMenuSumHTML(list){
   var map={}, order=[], totalQty=0;
@@ -11166,7 +11174,10 @@ function paintDevice(){
   if(o) o.hidden=!locked;
   var now=$('#devNowBadge');
   if(now) now.textContent=deviceModeLabel();
-  if(document.body&&document.body.classList) document.body.classList.toggle('device-locked',locked);
+  if(document.body&&document.body.classList){
+    document.body.classList.toggle('device-locked',locked);
+    document.body.classList.toggle('staff-mode',ui.deviceMode==='staff');
+  }
 }
 function applyDeviceMode(mode,sid){
   var m=(mode==='kitchen'||mode==='counter'||mode==='staff')?mode:'all';
