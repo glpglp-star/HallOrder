@@ -624,16 +624,16 @@ def seed_db(c, rev=0):
         return
 
     orders = [
-        ("ord_s1_12", "s1", 5, 12, [it("m1", 2), it("m16", 2), it("m13", 1)], "덜 맵게 부탁드려요", at(9), None, "qr"),
-        ("ord_s1_13", "s1", 2, 13, [it("m4", 1), it("m5", 1), it("m10", 2)], "", at(6), None, "voice"),
-        ("ord_s1_14", "s1", 7, 14, [it("m7", 1), it("m12", 2)], "막걸리 먼저 주세요", at(2), None, "qr"),
-        ("ord_s1_9", "s1", 4, 9, [it("m9", 1), it("m10", 3)], "", at(31), at(25), "qr"),
-        ("ord_s1_10", "s1", 1, 10, [it("m3", 1), it("m16", 1), it("m14", 1)], "", at(22), at(15), "qr"),
-        ("ord_s1_11", "s1", 3, 11, [it("m2", 2), it("m6", 1), it("m15", 2)], "수저 3개 주세요", at(18), at(11), "qr"),
+        ("ord_s1_12", "s1", 5, 12, [it("m1", 2), it("m5", 2), it("m9", 1)], "덜 맵게 부탁드려요", at(9), None, "qr"),
+        ("ord_s1_13", "s1", 2, 13, [it("m4", 1), it("m5", 1), it("m9", 2)], "", at(6), None, "voice"),
+        ("ord_s1_14", "s1", 7, 14, [it("m7", 1), it("m7", 2)], "막걸리 먼저 주세요", at(2), None, "qr"),
+        ("ord_s1_9", "s1", 4, 9, [it("m9", 1), it("m7", 3)], "", at(31), at(25), "qr"),
+        ("ord_s1_10", "s1", 1, 10, [it("m3", 1), it("m5", 1), it("m9", 1)], "", at(22), at(15), "qr"),
+        ("ord_s1_11", "s1", 3, 11, [it("m2", 2), it("m6", 1), it("m9", 2)], "수저 3개 주세요", at(18), at(11), "qr"),
         ("ord_s1_8", "s1", 6, 8, [it("m1", 1), it("m5", 1)], "", at(41), at(34), "qr"),
-        ("ord_s2_3", "s2", 2, 4, [it("m1", 1), it("m13", 1)], "", at(3), None, "qr"),
-        ("ord_s2_2", "s2", 5, 3, [it("m4", 2), it("m11", 2)], "", at(26), at(19), "qr"),
-        ("ord_s3_1", "s3", 1, 1, [it("m7", 1), it("m12", 1)], "처음 방문했어요", at(4), None, "qr"),
+        ("ord_s2_3", "s2", 2, 4, [it("m1", 1), it("m9", 1)], "", at(3), None, "qr"),
+        ("ord_s2_2", "s2", 5, 3, [it("m4", 2), it("m7", 2)], "", at(26), at(19), "qr"),
+        ("ord_s3_1", "s3", 1, 1, [it("m7", 1), it("m7", 1)], "처음 방문했어요", at(4), None, "qr"),
     ]
     for oid, store, table, no, items, memo, created, confirmed, src in orders:
         put(c, "orders", oid, {
@@ -1041,7 +1041,8 @@ def api_order():
             "confirmedAt": o.get("confirmedAt"),
             "source": o.get("source") or "qr",
         }
-        for k in ("phone", "mergedFrom", "mergedFromTable", "mergedAt"):
+        for k in ("phone", "mergedFrom", "mergedFromTable", "mergedAt", "editedAt",
+                  "counterAdjLog", "counterAdjCount", "counterAdjAmount", "counterAdjAt", "editLog"):
             if o.get(k) not in (None, ""):
                 rec[k] = o[k]
         unique_order_no(c, rec, rev)
@@ -1148,7 +1149,7 @@ def api_extra():
             "qty": int(x.get("qty") or 1),
             "at": x.get("at") or now_iso(),
         }
-        for k in ("mergedFrom", "mergedFromTable", "mergedAt"):
+        for k in ("mergedFrom", "mergedFromTable", "mergedAt", "addedAt", "updatedAt", "log"):
             if x.get(k) not in (None, ""):
                 rec[k] = x[k]
         if rec["qty"] <= 0:
@@ -1231,7 +1232,7 @@ def api_settle():
             "at": s.get("at") or now_iso(),
             "method": s.get("method") or "카드",
         }
-        for k in ("phone", "split", "editedAt"):
+        for k in ("phone", "split", "editedAt", "credit", "prepaid", "counterAdj"):
             if s.get(k) not in (None, ""):
                 rec[k] = s[k]
         put(c, "settles", sid, rec, rev)

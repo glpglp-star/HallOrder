@@ -1518,6 +1518,39 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .xmanual{margin-top:8px;padding-top:7px;border-top:1px dashed var(--line)}
 .xmanual .lab{display:block;font-size:10px;font-weight:800;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;margin-bottom:4px}
 
+/* ════════ v14 · 카운터 기록(시각) · 없는 항목 빠른 추가 · 주주문 수량 조절 · 주방 손님형 메뉴 ════════ */
+.xquick{margin:2px 0 9px;padding:9px 10px;border-radius:13px;background:var(--pine-soft);border:1px solid color-mix(in srgb,var(--pine) 36%,var(--line))}
+.xquick .xq-head{display:flex;align-items:center;gap:6px;margin-bottom:6px;font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--pine) 80%,var(--ink))}
+.xquick .xq-head .badge{margin-left:auto}
+.xquick .xq-row{margin-top:0}
+.xquick .xq-row .input{height:40px;font-size:13px}
+.xquick .xq-row .btn{height:40px;font-weight:800;white-space:nowrap}
+.xq-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.xq-chips .xq-lab{font-size:10px;font-weight:800;color:var(--faint);align-self:center;margin-right:1px}
+.xq-chips .chip{height:30px;padding:0 10px;border-radius:99px;background:var(--card);border:1px solid var(--line2);font-size:11.5px;font-weight:700;color:var(--muted)}
+.xq-chips .chip.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.xq-chips .chip.fast{color:var(--pine);border-color:color-mix(in srgb,var(--pine) 42%,var(--line));background:var(--card);font-weight:800}
+.xq-chips .chip .pr{font-family:var(--mono);font-size:10px;margin-left:4px;color:var(--faint);font-weight:700}
+.kline .kstep .q{min-width:24px;font-size:13px}
+.kline .kstep button{width:36px;height:36px;min-width:36px;min-height:36px;font-size:18px}
+.kline .lt{font-family:var(--mono);font-size:9.5px;color:var(--faint);flex:none}
+.adjflag{display:inline-block;margin-left:3px;font-family:var(--mono);font-size:9.5px;font-weight:700;font-style:normal;color:var(--brass);background:var(--brass-soft);border-radius:5px;padding:0 4px}
+.ctlog{margin-top:2px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow)}
+.ctlog .lg-head{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;margin-bottom:4px}
+.ctlog .lg-head .badge{margin-left:auto}
+.ctlog .lg-row{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:12px}
+.ctlog .lg-row:last-child{border-bottom:0}
+.ctlog .lg-t{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--muted);flex:none;min-width:56px}
+.ctlog .lg-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ctlog .lg-d{font-family:var(--mono);font-size:11px;font-weight:700;flex:none;font-variant-numeric:tabular-nums}
+.ctlog .lg-d.plus{color:var(--pine)} .ctlog .lg-d.minus{color:var(--tomato)}
+.ctlog .lg-tag{font-size:9.5px;font-weight:800;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:0 4px;flex:none}
+.kds-cats{display:flex;gap:5px;overflow-x:auto;padding:1px 0 6px;margin-top:2px}
+.kds-cats .chip{flex:none;height:32px;padding:0 11px;border-radius:99px;background:var(--card);border:1px solid var(--line2);font-size:12px;font-weight:700;color:var(--muted)}
+.kds-cats .chip.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.kds-menu{display:grid;gap:7px;margin-top:4px}
+.kds-newbtn{margin-left:4px}
+
 /* 합석 되돌리기 */
 .unmergebar{
   display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:9px;padding:9px 10px;border-radius:11px;
@@ -1801,6 +1834,7 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
         <h2 style="font-family:var(--disp);font-size:19px;font-weight:400">주방</h2>
         <span class="live"><i></i>LIVE</span>
         <span class="store-pill fixed" id="kdsStore" aria-label="현재 지점 고정 · 지점 변경은 관리자·카운터에서"></span>
+        <button class="btn small hot kds-newbtn" data-act="kdsadd" aria-label="주방 주문 추가">＋ 주문 추가</button>
         <button class="btn tiny" id="kdsMode" data-act="kdsmode" title="태블릿 큰 화면 모드">큰 화면</button>
         <span style="flex:1"></span>
         <span class="badge hot" id="kdsPendingBadge">대기 0</span>
@@ -1846,6 +1880,9 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
         <button data-ctab="done" data-act="ctab" data-v="done">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 7"/></svg>
           계산완료<span class="cnt" id="ctTabDone" hidden>0</span>
+        </button>
+        <button data-ctab="credit" data-act="ctab" data-v="credit">
+          <span aria-hidden="true">📒</span> 외상·선결제<span class="cnt" id="ctTabCredit" hidden>0</span>
         </button>
         <button data-ctab="sales" data-act="ctab" data-v="sales">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg>
@@ -2098,6 +2135,7 @@ var LS={
 LS_HOOK=function(k,m,v){
   try{ if(typeof svrHook==='function') svrHook(k,m,v); }catch(e){}
   try{ if(typeof hoHookSave==='function') hoHookSave(k,m,v); }catch(e){}
+  try{ if(typeof deviceHookSave==='function') deviceHookSave(k,m,v); }catch(e){}
 };
 
 /* ═════════ v5 · 메뉴·매장 설정을 앱(폰) 안에 따로 백업 — 주소(origin)가 바뀌어도 살아남는다 ═════════
@@ -2205,21 +2243,27 @@ var PHOTO={
    · 고기(흑돼지 생고기) · 식사(찌개·냉면·밥) · 주류·음료
    · 사진은 위 PHOTO 의 실제 음식 사진을 쓴다(없으면 그라데이션 그림). */
 var MENU=[
-  {id:'m1',cat:'고기',name:'흑돼지생고기(350g)',price:20000,desc:'대표 · 두툼한 흑돼지 생고기 350g',icon:'pan',tone:'c1',photos:[PHOTO.pork350,PHOTO.pork350b,PHOTO.pork350c]},
-  {id:'m2',cat:'식사',name:'된장찌개',price:2000,desc:'두부·호박 가득 · 구수한 시골 된장',icon:'pot',tone:'c3',photos:[PHOTO.doenjang]},
-  {id:'m3',cat:'식사',name:'물냉면',price:7000,desc:'시원한 육수 · 살얼음 동치미',icon:'bowl',tone:'c2',photos:[PHOTO.mulnaeng]},
-  {id:'m4',cat:'식사',name:'비빔냉면',price:7000,desc:'매콤달콤 양념 · 쫄깃한 면',icon:'bowl',tone:'c1',photos:[PHOTO.bibimnaeng]},
-  {id:'m5',cat:'식사',name:'공기밥',price:1000,desc:'갓 지은 쌀밥',icon:'rice',tone:'c3',photos:[PHOTO.rice]},
-  {id:'m6',cat:'고기',name:'흑돼지생고기(모듬)',price:72000,desc:'대표 · 모듬 한판(여러 부위)',icon:'plate',tone:'c2',photos:[PHOTO.porkmix]},
-  {id:'m7',cat:'주류',name:'소주',price:5000,desc:'병 · 시원하게',icon:'bottle',tone:'c3',photos:[PHOTO.soju]},
-  {id:'m8',cat:'주류',name:'맥주',price:5000,desc:'병 · 시원하게',icon:'cup',tone:'c2',photos:[PHOTO.beer]},
-  {id:'m9',cat:'음료',name:'콜라',price:2000,desc:'245ml 병',icon:'cup',tone:'c1',photos:[]},
-  {id:'m10',cat:'음료',name:'사이다',price:2000,desc:'245ml 병',icon:'cup',tone:'c3',photos:[]}
+  {id:"m6",cat:"고기",name:"흑돼지생고기(모듬)",price:72000,desc:"대표 · 모듬 한판(여러 부위)",icon:"plate",tone:"c2",photos:[PHOTO.porkmix],soldout:false,vis:"all",sortOrder:0,kitchen:true},
+  {id:"m1",cat:"고기",name:"흑돼지생고기(350g)",price:20000,desc:"대표 · 두툼한 흑돼지 생고기 350g",icon:"pan",tone:"c1",photos:[PHOTO.pork350,PHOTO.pork350b,PHOTO.pork350c],soldout:false,vis:"all",sortOrder:10,kitchen:true},
+  {id:"m3",cat:"식사",name:"물냉면",price:7000,desc:"시원한 육수 · 살얼음 동치미",icon:"bowl",tone:"c2",photos:[PHOTO.mulnaeng],soldout:false,vis:"all",sortOrder:20,kitchen:true},
+  {id:"m4",cat:"식사",name:"비빔냉면",price:7000,desc:"매콤달콤 양념 · 쫄깃한 면",icon:"bowl",tone:"c1",photos:[PHOTO.bibimnaeng],soldout:false,vis:"all",sortOrder:30,kitchen:true},
+  {id:"m2",cat:"식사",name:"된장찌개",price:2000,desc:"두부·호박 가득 · 구수한 시골 된장",icon:"pot",tone:"c3",photos:[PHOTO.doenjang],soldout:false,vis:"all",sortOrder:40,kitchen:true},
+  {id:"m5",cat:"식사",name:"공기밥",price:1000,desc:"갓 지은 쌀밥",icon:"rice",tone:"c3",photos:[PHOTO.rice],soldout:false,vis:"all",sortOrder:50,kitchen:true},
+  {id:"m7",cat:"주류",name:"소주.맥주",price:5000,desc:"병 · 시원하게",icon:"bottle",tone:"c3",photos:[PHOTO.soju],soldout:false,vis:"all",sortOrder:60,kitchen:false},
+  {id:"m9",cat:"음료",name:"음료수",price:2000,desc:"245ml 병",icon:"cup",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:80,kitchen:false},
+  {id:"m_mxprxo2txfaha",cat:"주류",name:"청하,매화수",price:6000,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:90,kitchen:false},
+  {id:"m_mxpry2qknso4s",cat:"음료",name:"복분자",price:15000,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:100,kitchen:false},
+  {id:"m_mxprygbqpcl32",cat:"식사",name:"육수추가",price:1000,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:110,kitchen:true},
+  {id:"m_mxps8ttgl8oc3",cat:"식사",name:"김치 추가",price:0,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:120,kitchen:true},
+  {id:"m_mxps976hzjbwo",cat:"식사",name:"파절이",price:0,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:130,kitchen:true},
+  {id:"m_mxps9kqsn8gai",cat:"식사",name:"고추마늘",price:0,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:140,kitchen:true},
+  {id:"m_mxps9vhuvyhkf",cat:"식사",name:"앞접시",price:0,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:150,kitchen:true},
+  {id:"m_mxpswq4lgkcdy",cat:"식사",name:"쌈채소추가",price:0,desc:"",icon:"pot",tone:"c1",photos:[],soldout:false,vis:"all",sortOrder:160,kitchen:true}
 ];
 
 var STORES=[
   {id:'s1',name:'돼지사랑 이천본점',short:'이천본점',biz:'123-45-67890',tel:'031-633-0000',addr:'경기 이천시 부발읍 대산로431번길 52',
-   lat:37.2795,lng:127.4425,phoneRequired:true,drinkSelf:true,
+   lat:37.267,lng:127.497,phoneRequired:true,drinkSelf:true,
    plan:'연간 이용',fee:396000,start:'2026-02-15',until:'2027-02-14',state:'active',
    ad:{on:true,sec:7,title:'이천쌀로 빚은 생막걸리',text:'오늘 한 잔, 6,000원\n테이블에서 바로 주문하세요',adv:'이천양조 · 지점 광고'},
    promo:{on:true,badge:'오늘의 안주',title:'제철 굴전 나왔어요',text:'굴전 + 막걸리 세트 15,000원 · 주말 예약 환영'}},
@@ -2243,10 +2287,13 @@ var ui={ role:'orderer', store:'s1', table:1, kdsStore:'s1', ctStore:'s1', admin
          geo:{state:'unknown'}, sessWifi:false, sessSimOutside:false,
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
          unlocked:{counter:false,admin:false} };
-var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,draft:{name:'',price:''}}, moreAsc=false;
+var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
 var xtra={open:false,pick:'',qty:1};
-var mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1'};
+/* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
+var XP_PRESETS=['콜키지','포장비','봉사료','사리','케이크','얼음'];
+var kdsNew={table:1,lines:[],memo:'',cat:'전체'};
+var mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true};
 var mgDel=null, pinEntry={counter:'',admin:''};
 /* v7 · 기기 모드 로그인 시트 상태 · 공지 문구 편집 시트 상태 */
 var devLogin={step:'pin',pin:'',err:'',intent:'mode',mode:'all',sid:'s1'};
@@ -2255,7 +2302,7 @@ var lb={id:null,idx:0}, lbTouch={x:null,y:null,sl:0};
 var doneCur={id:null};
 var ctOrder={table:1,lines:[],memo:''};
 var ssheet={id:null,pay:'카드',lines:[],confirm:false};
-var GEO_RADIUS=200;
+var GEO_RADIUS=100;
 /* v5 · 광고·홍보 배너 위치(주문자 화면) — 지점별 설정 */
 var AD_POS=[{id:'top',label:'상단'},{id:'mid',label:'메뉴 중간'},{id:'bottom',label:'하단'},{id:'hide',label:'숨김'}];
 var AD_POS_IDS=['top','mid','bottom','hide'];
@@ -2300,6 +2347,8 @@ function normMenu(m){
   delete m.photo;
   if(m.soldout===undefined) m.soldout=false;
   if(m.vis!=='counter') m.vis='all';
+  if(m.kitchen===undefined) m.kitchen=defaultKitchenOf(m);
+  else m.kitchen=!!m.kitchen;
   m.price=Math.max(0,Math.round(Number(m.price)||0));
   return m;
 }
@@ -2726,6 +2775,7 @@ function svrApply(d,quiet){
   } finally { SYNC.applying=false; }
   if(rev>SYNC.rev) SYNC.rev=rev;
   if(changed&&!quiet) svrRepaint();
+  if(changed){ try{ deviceBackupSoon(); }catch(e){} }
   return changed;
 }
 function svrRepaint(){
@@ -3504,16 +3554,16 @@ function seedData(){
 
   /* 이천본점 · 주방 대기 */
   ord('ord_s1_12','s1',5,12,[it('m1',2),it('m5',2),it('m9',1)],'덜 맵게 부탁드려요',at(9));
-  ord('ord_s1_13','s1',2,13,[it('m4',1),it('m5',1),it('m10',2)],'',at(6),null,'voice');
+  ord('ord_s1_13','s1',2,13,[it('m4',1),it('m5',1),it('m9',2)],'',at(6),null,'voice');
   ord('ord_s1_14','s1',7,14,[it('m7',1),it('m7',2)],'막걸리 먼저 주세요',at(2));
   /* 이천본점 · 주방 확인 완료 */
-  ord('ord_s1_9','s1',4,9,[it('m9',1),it('m10',3)],'',at(31),at(25));
-  ord('ord_s1_10','s1',1,10,[it('m3',1),it('m5',1),it('m10',1)],'',at(22),at(15));
-  ord('ord_s1_11','s1',3,11,[it('m2',2),it('m6',1),it('m10',2)],'수저 3개 주세요',at(18),at(11));
+  ord('ord_s1_9','s1',4,9,[it('m9',1),it('m9',3)],'',at(31),at(25));
+  ord('ord_s1_10','s1',1,10,[it('m3',1),it('m5',1),it('m9',1)],'',at(22),at(15));
+  ord('ord_s1_11','s1',3,11,[it('m2',2),it('m6',1),it('m9',2)],'수저 3개 주세요',at(18),at(11));
   ord('ord_s1_8','s1',6,8,[it('m1',1),it('m5',1)],'',at(41),at(34));
   /* 강남점 */
   ord('ord_s2_3','s2',2,4,[it('m1',1),it('m9',1)],'',at(3));
-  ord('ord_s2_2','s2',5,3,[it('m4',2),it('m8',2)],'',at(26),at(19));
+  ord('ord_s2_2','s2',5,3,[it('m4',2),it('m7',2)],'',at(26),at(19));
   /* 송도점 */
   ord('ord_s3_1','s3',1,1,[it('m7',1),it('m7',1)],'처음 방문했어요',at(4));
 
@@ -3561,8 +3611,8 @@ function tableData(storeId,table){
   var orders=ordersArr().filter(function(o){ return o.storeId===storeId&&o.table===table&&o.confirmedAt; }).sort(function(a,b){ return new Date(a.confirmedAt)-new Date(b.confirmedAt); });
   var extras=Object.keys(S.extras).map(function(k){ return S.extras[k]; }).filter(function(x){ return x.storeId===storeId&&x.table===table; });
   var lines=[],total=0,count=0;
-  orders.forEach(function(o){ o.items.forEach(function(it){ lines.push({name:it.name,qty:it.qty,price:it.price,src:'k',no:o.no,at:o.confirmedAt}); }); });
-  extras.forEach(function(x){ lines.push({name:x.name,qty:x.qty,price:x.price,src:'c',id:x.id}); });
+  orders.forEach(function(o){ o.items.forEach(function(it){ lines.push({name:it.name,qty:it.qty,price:it.price,src:'k',no:o.no,at:o.confirmedAt||o.createdAt||''}); }); });
+  extras.forEach(function(x){ lines.push({name:x.name,qty:x.qty,price:x.price,src:'c',id:x.id,at:x.at||x.addedAt||''}); });
   lines.forEach(function(l){ total+=l.price*l.qty; count+=l.qty; });
   return {orders:orders,extras:extras,lines:lines,total:total,count:count};
 }
@@ -3846,7 +3896,10 @@ function orderGuard(){
   if(!s||!s.at) return {ok:false,code:'none',msg:'테이블 QR을 다시 스캔해 주세요'};
   if(sessExpired(s)) return {ok:false,code:'expired',msg:'이용 시간(2시간)이 만료되었습니다. 테이블 QR을 다시 스캔해 주세요'};
   if(!verifyToken(s.token,ui.store,ui.table)) return {ok:false,code:'token',msg:'QR 보안 토큰이 유효하지 않습니다. 테이블 QR을 다시 스캔해 주세요'};
-  if(insideNow()===false) return {ok:false,code:'geofence',msg:'매장 내에서만 주문 가능합니다'};
+  /* v14 · QR 손님 주문은 매장 반경 100m 안(위치 확인 완료)에서만 허용 — 위치 미허용/확인 전도 차단 */
+  if(ui.guest){
+    if(insideNow()!==true) return {ok:false,code:'geofence',msg:'매장 반경 '+GEO_RADIUS+'m 안에서만 주문할 수 있어요 · 위치 확인을 허용해 주세요'};
+  } else if(insideNow()===false) return {ok:false,code:'geofence',msg:'매장 내에서만 주문 가능합니다'};
   if(phoneRequired(ui.store)&&!sessPhone()) return {ok:false,code:'phone',msg:'주문자 휴대폰 번호를 입력해 주세요'};
   if(kakaoRequired(ui.store)&&!kakaoPassed()) return {ok:false,code:'kakao',msg:'카카오톡 인증 후 주문할 수 있습니다'};
   return {ok:true,code:'ok',msg:'주문 가능'}
@@ -3857,6 +3910,7 @@ function guardState(){
   if(sessExpired(s)) return {key:'expired',label:'세션 만료',cls:'hot'};
   if(!verifyToken(s.token,ui.store,ui.table)) return {key:'token',label:'토큰 위조 의심',cls:'hot'};
   if(insideNow()===false) return {key:'outside',label:'매장 밖',cls:'hot'};
+  if(ui.guest&&insideNow()!==true) return {key:'unknown',label:'위치 확인 필요',cls:'warn'};
   if(ui.sessWifi) return {key:'wifi',label:'매장 Wi-Fi 인증',cls:'ok'};
   if(insideNow()===true) return {key:'inside',label:'매장 안 · 위치 확인',cls:'ok'};
   return {key:'unknown',label:'QR 인증 · 위치 확인 전',cls:''};
@@ -5188,6 +5242,7 @@ function serveSend(){
         memo:'', source:'serve', createdAt:at.toISOString(), confirmedAt:null,
         phone:sessPhone()||'', tk:'' };
     staffAttach(o);   /* v5 · 누가 넣었는지 — 담당 직원 휴대폰 */
+    autoConfirmHallOnly(o);
     save('order',o); S.orders[o.id]=o;
   }
   drinks.forEach(function(d){ addExtra(d.name,d.price,d.qty,table); });
@@ -5343,6 +5398,7 @@ function commitOrder(items){
           memo:(ui.memo||'').trim(), source:ui.lastSource||'qr', createdAt:at.toISOString(), confirmedAt:null,
           phone:sessPhone()||'', tk:s.token||'' };
   staffAttach(o);   /* v5 · 직원 오더면 담당 직원 휴대폰을 함께 남긴다(손님 주문은 그대로) */
+  autoConfirmHallOnly(o);   /* v14 · 주방 제외(kitchen=false) 항목만 있는 주문은 주방 대기 없이 바로 확인 */
   save('order',o); S.orders[o.id]=o;
   var msg=kakaoMsg(store,o,at);
   ui.cart={}; ui.memo=''; ui.lastSource='qr'; saveUI();
@@ -5357,6 +5413,7 @@ function ticketHTML(o){
   var fresh=(Date.now()-new Date(o.createdAt).getTime())<90000;
   var kItems=kitchenItems(o.storeId,o.items);
   var drop=drinkSelfOn(o.storeId)?drinkItemsOf(o.items):[];
+  var hallFood=hallItemsOf(o.storeId,o.items).filter(function(it){ return !(drop.indexOf(it)>=0); });
   var items=kItems.map(function(it){
     return '<div class="tkl"><span class="q">×'+it.qty+'</span><span class="nm">'+esc(it.name)+'</span></div>';
   }).join('');
@@ -5372,6 +5429,7 @@ function ticketHTML(o){
     +items
     +(o.memo?'<div class="tkmemo">메모 · '+esc(o.memo)+'</div>':'')
     +(drop.length?'<div class="tknoself">음료 '+sum(drop,function(x){ return x.qty; })+'개 · 셀프 · 카운터에서 정산 (주방 제외)</div>':'')
+    +(hallFood.length?'<div class="tknoself">🥤 홀 바로제공 '+sum(hallFood,function(x){ return x.qty; })+'개 · '+hallFood.map(function(x){ return esc(x.name); }).join(', ')+' (주방 제외)</div>':'')
     +'</div>'
     +'<div class="tk-foot"><button class="fixbtn" data-act="ordedit" data-v="'+o.id+'" aria-label="'+o.table+'번 테이블 주문 수정">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16v4Z"/><path d="M14.5 5.5 18.5 9.5"/></svg>수정</button>'
@@ -5384,6 +5442,7 @@ function kitchenPendingOf(storeId){
   return pendingOf(storeId).filter(function(o){ return kitchenItems(storeId,o.items).length>0; });
 }
 function srcLabel(src){
+  if(src==='kitchen') return '주방 추가';
   if(src==='serve') return '서빙 음성';
   if(src==='voice') return '음성 주문';
   if(src==='counter') return '카운터 입력';
@@ -5419,7 +5478,7 @@ function doneDetailHTML(id){
   var qty=sum(o.items,function(it){ return it.qty; });
   var total=totalOf(o.items);
   var items=o.items.map(function(it){
-    var tag=(drinkSelfOn(o.storeId)&&itemIsDrink(it))?' <span class="badge" style="font-size:9px;padding:1px 5px">셀프</span>':'';
+    var tag=(drinkSelfOn(o.storeId)&&itemIsDrink(it))?' <span class="badge" style="font-size:9px;padding:1px 5px">셀프</span>':(!itemKitchenOn(it)?' <span class="badge" style="font-size:9px;padding:1px 5px">주방 제외</span>':'');
     return '<div class="dl"><span class="q">×'+it.qty+'</span><span class="nm">'+esc(it.name)+tag+'</span><span class="amt">'+num(it.price*it.qty)+'</span></div>';
   }).join('');
   return '<div class="ddet">'
@@ -5786,15 +5845,18 @@ function renderCounter(){
   else if(ui.ctab==='pending') body.innerHTML=counterPendingHTML();
   else if(ui.ctab==='done') body.innerHTML=counterDoneHTML();
   else if(ui.ctab==='sales') body.innerHTML=salesHTML();
+  else if(ui.ctab==='credit') body.innerHTML=counterCreditHTML();
   else if(ui.ctab==='menu') body.innerHTML=menuAdminHTML('counter');
   else body.innerHTML=settingHTML();
   ctTabCounts();
 }
 function ctTabCounts(){
-  var pe=$('#ctTabPend'), dn=$('#ctTabDone');
+  var pe=$('#ctTabPend'), dn=$('#ctTabDone'), cd=$('#ctTabCredit');
   var p=pendingCount(ui.ctStore), d=settlesOf(ui.ctStore).length;
+  var cr=creditsOf(ui.ctStore).filter(function(s){ return !creditPaid(s); }).length;
   if(pe){ pe.textContent=p; pe.hidden=!p; }
   if(dn){ dn.textContent=d; dn.hidden=!d; }
+  if(cd){ cd.textContent=cr; cd.hidden=!cr; }
 }
 
 /* v3 · 테이블 화면 모형(폰 / 태블릿 큰 화면) · 매출 가림 */
@@ -5853,8 +5915,106 @@ function pendingTableMap(storeId){
   });
   return out;
 }
+/* ═════════════════════ v14 · 📒 외상 · 월결제 · 선결제 기록부 ═════════════════════ */
+var creditUI={ method:'카드', ppName:'', ppPhone:'', ppMethod:'카드', ppAmount:'', ppMemo:'' };
+function creditLinesSummary(s){
+  return settleLines(s).map(function(l){
+    return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+'</span><span class="amt">'+num((Number(l.price)||0)*(Number(l.qty)||0))+'</span></div>';
+  }).join('');
+}
+function creditGroupList(storeId){
+  var map={}, out=[];
+  var month=dkey(new Date()).slice(0,7);
+  creditsOf(storeId).forEach(function(s){
+    if(creditPaid(s)) return;
+    var c=creditOf(s)||{};
+    var key=String(c.customer||'')+'|'+String(c.phone||'');
+    var g=map[key]; if(!g){ g=map[key]={key:key, customer:String(c.customer||'거래처'), phone:String(c.phone||''), all:0, month:0, count:0, monthly:0, lastAt:s.at}; out.push(g); }
+    var v=settleTotal(s);
+    g.all+=v; g.count++;
+    if(dkey(new Date(s.at)).slice(0,7)===month) g.month+=v;
+    if((c.kind||'credit')==='monthly') g.monthly++;
+    if(new Date(s.at)>new Date(g.lastAt)) g.lastAt=s.at;
+  });
+  out.sort(function(a,b){ return b.all-a.all; });
+  return out;
+}
+function counterCreditHTML(){
+  var st=storeById(ui.ctStore);
+  var list=creditsOf(ui.ctStore);
+  var unpaid=list.filter(function(s){ return !creditPaid(s); });
+  var unpaidTotal=sum(unpaid,function(s){ return settleTotal(s); });
+  var creditOnly=unpaid.filter(function(s){ return (creditOf(s).kind||'credit')!=='monthly'; });
+  var monthlyOnly=unpaid.filter(function(s){ return (creditOf(s).kind||'credit')==='monthly'; });
+  var pps=prepaidsOf(ui.ctStore);
+  var ppTotal=sum(pps,function(p){ return Number(p.balance)||0; });
+  var groups=creditGroupList(ui.ctStore);
+  var paySeg='<div class="seg"><button data-act="crcollectpay" data-v="카드" class="'+(creditUI.method==='카드'?'on':'')+'">카드</button>'
+    +'<button data-act="crcollectpay" data-v="현금" class="'+(creditUI.method==='현금'?'on':'')+'">현금</button></div>';
+  var groupHTML=groups.length?groups.map(function(g){
+    return '<div class="lg-row"><div class="lg-nm"><b>'+esc(g.customer)+'</b>'+(g.phone?' <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">'+esc(g.phone)+'</span>':'')+'<br>'
+      +'<span style="font-size:11px;color:var(--muted)">이번 달 <b>'+won(g.month)+'</b> · 전체 <b>'+won(g.all)+'</b> · '+g.count+'건'+(g.monthly?' · 월결제 '+g.monthly+'건':'')+' · 마지막 '+ahhss(g.lastAt)+'</span></div>'
+      +'<button class="btn tiny primary" data-act="crcustcollect" data-v="'+esc(creditCustomerKey(g.customer,g.phone))+'">거래처 일괄 수금(월결제 마감)</button></div>';
+  }).join(''):'<p class="hint" style="margin:4px 0">미수 중인 거래처가 없습니다.</p>';
+  var listHTML=list.length?list.map(function(s){
+    var c=creditOf(s)||{}, paid=c.status==='paid';
+    return '<div class="ctlog" style="margin-top:7px">'
+      +'<div class="lg-head"><span class="lg-tag">'+creditKindLabel(c.kind)+'</span><b>'+esc(c.customer||'거래처')+'</b>'
+      +'<span class="badge '+(paid?'ok':'warn')+'" style="margin-left:auto">'+(paid?'수금완료':'미수')+'</span></div>'
+      +'<div class="rowwhen" style="font-size:11px;color:var(--muted)">📅 '+fullDT(s.at)+' · 테이블 '+s.table+(c.phone?' · '+esc(c.phone):'')+'</div>'
+      +'<div class="lines" style="margin-top:5px">'+creditLinesSummary(s)+'</div>'
+      +'<div class="sum" style="display:flex;align-items:baseline;gap:8px;margin-top:4px"><span class="hint" style="margin:0">'+esc(c.memo||'메모 없음')+'</span>'
+      +'<b style="margin-left:auto;font-family:var(--mono);font-size:14px">'+won(settleTotal(s))+'</b></div>'
+      +(paid?'<div class="rowwhen" style="margin-top:5px;color:var(--ok);font-weight:700">✅ 수금 완료 · '+fullDT(c.collectedAt)+' · '+esc(c.collectMethod||'카드')+'</div>'
+        :'<div class="actions" style="margin-top:7px"><button class="btn small primary" data-act="crcollect" data-v="'+s.id+'">수금 완료 ('+esc(creditUI.method)+')</button></div>')
+      +'</div>';
+  }).join(''):'<div class="empty"><b>외상 · 월결제 기록이 없습니다</b>테이블 정산에서 결제수단을 외상/월결제로 고르면 여기에 쌓입니다</div>';
+  var ppHTML=pps.length?pps.map(function(p){
+    var hist=(p.history||[]).slice(-5).reverse().map(function(h){
+      return '<div class="lg-row"><span class="lg-t">'+ahhss(h.at)+'</span><span class="lg-tag">'+(h.type==='charge'?'충전':'차감')+'</span>'
+        +'<span class="lg-nm">'+esc(h.memo||(h.table?h.table+'번 테이블':'선결제'))+'</span>'
+        +'<span class="lg-d '+(h.type==='charge'?'plus':'minus')+'">'+(h.type==='charge'?'+':'−')+num(h.amount)+'원 · 잔액 '+num(h.balanceAfter)+'</span></div>';
+    }).join('');
+    return '<div class="ctlog" style="margin-top:7px">'
+      +'<div class="lg-head"><b>💳 '+esc(p.name)+'</b>'+(p.phone?'<span style="font-family:var(--mono);font-size:10.5px;color:var(--muted)">'+esc(p.phone)+'</span>':'')
+      +'<span class="badge ok" style="margin-left:auto">잔액 '+won(p.balance)+'</span></div>'
+      +'<div class="rowwhen" style="font-size:11px;color:var(--muted)">등록 '+fullDT(p.createdAt)+(p.memo?' · '+esc(p.memo):'')+'</div>'
+      +(hist||'<p class="hint" style="margin:4px 0">사용 내역이 없습니다.</p>')
+      +'<div class="actions" style="margin-top:7px"><button class="btn small" data-act="ppfill" data-v="'+p.id+'">＋ 충전</button></div></div>';
+  }).join(''):'<div class="empty"><b>등록된 선결제 고객이 없습니다</b>아래에서 이름·금액을 넣어 선결제(선불)를 등록하세요</div>';
+  return '<div class="stats">'
+    +'<div class="stat hero"><div class="lab">미수금 총액</div><div class="v">'+salesNum(unpaidTotal)+'<small>원</small></div>'
+    +'<div class="foot">미수 '+unpaid.length+'건 · 일반 외상 '+creditOnly.length+'건 · 월결제 '+monthlyOnly.length+'건</div></div>'
+    +'<div class="stat"><div class="lab">일반 외상 미수</div><div class="v">'+salesNum(sum(creditOnly,function(s){ return settleTotal(s); }))+'<small>원</small></div><div class="foot">'+creditOnly.length+'건</div></div>'
+    +'<div class="stat"><div class="lab">월결제 미수</div><div class="v">'+salesNum(sum(monthlyOnly,function(s){ return settleTotal(s); }))+'<small>원</small></div><div class="foot">'+monthlyOnly.length+'건</div></div>'
+    +'<div class="stat"><div class="lab">선결제 예치금 잔액</div><div class="v">'+salesNum(ppTotal)+'<small>원</small></div><div class="foot">선결제 고객 '+pps.length+'명</div></div>'
+    +'</div>'
+    +'<div class="sec-title">수금 수단 <span class="n">수금 완료 버튼에 적용</span></div>'
+    +'<div class="card" style="padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="font-size:12.5px">수금 수단</b>'+paySeg
+    +'<span class="hint" style="margin:0 0 0 auto">수금 완료 버튼을 누르면 이 수단과 시각이 기록됩니다</span></div>'
+    +'<div class="sec-title">📒 외상매출기록부 · 월결제 · 선결제 기록부 <span class="n">'+esc(st.short)+'</span></div>'
+    +'<div class="sec-title">🏢 거래처별 미수금 합계 <span class="n">이번 달 · 전체 · 월결제 마감</span></div>'
+    +'<div class="ctlog">'+groupHTML+'</div>'
+    +'<div class="sec-title">📒 외상 · 월결제 건별 목록 <span class="n">최근순 '+list.length+'건</span></div>'
+    +listHTML
+    +'<div class="sec-title">💳 선결제(선불) 등록 · 충전 <span class="n">이름·연락처가 같으면 기존 고객에 충전</span></div>'
+    +'<div class="ctlog"><div class="lg-head"><b>선결제 등록 / 추가 충전</b><span class="badge">카드 · 현금</span></div>'
+    +'<div class="add-row" style="margin-top:2px"><input class="input" data-input="ppname" placeholder="고객/거래처 이름 (필수)" value="'+esc(creditUI.ppName)+'" style="flex:1.2">'
+    +'<input class="input" data-input="ppphone" inputmode="tel" placeholder="연락처(선택)" value="'+esc(creditUI.ppPhone)+'" style="max-width:130px"></div>'
+    +'<div class="add-row"><input class="input" data-input="ppamount" inputmode="numeric" placeholder="선결제 금액 (예: 100000)" value="'+esc(creditUI.ppAmount)+'" style="flex:1.2">'
+    +'<div class="seg" style="flex:none"><button data-act="ppmethod" data-v="카드" class="'+(creditUI.ppMethod==='카드'?'on':'')+'">카드</button>'
+    +'<button data-act="ppmethod" data-v="현금" class="'+(creditUI.ppMethod==='현금'?'on':'')+'">현금</button></div></div>'
+    +'<input class="input" data-input="ppmemo" placeholder="메모(선택)" value="'+esc(creditUI.ppMemo)+'" style="margin-top:6px">'
+    +'<div class="actions" style="margin-top:7px"><button class="btn small primary" data-act="ppcharge">선결제 등록 / 충전</button></div>'
+    +'<p class="hint" style="margin-top:6px">등록한 금액은 테이블 정산의 <b>선결제 차감</b> 결제수단으로 잔액에서 차감됩니다.</p></div>'
+    +'<div class="sec-title">💳 선결제 고객 목록 <span class="n">잔액 · 사용 내역 · 최근순</span></div>'
+    +ppHTML
+    +'<p class="hint" style="margin-top:10px">외상·월결제·선결제 기록은 서버와 동기화되어 다른 기기에서도 같게 보입니다. 기간 설정 매출 상세 다운로드(매출 탭)에도 외상(미수/수금)·선결제 등록/차감이 구분되어 기록됩니다.</p>';
+}
+
 function counterTablesHTML(){
   var st=storeById(ui.ctStore), rows=liveTables(ui.ctStore), m=moneyStats(ui.ctStore);
+  var cs=cadjStats(ui.ctStore);
   var active=rows.length;
   var byT={}; rows.forEach(function(r){ byT[r.table]=r; });
   var tables=tableListOf(ui.ctStore);
@@ -5883,9 +6043,12 @@ function counterTablesHTML(){
         +'</button>';
     }
     var d=r.d, show=d.lines.slice(0,3), rest=d.lines.length-3;
+    var adjN=0; d.orders.forEach(function(o){ adjN+=(o.counterAdjLog||[]).length; });
+    var chg=(d.extras.length||adjN);
+    var blab=pd?'주방 확인 전':(adjN&&d.extras.length?'카운터 추가·조정':(adjN?'카운터 조정':(d.extras.length?'카운터 추가':'주방 접수')));
     return '<button class="tbl" data-act="tablesheet" data-v="'+r.table+'">'
       +'<div class="top"><span class="no"><small>TABLE</small>'+r.table+'</span>'
-      +'<span class="badge '+(pd?'warn':(d.extras.length?'warn':'ok'))+'">'+(pd?'주방 확인 전':(d.extras.length?'카운터 추가':'주방 접수'))+'</span></div>'
+      +'<span class="badge '+(pd||chg?'warn':'ok')+'">'+blab+'</span></div>'
       +'<div class="lines">'+show.map(function(l){
           return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+'</span><span class="amt">'+num(l.price*l.qty)+'</span></div>';
         }).join('')+(rest>0?'<div class="ln more">외 '+rest+'개 항목</div>':'')+'</div>'
@@ -5901,16 +6064,21 @@ function counterTablesHTML(){
     +'<button class="btn small" data-act="ctdone">계산완료 '+settlesOf(ui.ctStore).length+'</button>'
     +'</div>'
     +'<div class="stats">'
-    +'<div class="stat hero'+quietCls()+'"><div class="lab">오늘 매출</div><div class="v">'+salesNum(m.today)+'<small>원</small></div>'
-    +'<div class="foot">정산 '+m.todayCount+'건 · 이번 달 '+(ui.hideSales?'•••':num(m.month)+'원')+'</div></div>'
+    /* v14 · 오늘 매출 카드는 매출 탭으로 일원화 — 테이블 탭에는 매출 금액을 띄우지 않는다 */
     +'<div class="stat"><div class="lab">정산 대기 테이블</div><div class="v">'+active+'<small>개</small></div><div class="foot">주방 확인된 주문 기준</div></div>'
     +'<div class="stat"><div class="lab">대기 주문</div><div class="v">'+pendingCount(ui.ctStore)+'<small>건</small></div><div class="foot">주방에서 확인 전</div></div>'
     +'<div class="stat"><div class="lab">QR 세션 · 매장 인증</div><div class="v" style="font-size:19px">'+leftLabel(sessLeftMs())+'</div>'
     +'<div class="foot"><span class="badge '+guardState().cls+'">'+guardState().label+'</span><button class="btn tiny" data-act="session" style="margin-left:auto">테스트</button></div></div>'
+    +'<div class="stat"><div class="lab">오늘 카운터 조정</div><div class="v">'+cs.count+'<small>건</small></div><div class="foot">'
+    +(cs.count?((cs.amount>=0?'+':'−')+num(Math.abs(cs.amount))+'원 · 마지막 '+ahhss(cs.list[cs.list.length-1].at)):'추가·조정 기록 없음')+'</div></div>'
     +'</div>'
     +'<div class="sec-title">테이블 합계 <span class="n">'+esc(st.short)+' · '+tables.length+'개 테이블 · '+active+'개 사용 중</span></div>'
     +(tables.length? '<div class="tblgrid'+(tablet?' tblgrid-tablet':'')+'">'+cards+'</div>'
             : '<div class="empty"><b>테이블이 없어요</b>최종관리자에서 테이블 수량을 늘려 주세요</div>')
+    +'<div class="sec-title">카운터 집계 · 오늘 기록 <span class="n">카운터 추가·조정 '+cs.count+'건 · 최신순 · 새로고침할 때마다 갱신</span></div>'
+    +'<div class="ctlog"><div class="lg-head">🕒 오늘 카운터 추가·조정 내역'
+    +(cs.count?'<span class="badge '+(cs.amount>=0?'ok':'warn')+'">'+(cs.amount>=0?'+':'−')+num(Math.abs(cs.amount))+'원</span>':'')
+    +'</div>'+cadjRowsHTML(ui.ctStore, 15)+'</div>'
     +'<div class="sec-title">테이블 화면 모형 <span class="n">카운터 태블릿</span></div>'
     +'<div class="card" style="padding:11px 12px">'
     +'<div class="seg"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'">폰 모드</button>'
@@ -6012,27 +6180,64 @@ function xPickerHTML(){
 }
 function tableSheetHTML(){
   var st=storeById(ui.ctStore), t=tsheet.table, d=tableData(ui.ctStore,t);
+  var pay=tsheet.pay||'카드';
+  var cr=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+  var pps=prepaidsOf(ui.ctStore);
+  var pp=(tsheet.prepaid?prepaidById(tsheet.prepaid):null);
+  var ppshort=(pp&&d.total>(Number(pp.balance)||0))?(d.total-(Number(pp.balance)||0)):0;
+  var crOpts=creditCustomers(ui.ctStore).map(function(c){
+    return '<option value="'+creditCustomerKey(c.customer,c.phone)+'"'+(cr.customer===c.customer&&(cr.phone||'')===c.phone?' selected':'')+'>'+esc(c.customer)+(c.phone?' · '+esc(c.phone):'')+'</option>';
+  }).join('');
+  var crBlock=(pay==='외상')
+    ? '<div class="sec-block payextra"><div class="sb-head"><b>외상 · 월결제 정보</b><span class="badge warn" style="margin-left:auto">미수로 기록</span></div>'
+      +'<div class="seg" style="margin-bottom:6px"><button data-act="crkind" data-v="credit" class="'+(cr.kind!=='monthly'?'on':'')+'">일반 외상</button>'
+      +'<button data-act="crkind" data-v="monthly" class="'+(cr.kind==='monthly'?'on':'')+'">월결제</button></div>'
+      +(crOpts?'<select class="input" data-act="crpick" style="margin-bottom:6px"><option value="">자주 쓰는 거래처 선택…</option>'+crOpts+'</select>':'')
+      +'<div class="add-row" style="margin-top:0"><input class="input" data-input="crcustomer" placeholder="거래처/손님명 (필수)" value="'+esc(cr.customer)+'" style="flex:1.2">'
+      +'<input class="input" data-input="crphone" inputmode="tel" placeholder="연락처(선택)" value="'+esc(cr.phone)+'" style="max-width:130px"></div>'
+      +'<input class="input" data-input="crmemo" placeholder="메모(선택) 예) 금요일 정산" value="'+esc(cr.memo)+'" style="margin-top:6px">'
+      +'<p class="hint" style="margin-top:6px">'+(cr.kind==='monthly'?'월결제: 거래처별로 이번 달 미수금을 모아 두고 월말에 일괄 수금(마감)할 수 있습니다.':'일반 외상: 건별로 미수 기록 후 수금 완료 버튼으로 정리합니다.')+'</p></div>'
+    : '';
+  var ppBlock=(pay==='선결제 차감')
+    ? '<div class="sec-block payextra"><div class="sb-head"><b>선결제 차감</b><span class="badge" style="margin-left:auto">선불 잔액에서 차감</span></div>'
+      +(!pps.length?'<p class="hint">등록된 선결제 고객이 없습니다 · <b>📒 외상·선결제</b> 탭에서 먼저 등록해 주세요.</p>'
+        :'<select class="input" data-act="pppick"><option value="">선결제 고객 선택…</option>'+pps.map(function(p){
+            return '<option value="'+p.id+'"'+(tsheet.prepaid===p.id?' selected':'')+'>'+esc(p.name)+(p.phone?' · '+esc(p.phone):'')+' · 잔액 '+num(p.balance)+'원</option>';
+          }).join('')+'</select>'
+          +(pp?('<div class="kv" style="margin-top:6px"><span class="k">현재 잔액</span><span class="v mono">'+won(pp.balance)+'</span></div>'
+            +'<div class="kv"><span class="k">이번 정산 후 잔액</span><span class="v mono">'+won((Number(pp.balance)||0)-d.total)+'</span></div>'
+            +(ppshort>0?'<div class="settle-note" style="margin-top:6px;background:var(--tomato-soft);color:var(--tomato)"><span>⚠ 잔액이 부족합니다 · 부족액 '+won(ppshort)+' · 충전하거나 다른 결제수단을 골라 주세요</span></div>':'')):''))
+      +'</div>'
+    : '';
   var pend=ordersArr().filter(function(o){ return o.storeId===ui.ctStore&&o.table===t&&!o.confirmedAt; })
     .sort(function(a,b){ return new Date(a.createdAt)-new Date(b.createdAt); });
   var pBlocks=pend.map(function(o){
-    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px">#'+pad(o.no)+' · '+hhmmss(new Date(o.createdAt))+' · '+esc(srcLabel(o.source))+staffBadgeHTML(o)
+    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+' · '+esc(srcLabel(o.source))+staffBadgeHTML(o)
       +'<button class="btn tiny" data-act="ordedit" data-v="'+o.id+'" style="margin-left:auto;flex:none">수정</button></div>'
       +o.items.map(function(it){
-          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>×'+it.qty+'</span></div><div class="amt">'+won(it.price*it.qty)+'</div></div>';
+          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>'+won(it.price)+'</span></div><div class="amt">'+won(it.price*it.qty)+'</div></div>';
         }).join('')+'</div>';
   }).join('');
   var kBlocks=d.orders.map(function(o){
-    return '<div style="margin-bottom:7px">'
-      +'<div class="hint" style="font-size:11px;margin-bottom:2px">#'+pad(o.no)+' · '+hhmmss(new Date(o.confirmedAt))+' 확인 · '+won(totalOf(o.items))
-      +' · <span class="phone-mono" style="font-size:10.5px">'+(o.phone?esc(o.phone):'번호 미입력')+'</span>'+staffBadgeHTML(o)+'</div>'
-      +o.items.map(function(it){
-          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>×'+it.qty+'</span></div><div class="amt">'+won(it.price*it.qty)+'</div></div>';
+    var adj=(o.counterAdjLog&&o.counterAdjLog.length)?o.counterAdjLog:[];
+    var adjTag=(adj.length?(' · <b class="adjflag">카운터 조정 '+adj.length+'건 · '+ahhss(o.counterAdjAt||adj[adj.length-1].at)+'</b>'):'');
+    return '<div style="margin-bottom:9px">'
+      +'<div class="hint" style="font-size:11px;margin-bottom:2px">#'+pad(o.no)+' · 주방 확인 '+ahhss(o.confirmedAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+adjTag+' · '+won(totalOf(o.items))
+      +'<br><span class="phone-mono" style="font-size:10.5px">'+(o.phone?esc(o.phone):'번호 미입력')+'</span>'+staffBadgeHTML(o)+'</div>'
+      +o.items.map(function(it,idx){
+          var la=null;
+          for(var ai=adj.length-1;ai>=0;ai--){ if(adj[ai].name===it.name){ la=adj[ai]; break; } }
+          return '<div class="kline"><div class="nm">'+esc(it.name)+' <span>'+won(it.price)+(la?(' · <b class="adjflag">'+ahhss(la.at)+' 조정</b>'):'')+'</span></div>'
+            +'<div class="stepper kstep"><button data-act="kadj" data-v="'+o.id+'" data-i="'+idx+'" data-d="-1" aria-label="'+esc(it.name)+' 수량 줄이기">−</button><span class="q">'+it.qty+'</span><button data-act="kadj" data-v="'+o.id+'" data-i="'+idx+'" data-d="1" aria-label="'+esc(it.name)+' 수량 늘리기">+</button></div>'
+            +'<div class="amt">'+won(it.price*it.qty)+'</div></div>';
         }).join('')
       +'</div>';
   }).join('');
   var extras=d.extras.map(function(x){
-    return '<div class="kline"><div class="nm">'+esc(x.name)+' <span>'+won(x.price)+'</span></div>'
-      +'<div class="stepper"><button data-act="xqty" data-v="'+x.id+'" data-d="-1">−</button><span class="q">'+x.qty+'</span><button data-act="xqty" data-v="'+x.id+'" data-d="1">+</button></div>'
+    var tline='추가 '+ahhss(x.addedAt||x.at);
+    if(x.updatedAt && x.updatedAt!==(x.addedAt||x.at)) tline+=' · 변경 '+ahhss(x.updatedAt);
+    return '<div class="kline"><div class="nm">'+esc(x.name)+' <span>'+won(x.price)+' · '+tline+'</span></div>'
+      +'<div class="stepper"><button data-act="xqty" data-v="'+x.id+'" data-d="-1" aria-label="줄이기">−</button><span class="q">'+x.qty+'</span><button data-act="xqty" data-v="'+x.id+'" data-d="1" aria-label="늘리기">+</button></div>'
       +'<div class="amt">'+won(x.price*x.qty)+'</div>'
       +'<button class="del" data-act="xdel" data-v="'+x.id+'" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
   }).join('');
@@ -6064,21 +6269,27 @@ function tableSheetHTML(){
       +pBlocks+'<p class="hint">주방에서 확인하면 아래 주방 주문과 합계에 합산됩니다.</p></div>':'')
     +'<div class="sec-block"><div class="sb-head"><b>주방 주문</b><span class="badge ok">확인 '+d.orders.length+'건</span></div>'
     +(kBlocks||'<p class="hint">주방에서 확인된 주문이 없습니다. 카운터에서 직접 추가할 수 있어요.</p>')
+    +(d.orders.length?'<p class="hint" style="margin-top:5px">주방 주문의 <b>− / +</b> 로 수량을 줄이거나 늘리면 <b>카운터 조정</b>으로 시각과 함께 기록됩니다. 0개가 되면 그 항목이 빠지고, 주문 전체가 0개가 되면 주문이 정리됩니다.</p>':'')
     +'</div>'
 
     +'<div class="sec-block"><div class="sb-head"><b>카운터 추가</b><span class="badge '+(d.extras.length?'warn':'')+'">'+d.extras.length+'건</span>'
     +'<button class="btn tiny'+(xtra.open?' primary':'')+'" data-act="xtoggle" aria-expanded="'+(xtra.open?'true':'false')+'">'+(xtra.open?'메뉴 전체 접기':'메뉴 전체 펼치기')+'</button></div>'
-    +(extras||'<p class="hint">추가된 항목이 없습니다.</p>')
+    +'<div class="xquick" id="xQuick"><div class="xq-head"><b>메뉴판에 없는 항목 · 빠른 추가</b><span class="badge">1초 추가</span></div>'
+    +'<div class="add-row xq-row">'
+    +'<input class="input" data-input="xname" placeholder="항목명 (예: 콜키지)" value="'+esc(tsheet.draft.name)+'" style="flex:1.3">'
+    +'<input class="input" data-input="xprice" inputmode="numeric" placeholder="금액" value="'+esc(tsheet.draft.price)+'" style="max-width:96px">'
+    +'<button class="btn small primary" data-act="xadd">＋ 바로 추가</button>'
+    +'</div>'
+    +'<div class="xq-chips"><span class="xq-lab">빠른 이름</span>'
+    +XP_PRESETS.map(function(p){ return '<button class="chip" data-act="xpreset" data-v="'+esc(p)+'">'+esc(p)+'</button>'; }).join('')
+    +xFastChipsHTML()+'</div>'
+    +'<p class="hint" style="margin-top:6px">메뉴판에 없는 항목만 여기서 바로 추가합니다 · 추가한 시각이 내역에 함께 남습니다 (예: 콜키지, 포장비, 봉사료)</p></div>'
+    +(extras||'<p class="hint">추가된 항목이 없습니다. 위 <b>빠른 추가</b>에 항목명과 금액을 넣어 보세요.</p>')
     +(xtra.open
       ? '<div style="margin-top:2px">'+xTilesHTML()+'</div>'
         +'<p class="hint" style="margin-top:8px">메뉴를 누르면 이 테이블에 <b>1개씩 바로</b> 더해지고 합계·정산에 즉시 반영됩니다 · 아래 <b>메뉴 전체 접기</b>를 누르면 선택형으로 바뀝니다</p>'
       : '<div style="margin-top:4px">'+xPickerHTML()+'</div>')
-    +'<div class="xmanual"><span class="lab">직접 입력</span>'
-    +'<div class="add-row">'
-    +'<input class="input" data-input="xname" placeholder="예: 봉사료" value="'+esc(tsheet.draft.name)+'" style="max-width:150px">'
-    +'<input class="input" data-input="xprice" inputmode="numeric" placeholder="가격" value="'+esc(tsheet.draft.price)+'" style="max-width:90px">'
-    +'<button class="btn small" data-act="xadd">추가</button>'
-    +'</div></div></div>'
+    +'</div>'
     +dblock
 
     +'<div class="sec-block"><div class="sb-head"><b>합석 · 나눠 계산</b><span class="badge">테이블 '+t+'</span></div>'
@@ -6093,15 +6304,20 @@ function tableSheetHTML(){
     +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="splitsheet" style="flex:1">나눠 계산 · 다른 테이블로 옮기기</button></div>'
     +'</div>'
 
+    +crBlock+ppBlock
     +'<div class="settlebar">'
     +'<div class="row"><span class="lab">합계</span>'
     +'<span class="paychips">'
-    +'<button data-act="pay" data-v="카드" class="'+(tsheet.pay==='카드'?'on':'')+'">카드</button>'
-    +'<button data-act="pay" data-v="현금" class="'+(tsheet.pay==='현금'?'on':'')+'">현금</button>'
+    +'<button data-act="pay" data-v="카드" class="'+(pay==='카드'?'on':'')+'">카드</button>'
+    +'<button data-act="pay" data-v="현금" class="'+(pay==='현금'?'on':'')+'">현금</button>'
+    +'<button data-act="pay" data-v="외상" class="'+(pay==='외상'?'on':'')+'">외상/월결제</button>'
+    +'<button data-act="pay" data-v="선결제 차감" class="'+(pay==='선결제 차감'?'on':'')+'">선결제 차감</button>'
     +'</span>'
     +'<span class="val">'+won(d.total)+'</span></div>'
     +(tsheet.confirm
-      ? '<div class="confirmbar">'+won(d.total)+' · '+tsheet.pay+'로 정산할까요?'
+      ? '<div class="confirmbar">'+(pay==='외상'?('<b>'+esc(creditKindLabel(cr.kind))+'</b> · '+esc(cr.customer||'거래처')+' · '+won(d.total)+'을 미수로 기록할까요?')
+          :(pay==='선결제 차감'?('<b>선결제 차감</b> · '+esc(pp?pp.name:'')+' · 잔액 '+won(pp?pp.balance:0)+' → '+won(pp?((Number(pp.balance)||0)-d.total):0))
+          :(won(d.total)+' · '+esc(pay)+'로 정산할까요?')))
         +'<button class="btn tiny" data-act="settlecancel">취소</button>'
         +'<button class="btn tiny tomato" data-act="settle" data-v="1" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">정산하기</button></div>'
       : '<div class="btns"><button class="btn" data-act="bill" data-v="'+t+'">빌지 미리보기</button>'
@@ -6114,9 +6330,73 @@ function renderTableSheet(){
   var top=el.scrollTop||0;
   el.innerHTML=tableSheetHTML();
   el.scrollTop=top;
+  /* 시트 뒤 카운터 테이블 탭(집계·카드 금액)도 바로 갱신 */
+  if(ui.role==='counter'){ try{ renderCounter(); }catch(e){} }
 }
 /* v9 · 같은 테이블에 같은 메뉴·같은 단가가 이미 있으면 새 줄을 만들지 않고 기존 줄의 수량만 더한다
    (메뉴 전체 펼치기에서 같은 메뉴를 여러 번 눌러도 목록은 한 줄 · 수량만 올라간다) */
+/* ═════════════════════ v14 · 카운터 추가·조정 기록 (시각 포함) ═════════════════════
+   카운터에서 주방 주문(주주문) 수량을 +/− 하거나 카운터에 항목을 추가하면,
+   언제(시각) · 어느 테이블에서 · 무엇을 · 얼마나 바꿨는지 남긴다.
+   → 테이블 상세 · 카운터 집계(오늘 기록) · 정산 내역 · CSV 에서 시간순으로 확인한다. */
+function ahh(iso){ if(!iso) return '-'; var d=new Date(iso); return isNaN(d.getTime())?'-':hm(d); }
+function ahhss(iso){ if(!iso) return '-'; var d=new Date(iso); return isNaN(d.getTime())?'-':hhmmss(d); }
+function fullDT(iso){
+  if(!iso) return '';
+  var d=new Date(iso); if(isNaN(d.getTime())) return '';
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+}
+function cadjRecord(storeId, rec){
+  if(!storeId) return null;
+  var at=(rec&&rec.at)||new Date().toISOString();
+  var id=uid('cadj');
+  var row={ id:id, kind:'cadj', storeId:storeId, type:(rec&&rec.type)||'extra_add',
+            table:Number(rec&&rec.table)||0, name:String((rec&&rec.name)||''),
+            price:Number(rec&&rec.price)||0, deltaQty:Number(rec&&rec.deltaQty)||0,
+            deltaAmount:Number(rec&&rec.deltaAmount)||0, qty:Number(rec&&rec.qty)||0,
+            orderId:(rec&&rec.orderId)||'', orderNo:(rec&&rec.orderNo)||0, note:(rec&&rec.note)||'', at:at };
+  S.meta[id]=row;
+  LS.set(K.meta+id,row);
+  return row;
+}
+function cadjAll(storeId){
+  var out=[];
+  Object.keys(S.meta||{}).forEach(function(k){ var r=S.meta[k]; if(r&&r.kind==='cadj'&&r.storeId===storeId) out.push(r); });
+  out.sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
+  return out;
+}
+function cadjToday(storeId, day){
+  day=day||dkey(new Date());
+  return cadjAll(storeId).filter(function(r){ return dkey(new Date(r.at))===day; });
+}
+function cadjStats(storeId, day){
+  var list=cadjToday(storeId, day), cnt=list.length, addQty=0, subQty=0, amount=0;
+  list.forEach(function(r){
+    if(r.deltaQty>0) addQty+=r.deltaQty; else subQty-=r.deltaQty;
+    amount+=Number(r.deltaAmount)||0;
+  });
+  return {count:cnt, addQty:addQty, subQty:subQty, amount:amount, list:list};
+}
+function cadjTypeLabel(t){
+  if(t==='order_adj') return '주주문 조정';
+  if(t==='extra_adj') return '카운터 추가 수량';
+  if(t==='extra_del') return '카운터 추가 삭제';
+  if(t==='direct_add') return '없는 항목 추가';
+  return '카운터 추가';
+}
+function cadjRowsHTML(storeId, limit, tableNo){
+  var list=cadjToday(storeId).filter(function(r){ return !tableNo || Number(r.table)===Number(tableNo); });
+  list.reverse();
+  if(!list.length) return '<p class="hint" style="margin:4px 0">오늘 카운터 추가·조정 기록이 아직 없습니다.</p>';
+  var show=limit?list.slice(0,limit):list;
+  return show.map(function(r){
+    var sign=r.deltaQty>0?'+':'−';
+    return '<div class="lg-row"><span class="lg-t">'+ahhss(r.at)+'</span>'
+      +'<span class="lg-tag">'+cadjTypeLabel(r.type)+'</span>'
+      +'<span class="lg-nm">'+r.table+'번 · '+esc(r.name)+'</span>'
+      +'<span class="lg-d '+(r.deltaAmount>=0?'plus':'minus')+'">'+sign+Math.abs(r.deltaQty)+' · '+(r.deltaAmount>=0?'+':'−')+num(Math.abs(r.deltaAmount))+'원</span></div>';
+  }).join('')+(limit&&list.length>limit?'<p class="hint" style="margin-top:5px">외 '+(list.length-limit)+'건</p>':'');
+}
 function findExtraLine(name,price,table){
   var t=Number(table||tsheet.table), p=Math.max(0,Math.round(price||0)), hit=null;
   Object.keys(S.extras).forEach(function(k){
@@ -6132,19 +6412,88 @@ function findExtraLine(name,price,table){
   });
   return hit;
 }
-function addExtra(name,price,qty,table){
+function addExtra(name,price,qty,table,opt){
   var tbl=(table||tsheet.table), q=Number(qty);
   if(!isFinite(q)||q<1) q=1;
+  var at=new Date().toISOString(), p=Math.max(0,Math.round(price||0));
+  var type=(opt&&opt.type)||'extra_add';
   var same=findExtraLine(name,price,tbl);
   if(same){
-    same.qty=(Number(same.qty)||0)+q;
-    same.at=new Date().toISOString();
+    var before=Number(same.qty)||0;
+    same.qty=before+q;
+    same.at=at; same.updatedAt=at;
+    if(!same.addedAt) same.addedAt=same.at;
     save('extra',same);
+    cadjRecord(same.storeId||ui.ctStore,{ type:type, table:tbl, name:same.name, price:same.price,
+      deltaQty:q, deltaAmount:(Number(same.price)||0)*q, qty:same.qty, at:at, note:(opt&&opt.note)||'' });
     return same;
   }
-  var x={ id:uid('ext'), storeId:ui.ctStore, table:tbl, name:name, price:Math.max(0,Math.round(price||0)), qty:q, at:new Date().toISOString() };
+  var x={ id:uid('ext'), storeId:ui.ctStore, table:tbl, name:name, price:p, qty:q, at:at, addedAt:at };
   save('extra',x); S.extras[x.id]=x;
+  cadjRecord(x.storeId,{ type:type, table:tbl, name:x.name, price:x.price,
+    deltaQty:q, deltaAmount:x.price*q, qty:q, at:at, note:(opt&&opt.note)||'' });
   return x;
+}
+/* 메뉴판에 없는 항목만 빠르게 추가: 이전에 직접 넣은 항목은 한 번에 다시 추가 */
+function xFastChipsHTML(){
+  var menuNames={}; S.menu.forEach(function(m){ menuNames[m.name]=1; });
+  var seen={}, out=[];
+  Object.keys(S.extras).forEach(function(k){
+    var x=S.extras[k];
+    if(!x||x.storeId!==ui.ctStore||menuNames[x.name]) return;
+    var key=x.name+'|'+x.price; if(seen[key]) return; seen[key]=1;
+    out.push({name:x.name, price:Number(x.price)||0});
+  });
+  out=out.slice(-6).reverse();
+  if(!out.length) return '';
+  return '<span class="xq-lab">최근 직접 입력</span>'+out.map(function(o){
+    return '<button class="chip fast" data-act="xfast" data-v="'+esc(o.name+'|'+o.price)+'">↻ '+esc(o.name)+'<span class="pr">'+num(o.price)+'</span></button>';
+  }).join('');
+}
+/* 주방 주문(주주문) 항목 수량 조절 — 카운터 조정 기록(log) + 시각을 남긴다.
+   0개가 되면 항목을 빼고, 주문 항목이 모두 0개가 되면 주문 자체를 정리한다. */
+function counterAdjustOrder(oid, idx, delta){
+  var o=S.orders[oid]; if(!o) return null;
+  var i=Number(idx), dd=Number(delta); if(isNaN(i)||!dd) return null;
+  var it=o.items&&o.items[i]; if(!it) return null;
+  var before=Number(it.qty)||0, after=before+dd;
+  if(after<0) after=0;
+  if(after===before) return null;
+  var realDelta=after-before, price=Number(it.price)||0, at=new Date().toISOString();
+  var entry={ at:at, name:it.name, price:price, deltaQty:realDelta, beforeQty:before, afterQty:after,
+              deltaAmount:price*realDelta, orderId:o.id, orderNo:o.no };
+  if(!o.counterAdjLog) o.counterAdjLog=[];
+  o.counterAdjLog.push(entry);
+  o.counterAdjCount=o.counterAdjLog.length;
+  o.counterAdjAmount=sum(o.counterAdjLog,function(l){ return Number(l.deltaAmount)||0; });
+  o.counterAdjAt=at;
+  cadjRecord(o.storeId||ui.ctStore,{ type:'order_adj', table:o.table, name:it.name, price:price,
+    deltaQty:realDelta, deltaAmount:price*realDelta, qty:after, orderId:o.id, orderNo:o.no, at:at });
+  var removedOrder=false;
+  if(after<=0){
+    o.items.splice(i,1);
+    if(!o.items.length){
+      LS.del(K.order+o.id); delete S.orders[o.id];
+      removedOrder=true;
+    } else {
+      save('order',o);
+    }
+  } else {
+    it.qty=after;
+    save('order',o);
+  }
+  return {order:o, removedOrder:removedOrder, item:it.name, delta:realDelta, at:at};
+}
+function addManualExtra(){
+  var nm=String(tsheet.draft.name||'').trim(), pr=parseInt(String(tsheet.draft.price||'').replace(/[^\d]/g,''),10);
+  if(!nm){ toast('추가할 항목명을 입력해 주세요'); return false; }
+  var onMenu=false;
+  for(var i=0;i<S.menu.length;i++){ if(S.menu[i].name===nm){ onMenu=true; break; } }
+  var x=addExtra(nm,isNaN(pr)?0:pr,1,tsheet.table,{type:onMenu?'extra_add':'direct_add'});
+  tsheet.draft={name:'',price:''};
+  renderTableSheet();
+  toast('카운터 항목 추가 · '+nm+' · '+ahhss(x&&x.at),'ok');
+  return true;
 }
 
 /* ═════════════════════ v3 · 합석(테이블 합치기) ═════════════════════
@@ -6366,9 +6715,130 @@ function splitMove(){
   openSheet(tableSheetHTML(),'table');
   toast(from+'번 → '+to+'번 · '+pk.count+'개 항목을 옮겼습니다','ok');
 }
+/* ═════════════════════ v14 · 외상 · 월결제 · 선결제(선불) 장부 ═════════════════════ */
+function creditOf(s){ return (s&&s.credit&&typeof s.credit==='object')?s.credit:null; }
+function isCreditSettle(s){ return !!(s&&(s.method==='외상'||creditOf(s))); }
+function creditKindLabel(k){ return k==='monthly'?'월결제':'일반 외상'; }
+function creditPaid(s){ return !!(creditOf(s)&&creditOf(s).status==='paid'); }
+function creditStatusLabel(s){ return creditPaid(s)?'수금완료':'미수'; }
+function creditsOf(storeId){
+  return Object.keys(S.settles).map(function(k){ return S.settles[k]; })
+    .filter(function(s){ return s&&s.storeId===storeId&&isCreditSettle(s); })
+    .sort(function(a,b){ return new Date(b.at)-new Date(a.at); });
+}
+function creditUnpaidTotal(storeId){
+  return sum(creditsOf(storeId).filter(function(s){ return !creditPaid(s); }), function(s){ return settleTotal(s); });
+}
+function creditCustomers(storeId){
+  var seen={}, out=[];
+  creditsOf(storeId).forEach(function(s){
+    var c=creditOf(s); if(!c||!c.customer) return;
+    var key=c.customer+'|'+(c.phone||'');
+    if(seen[key]) return; seen[key]=1;
+    out.push({customer:c.customer, phone:c.phone||'', kind:c.kind||'credit'});
+  });
+  return out;
+}
+function creditCustomerKey(c, p){ return encodeURIComponent(String(c||'')+'|'+String(p||'')); }
+function creditCustomerDecode(key){
+  var raw=''; try{ raw=decodeURIComponent(String(key||'')); }catch(e){ raw=String(key||''); }
+  var i=raw.indexOf('|'); if(i<0) return {customer:raw, phone:''};
+  return {customer:raw.slice(0,i), phone:raw.slice(i+1)};
+}
+function collectCreditSettle(sid, method){
+  var s=S.settles[sid]; if(!s||!isCreditSettle(s)) return false;
+  var c=creditOf(s)||(s.credit={});
+  if(c.status==='paid'){ toast('이미 수금 완료된 외상입니다'); return false; }
+  c.status='paid';
+  c.collectedAt=new Date().toISOString();
+  c.collectMethod=(method==='현금')?'현금':'카드';
+  s.credit=c;
+  save('settle',s);
+  return true;
+}
+function collectCreditOne(sid, method){
+  var s=S.settles[sid]; if(!s) return;
+  if(collectCreditSettle(sid, method)){
+    toast('수금 완료 · '+(s.credit.customer||'거래처')+' · '+won(settleTotal(s))+' '+s.credit.collectMethod+' · '+ahhss(s.credit.collectedAt),'ok');
+    renderCounter();
+  }
+}
+/* 거래처 일괄 수금(월결제 마감): 같은 거래처의 미수 건을 한 번에 수금 처리 */
+function collectCreditCustomer(name, phone, method){
+  var list=creditsOf(ui.ctStore).filter(function(s){
+    if(creditPaid(s)) return false;
+    var c=creditOf(s)||{};
+    return String(c.customer||'')===String(name||'') && (phone===undefined || phone===null || String(c.phone||'')===String(phone||''));
+  });
+  if(!list.length){ toast('미수 건이 없습니다'); return; }
+  var at=new Date().toISOString(), total=0;
+  list.forEach(function(s){
+    var c=s.credit||(s.credit={});
+    c.status='paid'; c.collectedAt=at; c.collectMethod=(method==='현금')?'현금':'카드';
+    s.credit=c;
+    save('settle',s);
+    total+=settleTotal(s);
+  });
+  toast((name||'거래처')+' · '+list.length+'건 · '+won(total)+' · '+(method==='현금'?'현금':'카드')+' 일괄 수금 완료 · '+ahhss(at),'ok');
+  renderCounter();
+}
+/* 선결제(선불 예치금) — S.meta kind:'prepaid' (서버 동기화 kind: meta) */
+function prepaidsOf(storeId){
+  var out=[];
+  Object.keys(S.meta||{}).forEach(function(k){ var r=S.meta[k]; if(r&&r.kind==='prepaid'&&r.storeId===storeId) out.push(r); });
+  return out.sort(function(a,b){ return new Date(b.createdAt||0)-new Date(a.createdAt||0); });
+}
+function prepaidById(id){ return S.meta[id]||null; }
+function prepaidSave(pp){ if(!pp||!pp.id) return; S.meta[pp.id]=pp; LS.set(K.meta+pp.id,pp); }
+function prepaidCharge(storeId, name, phone, amount, method, memo, opt){
+  name=String(name||'').trim(); amount=Math.max(0,Math.round(Number(amount)||0));
+  if(!name){ toast('선결제 고객/거래처 이름을 입력해 주세요'); return null; }
+  if(amount<=0){ toast('선결제 금액을 입력해 주세요'); return null; }
+  var at=(opt&&opt.at)||new Date().toISOString();
+  var list=prepaidsOf(storeId), hit=null;
+  for(var i=0;i<list.length;i++){
+    if(String(list[i].name)===name && String(list[i].phone||'')===String(phone||'')) { hit=list[i]; break; }
+  }
+  if(!hit){
+    hit={ id:uid('pre'), kind:'prepaid', storeId:storeId, name:name, phone:String(phone||''), balance:0, memo:String(memo||''),
+          createdAt:at, history:[] };
+  }
+  if(memo) hit.memo=String(memo);
+  hit.balance=(Number(hit.balance)||0)+amount;
+  if(!hit.history) hit.history=[];
+  hit.history.push({ at:at, type:'charge', amount:amount, balanceAfter:hit.balance, method:(method==='현금'?'현금':'카드'), memo:String(memo||'') });
+  hit.updatedAt=at;
+  prepaidSave(hit);
+  return hit;
+}
+function prepaidUse(pp, amount, info){
+  if(!pp) return false;
+  amount=Math.round(Number(amount)||0);
+  if(amount<=0) return false;
+  var before=Number(pp.balance)||0;
+  if(before<amount) return false;
+  var at=new Date().toISOString();
+  pp.balance=before-amount;
+  if(!pp.history) pp.history=[];
+  pp.history.push({ at:at, type:'use', amount:amount, balanceAfter:pp.balance, method:'선결제 차감',
+                    table:(info&&info.table)||0, settleId:(info&&info.settleId)||'', memo:(info&&info.memo)||'' });
+  pp.updatedAt=at;
+  prepaidSave(pp);
+  return true;
+}
 function doSettle(){
   var d=tableData(ui.ctStore,tsheet.table);
   if(d.total<=0){ toast('정산할 금액이 없습니다'); return; }
+  var pay=tsheet.pay||'카드';
+  var cr=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+  var crName=String(cr.customer||'').trim();
+  if(pay==='외상' && !crName){ toast('외상 · 월결제 거래처/손님명을 입력해 주세요'); return; }
+  var pp=null;
+  if(pay==='선결제 차감'){
+    pp=prepaidById(tsheet.prepaid);
+    if(!pp){ toast('선결제 고객을 먼저 선택해 주세요'); return; }
+    if((Number(pp.balance)||0)<d.total){ toast('선결제 잔액이 부족합니다 · 부족액 '+won(d.total-(Number(pp.balance)||0))); return; }
+  }
   var ph='';
   d.orders.forEach(function(o){ if(!ph&&o.phone) ph=o.phone; });
   /* v5 · 이 테이블 오더를 넣은 담당 직원들(중복 없이) — 계산완료 내역에도 누가 넣었는지 남긴다 */
@@ -6379,11 +6849,41 @@ function doSettle(){
   });
   var grouped=[], seen={};
   d.lines.forEach(function(l){
-    if(seen[l.name]) seen[l.name].qty+=l.qty;
-    else { var g={name:l.name,qty:l.qty,price:l.price}; seen[l.name]=g; grouped.push(g); }
+    var key=l.name+'|'+(Number(l.price)||0)+'|'+(l.src||'k');
+    if(seen[key]){
+      seen[key].qty+=l.qty;
+      if(l.at && (!seen[key].at || new Date(l.at)>new Date(seen[key].at))) seen[key].at=l.at;
+    } else {
+      var g={name:l.name,qty:l.qty,price:Number(l.price)||0,src:(l.src||'k')};
+      if(l.at) g.at=l.at;
+      seen[key]=g; grouped.push(g);
+    }
   });
+  var adjLog=[];
+  d.orders.forEach(function(o){ (o.counterAdjLog||[]).forEach(function(e){
+    adjLog.push({at:e.at,name:e.name,price:Number(e.price)||0,deltaQty:e.deltaQty,deltaAmount:Number(e.deltaAmount)||0});
+  }); });
+  adjLog.sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
+  var at=new Date().toISOString();
   var s={ id:uid('stl'), storeId:ui.ctStore, table:tsheet.table, total:d.total, count:d.count,
-          lines:grouped, at:new Date().toISOString(), method:tsheet.pay, phone:ph };
+          lines:grouped, at:at, method:pay, phone:ph };
+  if(adjLog.length){
+    s.counterAdj={ count:adjLog.length,
+      addQty:sum(adjLog,function(l){ return l.deltaQty>0?l.deltaQty:0; }),
+      subQty:sum(adjLog,function(l){ return l.deltaQty<0?-l.deltaQty:0; }),
+      amount:sum(adjLog,function(l){ return Number(l.deltaAmount)||0; }),
+      log:adjLog };
+  }
+  if(pay==='외상'){
+    s.method='외상';
+    s.credit={ customer:crName, phone:String(cr.phone||'').trim(), memo:String(cr.memo||'').trim(),
+               kind:(cr.kind==='monthly'?'monthly':'credit'), status:'unpaid', collectedAt:'', collectMethod:'', createdAt:at };
+  } else if(pay==='선결제 차감'){
+    var ppBefore=Number(pp.balance)||0, ppAfter=ppBefore-d.total;
+    s.method='선결제 차감';
+    s.prepaid={ id:pp.id, name:pp.name, phone:pp.phone||'', before:ppBefore, after:ppAfter, at:at };
+    prepaidUse(pp, d.total, {table:tsheet.table, settleId:s.id, memo:String(cr.memo||'').trim()});
+  }
   if(sp.length){ s.staffPhone=sp[0]; if(sn) s.staffName=sn; if(sp.length>1) s.staffPhones=sp; }
   save('settle',s); S.settles[s.id]=s;
   d.orders.forEach(function(o){ LS.del(K.order+o.id); delete S.orders[o.id]; });
@@ -6391,7 +6891,8 @@ function doSettle(){
   svrNow();            /* v4 · 정산완료·테이블 비움을 다른 폰에 바로 알린다 */
   closeSheet();
   renderCounter(); updateTabCount();
-  toast('테이블 '+s.table+' · '+won(s.total)+' '+s.method+' 정산 완료','ok');
+  var tail=pay==='외상'?(' · '+creditKindLabel(s.credit.kind)+' '+(crName)+' (미수)'):(pay==='선결제 차감'?(' · '+pp.name+' 잔액 '+won(s.prepaid.after)):'');
+  toast('테이블 '+s.table+' · '+won(s.total)+' '+s.method+' 정산 완료'+tail,'ok');
 }
 /* ═════════════════════ 정산완료 · 수정 ═════════════════════ */
 function settlesOf(storeId){
@@ -6406,16 +6907,22 @@ function settleLines(s){
 function settleTotal(s){ return sum(settleLines(s),function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
 function settleCardHTML(s){
   var lines=settleLines(s), show=lines.slice(0,3), rest=lines.length-3;
-  var d=new Date(s.at);
+  var d=new Date(s.at), cr=creditOf(s);
+  var pay=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.method||'카드');
+  var cls=cr?(cr.status==='paid'?'ok':'warn'):'';
   return '<button class="tbl" data-act="settleedit" data-v="'+s.id+'">'
     +'<div class="top"><span class="no"><small>TABLE</small>'+s.table+'</span>'
     +(s.editedAt?'<span class="badge edited">수정됨</span>':'')
-    +'<span class="badge">'+esc(s.method||'카드')+'</span></div>'
+    +'<span class="badge '+cls+'">'+esc(pay)+'</span></div>'
     +'<div class="rowwhen">'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+hm(d)+' 정산'
     +(s.phone?' · '+esc(s.phone):'')+'</div>'
+    +(cr?'<div class="rowwhen">📒 '+esc(cr.customer||'거래처')+(cr.phone?' · '+esc(cr.phone):'')+(cr.memo?' · '+esc(cr.memo):'')+'</div>'
+       +(cr.status==='paid'?'<div class="rowwhen">✅ 수금 '+ahhss(cr.collectedAt)+' · '+esc(cr.collectMethod||'카드')+'</div>':''):'')
+    +(s.prepaid?'<div class="rowwhen">💳 선결제 차감 · '+esc(s.prepaid.name||'')+' · 잔액 '+won(s.prepaid.after||0)+'</div>':'')
+    +(s.counterAdj&&s.counterAdj.count?'<div class="rowwhen">🔧 카운터 조정 '+s.counterAdj.count+'건 · '+(s.counterAdj.amount>=0?'+':'−')+num(Math.abs(s.counterAdj.amount))+'원 · '+ahhss((s.counterAdj.log.slice(-1)[0]||{}).at)+'</div>':'')
     +(s.staffPhone?'<div class="rowwhen">👤 담당 직원 '+esc(staffLabelOf(s))+(s.staffPhones&&s.staffPhones.length>1?(' 외 '+(s.staffPhones.length-1)):'')+'</div>':'')
     +'<div class="lines">'+show.map(function(l){
-        return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+'</span><span class="amt">'+num((l.price||0)*l.qty)+'</span></div>';
+        return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+(l.at?' <i style="font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--faint)">'+ahhss(l.at)+'</i>':'')+'</span><span class="amt">'+num((l.price||0)*l.qty)+'</span></div>';
       }).join('')+(rest>0?'<div class="ln more">외 '+rest+'개 항목</div>':'')+'</div>'
     +'<div class="sum"><span class="c">'+sum(lines,function(l){ return l.qty; })+'개 항목'
     +(s.editedAt?' · '+hm(new Date(s.editedAt))+' 수정':'')+'</span>'
@@ -6426,7 +6933,7 @@ function openSettle(id){
   var s=S.settles[id];
   if(!s){ toast('정산 기록을 찾지 못했습니다'); return; }
   ssheet={ id:id, pay:s.method||'카드', confirm:false, name:'', price:'',
-           lines:settleLines(s).map(function(l){ return {name:l.name,qty:l.qty,price:l.price}; }) };
+           lines:settleLines(s).map(function(l){ return {name:l.name,qty:l.qty,price:l.price,src:l.src,at:l.at}; }) };
   openSheet(settleSheetHTML(),'settle');
 }
 function ssTotal(){ return sum(ssheet.lines,function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
@@ -6445,11 +6952,13 @@ function settleSheetHTML(){
       +'<button class="x" data-act="closesheet">'+X+'</button></div>';
   }
   var d=new Date(s.at), st=storeById(ui.ctStore);
+  var cr=creditOf(s);
   var rows=ssheet.lines.map(function(l,i){
     return '<div class="srow">'
       +'<input class="input nm" data-input="sline" data-i="'+i+'" data-f="name" maxlength="24" value="'+esc(l.name)+'" placeholder="항목명">'
       +'<div class="stepper"><button data-act="sqty" data-v="'+i+'" data-d="-1" aria-label="줄이기">−</button><span class="q">'+l.qty+'</span><button data-act="sqty" data-v="'+i+'" data-d="1" aria-label="늘리기">+</button></div>'
       +'<input class="input pr" data-input="sline" data-i="'+i+'" data-f="price" inputmode="numeric" value="'+(Number(l.price)||0)+'" placeholder="단가">'
+      +(l.at?'<span class="lt" style="font-family:var(--mono);font-size:9.5px;color:var(--faint);flex:none">'+ahhss(l.at)+'</span>':'')
       +'<span class="amt">'+num((Number(l.price)||0)*l.qty)+'</span>'
       +'<button class="del" data-act="sdel" data-v="'+i+'" aria-label="항목 삭제">'+X+'</button>'
       +'</div>';
@@ -6461,6 +6970,19 @@ function settleSheetHTML(){
 
     +(s.editedAt?'<div class="settle-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10-10-4-4L4 16v4Z"/><path d="M14 6l4 4"/></svg>'
       +'<span>이전에 '+(s.editCount||1)+'번 수정된 결산입니다 · 마지막 수정 '+hhmmss(new Date(s.editedAt))+'</span></div>':'')
+    +(cr?'<div class="sec-block" style="margin-top:10px"><div class="sb-head"><b>📒 '+creditKindLabel(cr.kind)+'</b><span class="badge '+(cr.status==='paid'?'ok':'warn')+'" style="margin-left:auto">'+creditStatusLabel(s)+'</span></div>'
+      +'<div class="kv"><span class="k">거래처/손님</span><span class="v">'+esc(cr.customer||'')+(cr.phone?' · '+esc(cr.phone):'')+'</span></div>'
+      +(cr.memo?'<div class="kv"><span class="k">메모</span><span class="v">'+esc(cr.memo)+'</span></div>':'')
+      +(cr.status==='paid'?'<div class="kv"><span class="k">수금</span><span class="v">'+esc(cr.collectMethod||'카드')+' · '+fullDT(cr.collectedAt)+'</span></div>':'<div class="kv"><span class="k">상태</span><span class="v">미수 · 외상·선결제 기록부에서 수금 완료할 수 있습니다</span></div>')+'</div>':'')
+    +(s.prepaid?'<div class="sec-block" style="margin-top:10px"><div class="sb-head"><b>💳 선결제 차감</b><span class="badge ok" style="margin-left:auto">'+won(s.prepaid.after||0)+' 잔액</span></div>'
+      +'<div class="kv"><span class="k">고객/거래처</span><span class="v">'+esc(s.prepaid.name||'')+'</span></div>'
+      +'<div class="kv"><span class="k">차감</span><span class="v">'+won(s.prepaid.before||0)+' → '+won(s.prepaid.after||0)+' · '+fullDT(s.prepaid.at)+'</span></div></div>':'')
+    +(s.counterAdj&&s.counterAdj.count?'<div class="sec-block" style="margin-top:10px"><div class="sb-head"><b>🔧 카운터 조정 기록</b><span class="badge warn" style="margin-left:auto">'+s.counterAdj.count+'건 · '+(s.counterAdj.amount>=0?'+':'−')+num(Math.abs(s.counterAdj.amount))+'원</span></div>'
+      +s.counterAdj.log.map(function(a){
+          return '<div class="lg-row"><span class="lg-t">'+ahhss(a.at)+'</span><span class="lg-tag">주주문 조정</span>'
+            +'<span class="lg-nm">'+esc(a.name)+'</span>'
+            +'<span class="lg-d '+(a.deltaAmount>=0?'plus':'minus')+'">'+(a.deltaQty>0?'+':'−')+Math.abs(a.deltaQty)+' · '+(a.deltaAmount>=0?'+':'−')+num(Math.abs(a.deltaAmount))+'원</span></div>';
+        }).join('')+'</div>':'')
 
     +'<div class="sec-block" style="margin-top:10px">'
     +'<div class="sb-head"><b>항목 · 수량 · 단가</b><span class="badge">'+ssheet.lines.length+'줄</span></div>'
@@ -6491,7 +7013,7 @@ function addSettleLine(name,price){
   name=String(name||'').trim();
   if(!name){ toast('추가할 항목명을 입력해 주세요'); return; }
   var p=parseInt(String(price||'').replace(/[^0-9]/g,''),10);
-  ssheet.lines.push({name:name,qty:1,price:isNaN(p)?0:p});
+  ssheet.lines.push({name:name,qty:1,price:isNaN(p)?0:p,src:'c',at:new Date().toISOString()});
   ssheet.name=''; ssheet.price='';
   renderSettleSheet();
 }
@@ -6499,9 +7021,12 @@ function saveSettle(){
   var s=S.settles[ssheet.id];
   if(!s){ toast('정산 기록을 찾지 못했습니다'); return; }
   var lines=ssheet.lines.map(function(l){
-    return { name:String(l.name||'').trim()||'항목',
+    var o={ name:String(l.name||'').trim()||'항목',
              qty:Math.max(1,Math.round(Number(l.qty)||1)),
              price:Math.max(0,Math.round(Number(l.price)||0)) };
+    if(l.src) o.src=l.src;
+    if(l.at) o.at=l.at;
+    return o;
   });
   if(!lines.length){ toast('항목을 하나 이상 남겨 주세요'); return; }
   var total=sum(lines,function(l){ return l.price*l.qty; });
@@ -6575,7 +7100,7 @@ function salesHTML(){
     +'</div>'
     +'<div class="sec-title">최근 7일</div>'
     +'<div class="card" style="padding:10px 12px 6px"><div class="bars">'+bars+'</div></div>'
-    +'<div class="sec-title">기간 설정 조회</div>'
+    +'<div class="sec-title">기간 설정 · 매출 상세 다운로드 <span class="n">시작일 ~ 종료일</span></div>'
     +'<div class="rangebox">'
     +'<input class="input" type="date" data-input="rfrom" value="'+ui.range.from+'">'
     +'<span class="sep">~</span>'
@@ -6585,16 +7110,7 @@ function salesHTML(){
     +'<button class="btn small" data-act="quick" data-v="month">이번 달</button>'
     +'</div>'
     +'<div class="card" style="padding:12px" id="rangeBox">'+rangeResultHTML()+'</div>'
-    +'<div class="sec-title">엑셀(CSV) 내보내기 <span class="n">UTF-8 · 한글 안 깨짐</span></div>'
-    +'<div class="csvbox">'
-    +'<button class="csvbtn" data-act="csvdaily"><span class="ic">'+ICON_CSV+'</span><span class="tx"><b>일매출 내역</b>'
-    +'<span>오늘 정산 '+m.todayCount+'건 · '+won(m.today)+'</span></span><span class="go">.csv</span></button>'
-    +'<button class="csvbtn" data-act="csvmonth"><span class="ic">'+ICON_CSV+'</span><span class="tx"><b>월매출 요약</b>'
-    +'<span>이번 달 일자별 합계 · '+won(m.month)+'</span></span><span class="go">.csv</span></button>'
-    +'<button class="csvbtn" data-act="csvtable"><span class="ic">'+ICON_CSV+'</span><span class="tx"><b>테이블별 계산 상세</b>'
-    +'<span>'+ui.range.from+' ~ '+ui.range.to+' · 항목 단위</span></span><span class="go">.csv</span></button>'
-    +'</div>'
-    +'<p class="hint" style="margin-top:8px">엑셀에서 바로 열리는 UTF-8(BOM) CSV입니다. 아이폰·안드로이드 모두 저장하면 공유 시트에서 파일로 보관·전송할 수 있습니다.</p>';
+    +'<p class="hint" style="margin-top:8px">선택한 기간의 정산을 품목 단위로 내려받습니다. 파일은 엑셀에서 바로 열리는 UTF-8(BOM) CSV입니다.</p>';
 }
 function rangeResultHTML(){
   var st=storeById(ui.ctStore), from=ui.range.from, to=ui.range.to;
@@ -6604,18 +7120,24 @@ function rangeResultHTML(){
     .sort(function(a,b){ return new Date(b.at)-new Date(a.at); });
   var total=sum(list,function(s){ return s.total; });
   var rows=list.slice(0,40).map(function(s){
-    var d=new Date(s.at);
+    var d=new Date(s.at), cr=creditOf(s);
+    var payl=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.method||'카드');
     return '<button class="row" data-act="settleedit" data-v="'+s.id+'" style="width:100%;text-align:left"><span class="t">'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+hm(d)+'</span>'
       +'<span class="tb">'+s.table+'번</span>'
-      +'<span class="pm">'+esc(s.method||'카드')+'</span>'
+      +'<span class="pm">'+esc(payl)+'</span>'
       +(s.phone?'<span class="pm" style="font-family:var(--mono);font-size:9.5px">'+esc(s.phone)+'</span>':'')
+      +(s.counterAdj&&s.counterAdj.count?'<span class="pm" style="background:var(--brass-soft);color:var(--brass)">조정 '+s.counterAdj.count+'</span>':'')
       +(s.editedAt?'<span class="pm" style="background:var(--brass-soft);color:var(--brass)">수정됨</span>':'')
       +'<span class="m">'+won(s.total)+'</span></button>';
   }).join('');  return '<div style="display:flex;align-items:baseline;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--line)">'
     +'<span class="hint">'+from+' ~ '+to+'</span>'
     +'<span style="margin-left:auto;font-family:var(--mono);font-size:18px">'+won(total)+'</span></div>'
     +'<div class="hint" style="margin-top:6px">'+list.length+'건 정산</div>'
-    +'<div class="slist">'+(rows||'<div class="empty" style="margin-top:8px;padding:20px"><b>기간 내 정산 없음</b>날짜를 바꿔 조회해 보세요</div>')+'</div>';
+    +'<div class="slist">'+(rows||'<div class="empty" style="margin-top:8px;padding:20px"><b>기간 내 정산 없음</b>날짜를 바꿔 조회해 보세요</div>')+'</div>'
+    +'<div class="csvbox" style="margin-top:11px">'
+    +'<button class="csvbtn" data-act="csvrange"><span class="ic">'+ICON_CSV+'</span><span class="tx"><b>매출 상세 다운로드</b>'
+    +'<span>'+from+' ~ '+to+' · 품목별 상세 · 엑셀 CSV(UTF-8)</span></span><span class="go">.csv</span></button></div>'
+    +'<p class="hint" style="margin-top:6px">결제일시 · 지점 · 테이블 · 품명 · 수량 · 단가 · 금액 · 결제수단 · 구분(주주문/카운터추가/주주문조정) · 추가·조정 시각 · 외상(미수/수금) · 선결제 등록/차감 내역까지 담습니다.</p>';
 }
 
 function promoHTML(){
@@ -6644,6 +7166,26 @@ function isDrinkCat(cat){
   return false;
 }
 function isDrinkItem(m){ return !!(m&&(m.drink===true||isDrinkCat(m.cat))); }
+/* v14 · 주방 전송 여부(kitchen) — 주류·음료·소주/맥주/콜라/사이다 등은 기본 false, 관리자에서 자유롭게 변경 */
+function defaultKitchenOf(m){
+  if(!m) return true;
+  var nm=String(m.name||'');
+  if(/소주|맥주|콜라|사이다|음료수|청하|매화수|복분자|막걸리|와인/.test(nm)) return false;
+  return !isDrinkCat(m.cat);
+}
+function menuKitchen(m){
+  if(!m) return true;
+  if(m.kitchen===undefined) return defaultKitchenOf(m);
+  return m.kitchen!==false;
+}
+function itemKitchenOn(it){
+  if(!it) return true;
+  var m=(it.mid?menuById(it.mid):null);
+  if(!m){ for(var i=0;i<S.menu.length;i++){ if(S.menu[i].name===it.name){ m=S.menu[i]; break; } } }
+  if(m) return menuKitchen(m);
+  if(it.mid==='') return false;   /* 메뉴판에 없는 직접 입력 항목은 주방 제외 */
+  return true;
+}
 function drinkSelfOn(storeId){
   var st=storeById(storeId||ui.store);
   return !!(st&&st.drinkSelf);
@@ -6658,10 +7200,24 @@ function itemIsDrink(it){
 }
 function drinkItemsOf(items){ return (items||[]).filter(function(it){ return itemIsDrink(it); }); }
 function foodItemsOf(items){ return (items||[]).filter(function(it){ return !itemIsDrink(it); }); }
-/* 주방에 올릴 항목(셀프 모드에서는 음료 제외, 그 외 지점은 그대로) */
+/* 주방에 올릴 항목: 메뉴의 kitchen(주방 전송) 이 false 인 항목과, 셀프 모드의 음료·주류는 뺀다 */
 function kitchenItems(storeId,items){
-  if(!drinkSelfOn(storeId)) return (items||[]).slice();
-  return foodItemsOf(items);
+  var list=(items||[]).filter(function(it){ return itemKitchenOn(it); });
+  if(drinkSelfOn(storeId)) list=list.filter(function(it){ return !itemIsDrink(it); });
+  return list;
+}
+/* 주방에 올리지 않는(홀 바로제공) 항목 */
+function hallItemsOf(storeId,items){
+  return (items||[]).filter(function(it){ return !itemKitchenOn(it) || (drinkSelfOn(storeId)&&itemIsDrink(it)); });
+}
+function allKitchenExcluded(storeId,items){ return !!(items&&items.length) && kitchenItems(storeId,items).length===0; }
+/* 주방에 올릴 항목이 하나도 없는 주문은 주방 대기 없이 바로 확인 처리(카운터 계산에만 합산) */
+function autoConfirmHallOnly(o){
+  if(o && !o.confirmedAt && allKitchenExcluded(o.storeId, o.items)){
+    o.confirmedAt=o.createdAt||new Date().toISOString();
+    o.hallOnly=true;
+  }
+  return o;
 }
 function drinkMenu(){ return menuSeq().filter(function(m){ return isDrinkItem(m) && !m.soldout; }); }
 /* 주문자 장바구니에 들어온 음료는 주문 전에 걸러낸다 */
@@ -6857,6 +7413,63 @@ function csvTableDetail(storeId,from,to){
   rows.push(['합계','','','','','','',sum(list,function(s){ return settleTotal(s); })]);
   return csvText(['일자','시각','테이블','결제수단','항목','수량','단가(원)','금액(원)'], rows);
 }
+/* v14 · 기간 설정 매출 상세 다운로드 — 품목 단위 + 외상·월결제·선결제 + 카운터 조정 구분 */
+function csvPayLabel(s){
+  var cr=creditOf(s);
+  if(cr){
+    var k=(cr.kind==='monthly')?'월결제':'외상';
+    return k+(cr.status==='paid'?'(수금완료)':'(미수)');
+  }
+  return s.method||'카드';
+}
+function csvRangeDetail(storeId, from, to){
+  from=from||ui.range.from||dkey(new Date());
+  to=to||ui.range.to||dkey(new Date());
+  var st=storeById(storeId), storeName=(st&&(st.name||st.short))||'';
+  var list=settlesOf(storeId).filter(function(s){ var k=dkey(new Date(s.at)); return k>=from&&k<=to; })
+    .sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
+  var rows=[];
+  list.forEach(function(s){
+    var cr=creditOf(s), pay=csvPayLabel(s);
+    var cust='', custStatus='';
+    if(cr){
+      cust=String(cr.customer||'')+(cr.phone?' / '+cr.phone:'');
+      var memo=cr.memo?(' · '+cr.memo):'';
+      custStatus=(cr.status==='paid'?('수금완료 '+fullDT(cr.collectedAt)+' '+(cr.collectMethod||'카드')+memo):('미수'+memo));
+    } else if(s.prepaid){
+      cust=String(s.prepaid.name||'')+(s.prepaid.phone?' / '+s.prepaid.phone:'');
+      custStatus='선결제 차감 · 잔액 '+won(s.prepaid.after||0);
+    }
+    settleLines(s).forEach(function(l){
+      var group=(l.src==='c')?'카운터추가':((l.src==='adj')?'주주문조정':'주주문');
+      rows.push([ fullDT(s.at), storeName, s.table, l.name, Number(l.qty)||0, Number(l.price)||0,
+                  (Number(l.price)||0)*(Number(l.qty)||0), pay, group, l.at?fullDT(l.at):'-', cust, custStatus ]);
+    });
+    if(s.counterAdj && s.counterAdj.log){
+      s.counterAdj.log.forEach(function(a){
+        rows.push([ fullDT(s.at), storeName, s.table, a.name+' (조정)', Number(a.deltaQty)||0, Number(a.price)||0,
+                    Number(a.deltaAmount)||0, pay, '주주문조정', a.at?fullDT(a.at):'-', cust, custStatus ]);
+      });
+    }
+  });
+  /* 기간 내 선결제 등록·충전 내역 */
+  prepaidsOf(storeId).forEach(function(p){
+    (p.history||[]).forEach(function(h){
+      if(h.type!=='charge') return;
+      var day=dkey(new Date(h.at)); if(day<from||day>to) return;
+      rows.push([ fullDT(h.at), storeName, '선불', '[선결제 등록·충전]', 1, Number(h.amount)||0, Number(h.amount)||0,
+                  h.method||'카드', '선결제 등록', fullDT(h.at), String(p.name||'')+(p.phone?' / '+p.phone:''),
+                  '충전 후 잔액 '+won(h.balanceAfter||0)+(h.memo?' · '+h.memo:'') ]);
+    });
+  });
+  rows.sort(function(a,b){
+    var ta=new Date(String(a[0]).replace(' ','T')).getTime()||0, tb=new Date(String(b[0]).replace(' ','T')).getTime()||0;
+    return ta-tb;
+  });
+  var total=sum(list,function(s){ return settleTotal(s); });
+  rows.push(['기간 합계','','','','','','',total,from+' ~ '+to,'','','']);
+  return csvText(['결제일시','지점','테이블','품명','수량','단가(원)','금액(원)','결제수단','구분','추가·조정 시각','거래처/선결제','상태·메모'], rows);
+}
 /* 파일 저장: <a download> + blob: (사용자 탭 안에서 만들고 바로 클릭) */
 function fileDownload(filename,text,mime){
   try{
@@ -6967,6 +7580,7 @@ function ctOrderSend(){
             memo:(ctOrder.memo||'').trim(), source:'counter',
             createdAt:new Date().toISOString(), confirmedAt:null, phone:'', tk:'' };
     staffAttach(o);   /* v5 · 누가 넣었는지 — 담당 직원 휴대폰 */
+    autoConfirmHallOnly(o);   /* v14 · 주방 제외 항목만 있으면 주방 대기 없이 바로 확인 처리 */
     save('order',o); S.orders[o.id]=o;
     no=o.no;
   }
@@ -6984,13 +7598,13 @@ function ctOrderSend(){
 }
 
 /* ═════════════════════ 대기 주문 수정 (주방 · 카운터) ═════════════════════ */
-var koed={ id:null, lines:[], memo:'' };
+var koed={ id:null, lines:[], memo:'', cat:'전체' };
 function oedOpen(id){
   var o=S.orders[id];
   if(!o){ toast('주문을 찾지 못했습니다'); return; }
   koed={ id:o.id,
          lines:(o.items||[]).map(function(it){ return {mid:it.mid,name:it.name,price:Number(it.price)||0,qty:Number(it.qty)||1}; }),
-         memo:o.memo||'' };
+         memo:o.memo||'', cat:'전체' };
   openSheet(ordEditHTML(),'ordedit');
 }
 function oedTotal(){ return sum(koed.lines,function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
@@ -7002,6 +7616,105 @@ function oedAdd(mid){
   for(var i=0;i<koed.lines.length;i++){ if(koed.lines[i].mid===m.id) found=koed.lines[i]; }
   if(found) found.qty+=1;
   else koed.lines.push({mid:m.id,name:m.name,price:Number(m.price)||0,qty:1});
+}
+function oedSub(mid){
+  for(var i=0;i<koed.lines.length;i++){
+    if(koed.lines[i].mid===mid){ koed.lines[i].qty-=1; if(koed.lines[i].qty<=0) koed.lines.splice(i,1); return; }
+  }
+}
+/* ═════════════════════ v14 · 주방 주문 추가 · 손님 화면과 같은 메뉴 선택 ═════════════════════ */
+function kdsCatChipsHTML(cat, act){
+  var cats=['전체'];
+  menuSeq().forEach(function(m){ if(cats.indexOf(m.cat)<0) cats.push(m.cat); });
+  return cats.map(function(c){
+    return '<button class="chip'+(c===cat?' on':'')+'" data-act="'+act+'" data-v="'+esc(c)+'">'+esc(c)+'</button>';
+  }).join('');
+}
+function kdsMenuRowsHTML(cat, addAct, subAct, qtyFn){
+  var list=menuSeq().filter(function(m){ return (!cat||cat==='전체'||m.cat===cat); });
+  if(!list.length) return '<div class="empty" style="margin-top:6px"><b>메뉴가 없어요</b>관리자에서 메뉴를 추가해 주세요</div>';
+  return list.map(function(m){
+    var q=qtyFn?qtyFn(m.id):0;
+    var right;
+    if(m.soldout){ right='<span class="soldout">품절</span>'; }
+    else if(q>0){
+      right='<div class="stepper"><button data-act="'+subAct+'" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 줄이기">−</button><span class="q">'+q+'</span><button data-act="'+addAct+'" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 늘리기">+</button></div>';
+    } else {
+      right='<button class="addbtn" data-act="'+addAct+'" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 담기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>';
+    }
+    return '<div class="menu-row'+(q?' in':'')+(m.soldout?' off':'')+'">'
+      +dishThumb(m)
+      +'<div class="menu-info"><b>'+esc(m.name)+(!menuKitchen(m)?' <span class="badge" style="font-size:9px">🥤 주방 제외</span>':'')+'</b><span>'+esc(m.desc)+'</span><div class="price">'+won(m.price)+'</div></div>'
+      +right+'</div>';
+  }).join('');
+}
+function kdsNewReset(table){ kdsNew={table:Number(table)||1,lines:[],memo:'',cat:'전체'}; }
+function kdsNewQtyOf(mid){ for(var i=0;i<kdsNew.lines.length;i++){ if(kdsNew.lines[i].mid===mid) return kdsNew.lines[i].qty; } return 0; }
+function kdsNewTotal(){ return sum(kdsNew.lines,function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
+function kdsNewAdd(mid){
+  var m=menuById(mid); if(!m||m.soldout){ toast('담을 수 없는 메뉴입니다'); return; }
+  var found=null; for(var i=0;i<kdsNew.lines.length;i++){ if(kdsNew.lines[i].mid===m.id) found=kdsNew.lines[i]; }
+  if(found) found.qty+=1;
+  else kdsNew.lines.push({mid:m.id,name:m.name,price:Number(m.price)||0,qty:1});
+}
+function kdsNewSub(mid){
+  for(var i=0;i<kdsNew.lines.length;i++){
+    if(kdsNew.lines[i].mid===mid){ kdsNew.lines[i].qty-=1; if(kdsNew.lines[i].qty<=0) kdsNew.lines.splice(i,1); return; }
+  }
+}
+function kdsNewSheetHTML(){
+  var st=storeById(ui.kdsStore);
+  var tl=tableListOf(ui.kdsStore);
+  if(tl.indexOf(kdsNew.table)<0) tl.push(kdsNew.table);
+  tl.sort(function(a,b){ return a-b; });
+  var chips=tl.map(function(t){ return '<button class="chip'+(t===kdsNew.table?' on':'')+'" data-act="kdsnewtable" data-v="'+t+'">'+t+'번</button>'; }).join('');
+  var lines=kdsNew.lines.map(function(l){
+    return '<div class="oed-line"><div class="nm">'+esc(l.name)+'<span>'+won(l.price)+'</span></div>'
+      +'<div class="stepper"><button data-act="kdsnewsub" data-v="'+l.mid+'" aria-label="줄이기">−</button><span class="q">'+l.qty+'</span><button data-act="kdsnewadd" data-v="'+l.mid+'" aria-label="늘리기">+</button></div>'
+      +'<div class="amt">'+num((Number(l.price)||0)*(Number(l.qty)||0))+'</div></div>';
+  }).join('');
+  var qty=sum(kdsNew.lines,function(l){ return Number(l.qty)||0; });
+  return '<div class="sheet-head"><div><h3>주방 주문 추가</h3><div class="sub">'+esc(st.short)+' · 손님 화면과 같은 메뉴 선택</div></div>'
+    +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>'
+    +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>테이블</b><span class="badge">'+kdsNew.table+'번</span></div>'
+    +'<div class="cto-table">'+chips+'</div></div>'
+    +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+kdsNew.lines.length+'종 '+qty+'개</span></div>'
+    +(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')
+    +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(kdsNewTotal())+'</b>'
+    +(kdsNew.lines.length?'<button class="btn tiny" data-act="kdsnewreset" style="margin-left:auto">비우기</button>':'')+'</div></div>'
+    +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">손님 화면과 같은 ＋/−</span></div>'
+    +'<div class="kds-cats">'+kdsCatChipsHTML(kdsNew.cat||'전체','kdsnewcat')+'</div>'
+    +'<div class="kds-menu">'+kdsMenuRowsHTML(kdsNew.cat||'전체','kdsnewadd','kdsnewsub',kdsNewQtyOf)+'</div></div>'
+    +'<div class="sec-block"><div class="sb-head"><b>주방 메모</b></div>'
+    +'<input class="input" data-input="kdsnewmemo" maxlength="80" placeholder="예) 손님 요청 · 덜 맵게" value="'+esc(kdsNew.memo)+'"></div>'
+    +'<div class="settlebar"><div class="row"><span class="lab">합계</span><span class="val">'+won(kdsNewTotal())+'</span></div>'
+    +'<div class="btns"><button class="btn" data-act="closesheet">취소</button>'
+    +'<button class="btn primary" data-act="kdsnewsend"'+(kdsNew.lines.length?'':' disabled')+'>주방 주문으로 보내기</button></div></div>';
+}
+function renderKdsNewSheet(){
+  if(sheetKind!=='kdsnew') return;
+  var el=$('#sheetContent'); if(!el) return;
+  var top=el.scrollTop||0;
+  el.innerHTML=kdsNewSheetHTML();
+  el.scrollTop=top;
+}
+function kdsNewSend(){
+  var st=storeById(ui.kdsStore);
+  if(!kdsNew.lines.length){ toast('메뉴를 하나 이상 담아 주세요'); return; }
+  var at=new Date().toISOString();
+  var o={ id:uid('ord'), storeId:ui.kdsStore, table:kdsNew.table, no:nextNo(ui.kdsStore),
+          items:kdsNew.lines.map(function(l){ return {mid:l.mid,name:l.name,price:Number(l.price)||0,qty:Number(l.qty)||1}; }),
+          memo:String(kdsNew.memo||'').trim(), source:'kitchen', createdAt:at, confirmedAt:null, phone:'', tk:'' };
+  staffAttach(o);
+  autoConfirmHallOnly(o);
+  save('order',o); S.orders[o.id]=o;
+  var tbl=kdsNew.table;
+  kdsNewReset(tbl);
+  closeSheet();
+  updateTabCount();
+  renderKitchen();
+  notifyNewOrders(st.id);
+  toast('테이블 '+tbl+' · 주방 주문 추가 #'+pad(o.no)+' · '+ahhss(at),'ok');
 }
 function ordEditHTML(){
   var o=S.orders[koed.id];
@@ -7032,8 +7745,10 @@ function ordEditHTML(){
     +'<div class="kline" style="margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);border-bottom:0">'
     +'<div class="nm" style="font-weight:800">합계</div><div class="amt" style="font-weight:700">'+won(oedTotal())+'</div></div>'
     +'<p class="hint" style="margin-top:6px">− 로 0개가 되면 그 항목은 오더에서 빠집니다. 저장하면 카운터 테이블 합계·정산에 바로 반영됩니다.</p></div>'
-    +'<div class="sec-block"><div class="sb-head"><b>메뉴 추가</b><span class="badge">터치해서 담기</span></div>'
-    +'<div class="mtiles">'+menuTilesHTML('koeadd',oedQtyOf)+'</div>'
+    +'<div class="sec-block"><div class="sb-head"><b>메뉴 추가</b><span class="badge">손님 화면과 같은 ＋/−</span></div>'
+    +'<div class="kds-cats">'+kdsCatChipsHTML(koed.cat||'전체','koecat')+'</div>'
+    +'<div class="kds-menu">'+kdsMenuRowsHTML(koed.cat||'전체','koeadd','koesub',oedQtyOf)+'</div>'
+    +'<p class="hint" style="margin-top:7px">손님 메뉴판과 같은 모양입니다 · 메뉴를 누르면 1개씩 담기고, 담긴 메뉴는 −/＋로 수량을 조절합니다.</p>'
     +'<select class="input" data-act="koemenu" style="margin-top:8px;height:40px;font-size:12.5px"><option value="">목록에서 고르기…</option>'+menuOpts+'</select></div>'
     +'<div class="sec-block"><div class="sb-head"><b>주방 메모</b></div>'
     +'<input class="input" data-input="koememo" maxlength="80" placeholder="예) 덜 맵게 · 소스 따로" value="'+esc(koed.memo)+'"></div>'
@@ -7056,11 +7771,13 @@ function oedSave(){
   o.items=lines.map(function(l){ return {mid:l.mid,name:l.name,price:Number(l.price)||0,qty:Number(l.qty)||1}; });
   o.memo=String(koed.memo||'').trim();
   o.editedAt=new Date().toISOString();
+  if(!o.editLog) o.editLog=[];
+  o.editLog.push({ at:o.editedAt, by:(ui.role||'kitchen'), table:o.table, note:'수정 저장' });
   save('order',o);
   S.orders[o.id]=o;
   closeSheet();
   render();
-  toast('테이블 '+o.table+' · 오더 #'+pad(o.no)+' 수정 저장 · '+won(totalOf(o.items)),'ok');
+  toast('테이블 '+o.table+' · 오더 #'+pad(o.no)+' 수정 저장 · '+won(totalOf(o.items))+' · '+ahhss(o.editedAt),'ok');
 }
 
 /* ═════════════════════ admin ═════════════════════ */
@@ -7190,6 +7907,11 @@ function noticeEditorHTML(st, scope){
 function storeInfoHTML(st){
   return '<div class="formrow" style="margin-top:2px"><label>가게 이름</label>'
     +'<input class="input" data-input="storename" maxlength="30" value="'+esc(st.name)+'" placeholder="예) 한상 이천본점"></div>'
+    +'<div class="formrow"><label>매장 좌표 (위도 · 경도) · 손님 QR 주문 반경 '+GEO_RADIUS+'m 기준</label>'
+    +'<div class="add-row" style="margin-top:0"><input class="input" data-input="storelat" inputmode="decimal" placeholder="위도 (예: 37.267)" value="'+esc(st.lat!=null?st.lat:'')+'">'
+    +'<input class="input" data-input="storelng" inputmode="decimal" placeholder="경도 (예: 127.497)" value="'+esc(st.lng!=null?st.lng:'')+'"></div>'
+    +'<div class="actions" style="margin-top:6px"><button class="btn small" data-act="storehere">현재 이 기기 위치로 매장 좌표 저장</button></div>'
+    +'<p class="hint" style="margin-top:5px">지도 앱에서 매장 위치를 길게 눌러 나오는 위도·경도를 그대로 넣어도 됩니다. 손님 QR 주문은 이 좌표에서 반경 '+GEO_RADIUS+'m 안이고 위치 확인이 됐을 때만 허용됩니다.</p></div>'
     +'<div class="formrow"><label>최상단 가게 대표 사진</label>'
     +'<div class="coverbox">'+(st.cover?'<img src="'+st.cover+'" alt="'+esc(st.name)+' 가게 사진">':('<div class="shart">'+shopArtSVG()+'</div>'))
     +'<span class="cvtag">'+(st.cover?'등록된 사진':'기본 간판 일러스트')+'</span></div>'
@@ -7327,7 +8049,17 @@ function bkRestHTML(){
     +'<div class="bkcard">'
     +'<div class="actions"><button class="btn primary" data-act="backupnow" style="flex:1.4">지금 DB 백업 다운로드</button>'
     +'<button class="btn" data-act="backuprefresh">이력 새로고침</button></div>'
-    +'<p class="bkhint">지점·메뉴·주문·정산·사진까지 <b>hall-order-backup-YYYY-MM-DD.json</b> 한 파일로 내려받습니다. 서버에도 같은 스냅샷이 backups/ 에 남습니다.</p>'
+    +'<p class="bkhint">지점·메뉴·주문·정산·사진까지 <b>hall-order-backup-YYYY-MM-DD_HHMM.json</b> 한 파일로 내려받습니다(같은 날 여러 번 받아도 시:분으로 구분). 서버에도 같은 스냅샷이 backups/ 에 남습니다.</p>'
+    +'</div>';
+
+  /* v14 · 이 기기에 바로 저장 · 복구 (localStorage + 앱 내부 저장소) */
+  var dv=bkDeviceInfo();
+  var card2b='<div class="sec-title">📱 이 기기 저장본 <span class="n">인터넷 없이 이 기기에서 바로 복구</span></div>'
+    +'<div class="bkcard">'
+    +'<div class="bkdev">'+(dv.at?('마지막 저장 · <b>'+esc(bkWhen(dv.at))+'</b><br>'+esc(bkCountsText(dv.counts))):'아직 이 기기에 저장된 저장본이 없습니다 · 아래 버튼으로 지금 저장하세요')+'</div>'
+    +'<div class="actions" style="margin-top:8px"><button class="btn primary" data-act="devicebackup" style="flex:1">📱 이 기기에 지금 저장</button>'
+    +'<button class="btn" data-act="devicerestore"'+(dv.at?'':' disabled')+'>♻️ 이 기기 저장본으로 복구</button></div>'
+    +'<p class="bkhint">서버에서 받아오거나 메뉴·주문·정산·장부가 바뀔 때마다 이 기기(localStorage + 안드로이드 앱 저장소)에 최신 전체 스냅샷을 자동 보관합니다. Render 서버가 재시작으로 비었을 때도 파일 찾기 없이 버튼 한 번으로 이 기기 저장본을 서버로 복구합니다.</p>'
     +'</div>';
 
   var card3='<div class="sec-title">③ 새 기기에서 1클릭 DB 복구</div>'
@@ -7340,7 +8072,7 @@ function bkRestHTML(){
   var card4='<div class="sec-title">④ 최근 백업 이력 <span class="n">'+((BK.snaps&&BK.snaps.length)?BK.snaps.length+'건':'없음')+'</span></div>'
     +'<div class="bkcard">'+bkHistoryHTML(BK.snaps)+'</div>';
 
-  return card2+card3+card4;
+  return card2+card2b+card3+card4;
 }
 function adminTabsHTML(){
   var sched=bkSchedule(), on=!!sched.on, pend=0;
@@ -7401,7 +8133,88 @@ function bkSetTarget(v){
   var t=(v==='server')?'server':'drive';
   bkSaveSchedule({target:t},'백업 대상 · '+bkTargetLabel(t));
 }
-function bkFileName(){ return 'hall-order-backup-'+dkey(new Date())+'.json'; }
+/* ═════════════════════ v14 · 📱 이 기기에 저장 · 복구 (localStorage + 앱 내부 저장소) ═════════════════════ */
+var DEVICE_BK_T={ t:null };
+function deviceBackupKey(){ return 'hos.deviceBackup.'+hoTenantKey(); }
+function deviceBackupAppKey(){ return 'DEVICE_'+hoTenantKey(); }
+function deviceBackupData(){
+  var data={stores:[],menus:[],orders:[],extras:[],settles:[],meta:[]}, k;
+  data.stores=S.stores.slice();
+  data.menus=S.menu.slice();
+  for(k in S.orders) data.orders.push(S.orders[k]);
+  for(k in S.extras) data.extras.push(S.extras[k]);
+  for(k in S.settles) data.settles.push(S.settles[k]);
+  for(k in S.meta) data.meta.push(S.meta[k]);
+  var counts={stores:data.stores.length,menus:data.menus.length,orders:data.orders.length,
+              extras:data.extras.length,settles:data.settles.length,meta:data.meta.length};
+  return { version:1, app:'hall-order-saas', deviceBackup:true, created_at_iso:new Date().toISOString(),
+           rev:(SYNC.rev|0), seeded:true, counts:counts, data:data, blobs:{}, settings:{backup:bkSchedule()} };
+}
+function deviceBackupNow(reason){
+  var snap;
+  try{ snap=deviceBackupData(); }catch(e){ return false; }
+  var txt='';
+  try{ txt=JSON.stringify(snap); }catch(e){ return false; }
+  var ok=LS.set(deviceBackupKey(), snap);
+  try{ if(window.HOBridge&&typeof window.HOBridge.saveDeviceBackup==='function') window.HOBridge.saveDeviceBackup(hoTenantKey(), txt); }catch(e){}
+  try{ BK.device={at:snap.created_at_iso, counts:snap.counts}; }catch(e){}
+  return ok;
+}
+function deviceBackupSoon(){
+  if(typeof SYNC!=='undefined'&&SYNC.applying) return;
+  if(DEVICE_BK_T.t) return;   /* 이미 예약돼 있으면 한 번만 */
+  try{ DEVICE_BK_T.t=setTimeout(function(){ DEVICE_BK_T.t=null; deviceBackupNow('auto'); }, 1500); }catch(e){}
+}
+function deviceHookSave(k,m,v){
+  if(typeof k!=='string') return;
+  if(k.indexOf(K.store)!==0 && k.indexOf(K.mitem)!==0 && k.indexOf(K.order)!==0 && k.indexOf(K.extra)!==0 && k.indexOf(K.settle)!==0 && k.indexOf(K.meta)!==0) return;
+  if(typeof SYNC!=='undefined'&&SYNC.applying) return;
+  deviceBackupSoon();
+}
+function deviceBackupRead(){
+  var snap=null;
+  try{ snap=LS.get(deviceBackupKey(), null); }catch(e){ snap=null; }
+  if(!snap||!snap.data){
+    try{
+      if(window.HOBridge&&typeof window.HOBridge.loadDeviceBackup==='function'){
+        var raw=String(window.HOBridge.loadDeviceBackup(hoTenantKey())||'');
+        if(raw&&raw.length>10) snap=JSON.parse(raw);
+      }
+    }catch(e){ snap=null; }
+  }
+  return snap;
+}
+function bkDeviceInfo(){
+  var snap=deviceBackupRead();
+  if(!snap||!snap.data) return {at:'', counts:null, snap:null};
+  return {at:snap.created_at_iso||'', counts:bkCountsOf(snap), snap:snap};
+}
+function deviceBackupManual(){
+  var ok=deviceBackupNow('manual');
+  if(ok){
+    var dv=bkDeviceInfo();
+    BK.err=''; BK.ok='이 기기에 저장했습니다 · '+bkWhen(dv.at)+' · '+bkCountsText(dv.counts);
+    try{ bkPaint(); }catch(e){}
+    toast('📱 이 기기에 저장 완료 · '+bkWhen(dv.at),'ok');
+  } else {
+    try{ bkPaint(); }catch(e){}
+    toast('이 기기에 저장하지 못했습니다 · 저장 공간을 확인해 주세요');
+  }
+}
+function deviceBackupRestore(){
+  var dv=bkDeviceInfo();
+  if(!dv.snap){ toast('이 기기에 저장된 저장본이 없습니다 · 먼저 이 기기에 지금 저장을 눌러 주세요'); return; }
+  var bad=bkValidate(dv.snap);
+  if(bad){ toast(bad); return; }
+  BK.err='';BK.ok='';
+  BK.pend={ backup:dv.snap, name:'이 기기 저장본 '+bkWhen(dv.at), counts:bkCountsOf(dv.snap) };
+  bkDoRestore();
+}
+/* v14 · 백업 파일명 — 날짜 + 시:분(HHMM)까지 넣어 같은 날 여러 번 받아도 구분되고 찾기 쉽게 */
+function bkFileName(){
+  var n=new Date();
+  return 'hall-order-backup-'+dkey(n)+'_'+pad(n.getHours())+pad(n.getMinutes())+'.json';
+}
 function bkSnapshotLocal(){
   var data={stores:[],menus:[],orders:[],extras:[],settles:[],meta:[]}, k;
   data.stores=S.stores.slice();
@@ -8580,7 +9393,7 @@ function noticeEditSheetHTML(st){
 }
 
 /* ═════════════════════ 메뉴 관리 ═════════════════════ */
-function mgReset(){ mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1',vis:'all'}; mgDel=null; }
+function mgReset(){ mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true}; mgDel=null; }
 /* v3 · 카운터 메뉴 편집 권한(최종관리자가 지점별로 켜고 끈다) */
 function mgScopeStore(scope){
   return storeById(scope==='admin'?ui.adminStore:ui.ctStore);
@@ -8659,19 +9472,20 @@ function mgSave(){
   var cat=String(mgDraft.cat||'').trim()||'기타';
   var desc=String(mgDraft.desc||'').trim();
   var vis=(mgDraft.vis==='counter')?'counter':'all';
+  var kitchen=(mgDraft.kitchen!==false);
   if(mgDraft.id){
     var m=menuById(mgDraft.id);
     if(!m){ toast('메뉴를 찾지 못했습니다'); return; }
-    m.name=name; m.price=price; m.cat=cat; m.desc=desc; m.vis=vis;
+    m.name=name; m.price=price; m.cat=cat; m.desc=desc; m.vis=vis; m.kitchen=kitchen;
     m.photos=mgDraft.photos.slice(0,3); m.icon=mgDraft.icon; m.tone=mgDraft.tone;
     if(!saveMenuItem(m)){ toast('저장 공간이 부족합니다 · 사진을 줄여 주세요'); return; }
-    toast('메뉴를 수정했습니다 · '+esc(name),'ok');
+    toast('메뉴를 수정했습니다 · '+esc(name)+' · '+(kitchen?'🍳 주방 전송':'🥤 홀 바로제공(주방 제외)'),'ok');
   }else{
-    var nm={ id:uid('m'), cat:cat, name:name, price:price, desc:desc, vis:vis, sortOrder:sortOrderMax()+10,
+    var nm={ id:uid('m'), cat:cat, name:name, price:price, desc:desc, vis:vis, kitchen:kitchen, sortOrder:sortOrderMax()+10,
              icon:mgDraft.icon, tone:mgDraft.tone, photos:mgDraft.photos.slice(0,3), soldout:false };
     if(!saveMenuItem(nm)){ toast('저장 공간이 부족합니다 · 사진을 줄여 주세요'); return; }
     S.menu.push(nm);
-    toast('메뉴를 추가했습니다 · '+esc(name)+(vis==='counter'?' (카운터 전용)':''),'ok');
+    toast('메뉴를 추가했습니다 · '+esc(name)+(vis==='counter'?' (카운터 전용)':'')+(kitchen?' · 🍳 주방 전송':' · 🥤 홀 바로제공'),'ok');
   }
   mgReset();
   renderMenuAdmin();
@@ -8693,10 +9507,19 @@ function mgToggleSold(id){
   renderMenuAdmin();
   toast(m.name+(m.soldout?' · 품절 처리':' · 판매 재개'));
 }
+/* v14 · 메뉴별 주방 전송 여부 토글 (🍳 주방 전송 ↔ 🥤 홀 바로제공) */
+function mgToggleKitchen(id){
+  if(!canEditMenu(ui.role)){ menuEditBlocked(); return; }
+  var m=menuById(id); if(!m) return;
+  m.kitchen=!menuKitchen(m);
+  saveMenuItem(m);
+  renderMenuAdmin();
+  toast(m.name+(m.kitchen?' · 🍳 주방 전송':' · 🥤 홀 바로제공(주방 제외)'),'ok');
+}
 function mgPick(id){
   var m=menuById(id); if(!m) return;
   mgDraft={ id:m.id, name:m.name, price:String(m.price), cat:m.cat, desc:m.desc||'', vis:(m.vis==='counter'?'counter':'all'),
-            photos:(m.photos||[]).slice(0,3), icon:m.icon||'pot', tone:m.tone||'c1' };
+            kitchen:menuKitchen(m), photos:(m.photos||[]).slice(0,3), icon:m.icon||'pot', tone:m.tone||'c1' };
   mgDel=null;
   renderMenuAdmin();
 }
@@ -8724,12 +9547,13 @@ function menuAdminHTML(scope){
         +'<button class="btn tiny mgmv" data-act="mgup" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 위로" title="위로"'+(mi<=0?' disabled':'')+'>↑</button>'
         +'<button class="btn tiny mgmv" data-act="mgdown" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 아래로" title="아래로"'+(mi>=list.length-1?' disabled':'')+'>↓</button>'
         +'<button class="btn tiny" data-act="mgpick" data-v="'+m.id+'">수정</button>'
+        +'<button class="btn tiny" data-act="mgkitchen" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 주방 전송 여부" title="주방 전송 여부">'+(menuKitchen(m)?'🍳 주방':'🥤 홀')+'</button>'
         +'<button class="btn tiny" data-act="mgsold" data-v="'+m.id+'">'+(m.soldout?'재개':'품절')+'</button>'
         +'<button class="btn tiny" data-act="mgdel" data-v="'+m.id+'" aria-label="삭제" style="color:var(--tomato);padding:0 7px">'+ICONS.trash+'</button></div>';
     }
     return '<div class="mg-row'+(m.soldout?' off':'')+(editing?' editing':'')+'">'
       +'<div class="mg-thumb">'+((m.photos&&m.photos[0])?'<img src="'+m.photos[0]+'" alt="">':(ICONS[m.icon]||ICONS.plate))+'</div>'
-      +'<div class="mg-nm"><b>'+esc(m.name)+(isCounterOnly(m)?' <span class="badge warn" style="font-size:9px">카운터 전용</span>':'')+'</b><span>'+esc(m.cat)+' · '+num(m.price)+'원 · 사진 '+((m.photos||[]).length)+'/3'+(m.soldout?' · 품절':'')+'</span></div>'
+      +'<div class="mg-nm"><b>'+esc(m.name)+(isCounterOnly(m)?' <span class="badge warn" style="font-size:9px">카운터 전용</span>':'')+(menuKitchen(m)?' <span class="badge ok" style="font-size:9px">🍳 주방 전송</span>':' <span class="badge" style="font-size:9px">🥤 홀 바로제공</span>')+'</b><span>'+esc(m.cat)+' · '+num(m.price)+'원 · 사진 '+((m.photos||[]).length)+'/3'+(m.soldout?' · 품절':'')+(menuKitchen(m)?'':' · 주방 제외')+'</span></div>'
       +tools+'</div>';
   }).join('');
   var thumbs=mgDraft.photos.map(function(p,i){
@@ -8744,6 +9568,9 @@ function menuAdminHTML(scope){
   var visSeg='<div class="row"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">노출 대상</span>'
     +'<div class="seg" style="flex:1"><button data-act="mgvis" data-v="all" class="'+(mgDraft.vis!=='counter'?'on':'')+'">주문자+카운터</button>'
     +'<button data-act="mgvis" data-v="counter" class="'+(mgDraft.vis==='counter'?'on':'')+'">카운터 전용</button></div></div>';
+  var kitchenSeg='<div class="row"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">주방 전송 여부</span>'
+    +'<div class="seg" style="flex:1"><button data-act="mgkform" data-v="on" class="'+(mgDraft.kitchen!==false?'on':'')+'">🍳 주방 전송</button>'
+    +'<button data-act="mgkform" data-v="off" class="'+(mgDraft.kitchen===false?'on':'')+'">🥤 홀 바로제공(주방 제외)</button></div></div>';
   var form=canEdit
     ? '<div class="mg-form">'
       +'<div class="row" style="justify-content:space-between">'
@@ -8757,7 +9584,8 @@ function menuAdminHTML(scope){
         +'<input class="input" data-input="mgdesc" placeholder="설명 (선택)" value="'+esc(mgDraft.desc)+'" style="flex:2;min-width:120px"></div>'
       +'<datalist id="'+catId+'">'+cats.map(function(c){ return '<option value="'+esc(c)+'"></option>'; }).join('')+'</datalist>'
       +visSeg
-      +'<p class="mg-hint">카운터 전용 메뉴는 주문자 QR 메뉴판·음성 주문에 나오지 않고, 카운터에서만 주문·추가할 수 있습니다.</p>'
+      +kitchenSeg
+      +'<p class="mg-hint">카운터 전용 메뉴는 주문자 QR 메뉴판·음성 주문에 나오지 않고, 카운터에서만 주문·추가할 수 있습니다. <b>🥤 홀 바로제공(주방 제외)</b>은 주방 전송 없이 카운터 테이블·정산에만 합산되어 주방 화면과 알림에 뜨지 않습니다.</p>'
       +'<div class="row"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">사진이 없을 때 기본 일러스트</span>'
         +'<div class="mg-artpick">'+arts+'</div></div>'
       +'<div class="row" style="margin-top:9px"><button class="btn primary" data-act="mgsave" style="flex:1">'+(mgDraft.id?'수정 저장':'메뉴 추가')+'</button>'
@@ -8900,6 +9728,8 @@ function handleClick(e){
   if(act==='backuptime'){ bkSetTime(v); return; }
   if(act==='backuptarget'){ bkSetTarget(v); return; }
   if(act==='backupnow'){ bkDownload(); return; }
+  if(act==='devicebackup'){ deviceBackupManual(); return; }
+  if(act==='devicerestore'){ deviceBackupRestore(); return; }
   if(act==='backuprefresh'){ bkLoad(true); toast('백업 이력을 새로 불러왔습니다'); return; }
   if(act==='backuprestore'){ bkDoRestore(); return; }
   if(act==='backupcancel'){ BK.pend=null; BK.err=''; bkPaint(); toast('복구를 취소했습니다'); return; }
@@ -9087,10 +9917,21 @@ function handleClick(e){
   /* counter */
   if(act==='ctab'){ ui.ctab=v; renderCounter(); return; }
   if(act==='tablesheet'){
-    tsheet={table:Number(v),pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0};
+    tsheet={table:Number(v),pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,
+            credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''};
     xtra.pick=''; xtra.qty=1;
     splitReset(Number(v));
     openSheet(tableSheetHTML(),'table'); return;
+  }
+  /* v14 · 주방 주문(주주문) 수량 +/− — 카운터 조정으로 시각과 함께 기록 */
+  if(act==='kadj'){
+    if(ui.guest) return;
+    var kj=counterAdjustOrder(v, el.dataset.i, d);
+    if(kj){
+      renderTableSheet();
+      toast('테이블 '+tsheet.table+' · '+kj.item+' '+(Number(d)>0?'+1':'−1')+(kj.removedOrder?' · 주문 비움':'')+' · 카운터 조정 '+ahhss(new Date().toISOString()),'ok');
+    }
+    return;
   }
   /* v5 · 카운터 추가 · 펼치기/접기 · 타일 누르면 +1 · 선택형 수량 추가 */
   if(act==='xtoggle'){
@@ -9103,7 +9944,7 @@ function handleClick(e){
     if(ui.guest) return;
     var xm=menuById(v);
     if(!xm||xm.soldout){ toast('담을 수 없는 메뉴입니다'); return; }
-    var xline=addExtra(xm.name,xm.price,1,tsheet.table);
+    var xline=addExtra(xm.name,xm.price,1,tsheet.table,{type:'extra_add'});
     renderTableSheet();
     toast('테이블 '+tsheet.table+' · '+xm.name+' ×1 추가'+(xline?' · 이 테이블 '+xline.qty+'개':''),'ok');
     return;
@@ -9112,7 +9953,7 @@ function handleClick(e){
   if(act==='xpickadd'){
     var pm=xtra.pick?menuById(xtra.pick):null;
     if(!pm){ toast('추가할 메뉴를 먼저 골라 주세요'); return; }
-    addExtra(pm.name,pm.price,Number(xtra.qty)||1,tsheet.table);
+    addExtra(pm.name,pm.price,Number(xtra.qty)||1,tsheet.table,{type:'extra_add'});
     renderTableSheet();
     toast('테이블 '+tsheet.table+' · '+pm.name+' ×'+xtra.qty+' 추가','ok');
     return;
@@ -9121,22 +9962,47 @@ function handleClick(e){
   if(act==='unmerge'){ unmergeTable(tsheet.table); return; }
   if(act==='xqty'){
     var x=S.extras[v]; if(!x) return;
-    x.qty+=Number(d);
-    if(x.qty<=0){ LS.del(K.extra+v); delete S.extras[v]; }
-    else{ save('extra',x); }
+    var xb=Number(x.qty)||0, xd=Number(d), xa=xb+xd, xat=new Date().toISOString();
+    if(xa<=0){
+      cadjRecord(x.storeId,{type:'extra_adj',table:x.table,name:x.name,price:x.price,deltaQty:-xb,deltaAmount:-x.price*xb,qty:0,at:xat});
+      LS.del(K.extra+v); delete S.extras[v];
+    } else {
+      x.qty=xa; x.at=xat; x.updatedAt=xat;
+      save('extra',x);
+      cadjRecord(x.storeId,{type:'extra_adj',table:x.table,name:x.name,price:x.price,deltaQty:xd,deltaAmount:x.price*xd,qty:xa,at:xat});
+    }
     renderTableSheet(); return;
   }
-  if(act==='xdel'){ LS.del(K.extra+v); delete S.extras[v]; renderTableSheet(); return; }
-  if(act==='xadd'){
-    var nm=(tsheet.draft.name||'').trim(), pr=parseInt((tsheet.draft.price||'').replace(/[^\d]/g,''),10);
-    if(!nm){ toast('추가할 항목명을 입력해 주세요'); return; }
-    addExtra(nm,isNaN(pr)?0:pr,1);
-    tsheet.draft={name:'',price:''};
-    renderTableSheet();
-    toast('카운터 항목 추가 · '+nm);
-    return;
+  if(act==='xdel'){
+    var xd0=S.extras[v];
+    if(xd0) cadjRecord(xd0.storeId,{type:'extra_del',table:xd0.table,name:xd0.name,price:xd0.price,deltaQty:-xd0.qty,deltaAmount:-xd0.price*xd0.qty,qty:0,at:new Date().toISOString()});
+    LS.del(K.extra+v); delete S.extras[v]; renderTableSheet(); return;
   }
-  if(act==='ask'){ tsheet.confirm=true; renderTableSheet(); return; }
+  if(act==='xadd'){ addManualExtra(); return; }
+  if(act==='xpreset'){ tsheet.draft={name:String(v||''),price:''}; renderTableSheet(); toast((v||'')+' · 금액을 입력하고 ＋ 바로 추가'); return; }
+  if(act==='xfast'){
+    var fp=String(v||'').split('|'), fnm=fp[0], fpr=parseInt(fp[1],10)||0;
+    if(!fnm) return;
+    var fx=addExtra(fnm,fpr,1,tsheet.table,{type:'direct_add'});
+    renderTableSheet(); toast('카운터 항목 추가 · '+fnm+' · '+won(fpr)+' · '+ahhss(fx&&fx.at),'ok'); return;
+  }
+  if(act==='crkind'){
+    tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+    tsheet.credit.kind=(v==='monthly')?'monthly':'credit'; tsheet.confirm=false; renderTableSheet(); return;
+  }
+  if(act==='ask'){
+    var dd0=tableData(ui.ctStore,tsheet.table);
+    if((tsheet.pay||'카드')==='외상'){
+      var c0=tsheet.credit||{};
+      if(!String(c0.customer||'').trim()){ toast('외상 · 월결제 거래처/손님명을 입력해 주세요'); return; }
+    }
+    if((tsheet.pay||'카드')==='선결제 차감'){
+      var p0=tsheet.prepaid?prepaidById(tsheet.prepaid):null;
+      if(!p0){ toast('선결제 고객을 먼저 골라 주세요'); return; }
+      if((Number(p0.balance)||0)<dd0.total){ toast('선결제 잔액이 부족합니다 · 부족액 '+won(dd0.total-(Number(p0.balance)||0))); return; }
+    }
+    tsheet.confirm=true; renderTableSheet(); return;
+  }
   if(act==='settlecancel'){ tsheet.confirm=false; renderTableSheet(); return; }
   if(act==='settle'){ doSettle(); return; }
 
@@ -9154,7 +10020,7 @@ function handleClick(e){
   if(act==='scancel'){ ssheet.confirm=true; renderSettleSheet(); return; }
   if(act==='scancelno'){ ssheet.confirm=false; renderSettleSheet(); return; }
   if(act==='scancelok'){ cancelSettle(); return; }
-  if(act==='pay'){ tsheet.pay=v; renderTableSheet(); return; }
+  if(act==='pay'){ tsheet.pay=v; tsheet.confirm=false; renderTableSheet(); return; }
   if(act==='bill'){ openSheet(billHTML(Number(v)),'bill'); return; }
   if(act==='print'){ toast('프린터 브릿지 연동 전입니다 · 미리보기로 확인하세요'); return; }
   if(act==='quick'){
@@ -9167,6 +10033,39 @@ function handleClick(e){
       inp.value = inp.dataset.input==='rfrom'?ui.range.from:ui.range.to;
     });
     var rb=$('#rangeBox'); if(rb) rb.innerHTML=rangeResultHTML();
+    return;
+  }
+  /* v14 · 📒 외상 · 월결제 · 선결제 기록부 */
+  if(act==='crcollectpay'){ creditUI.method=(v==='현금')?'현금':'카드'; renderCounter(); return; }
+  if(act==='crcollect'){ collectCreditOne(v, creditUI.method); return; }
+  if(act==='crcustcollect'){ var cc0=creditCustomerDecode(v); collectCreditCustomer(cc0.customer, cc0.phone, creditUI.method); return; }
+  if(act==='ppmethod'){ creditUI.ppMethod=(v==='현금')?'현금':'카드'; renderCounter(); return; }
+  if(act==='ppfill'){
+    var pp0=prepaidById(v);
+    if(pp0){ creditUI.ppName=pp0.name; creditUI.ppPhone=pp0.phone||''; creditUI.ppAmount=''; creditUI.ppMemo=pp0.memo||''; renderCounter(); toast('충전할 금액을 입력하고 선결제 등록 / 충전을 눌러 주세요'); }
+    return;
+  }
+  if(act==='ppcharge'){
+    var ppn=String(creditUI.ppName||'').trim(), ppp=String(creditUI.ppPhone||'').trim();
+    var ppa=parseInt(String(creditUI.ppAmount||'').replace(/[^\d]/g,''),10)||0;
+    var pres=prepaidCharge(ui.ctStore, ppn, ppp, ppa, creditUI.ppMethod, creditUI.ppMemo);
+    if(pres){
+      creditUI.ppName=''; creditUI.ppPhone=''; creditUI.ppAmount=''; creditUI.ppMemo='';
+      renderCounter();
+      toast('선결제 등록 · '+pres.name+' · 충전 '+won(ppa)+' · 잔액 '+won(pres.balance)+' · '+ahhss(pres.updatedAt),'ok');
+    }
+    return;
+  }
+  if(act==='storehere'){
+    if(typeof navigator==='undefined'||!navigator.geolocation){ toast('이 화면에서는 위치 확인을 쓸 수 없습니다'); return; }
+    toast('현재 위치로 매장 좌표를 확인하는 중…');
+    navigator.geolocation.getCurrentPosition(function(p){
+      var stH=editStore();
+      stH.lat=Number(p.coords.latitude); stH.lng=Number(p.coords.longitude);
+      save('store',stH);
+      if(ui.role==='admin') renderAdmin(); else renderCounter();
+      toast('매장 좌표 저장 · '+stH.lat.toFixed(5)+', '+stH.lng.toFixed(5)+' · 반경 '+GEO_RADIUS+'m','ok');
+    },function(){ toast('위치를 확인하지 못했습니다 · 권한을 허용해 주세요'); },{enableHighAccuracy:true,timeout:8000,maximumAge:30000});
     return;
   }
   if(act==='promotoggle'){
@@ -9290,6 +10189,8 @@ function handleClick(e){
   if(act==='mgphdel'){ mgDraft.photos.splice(Number(v),1); renderMenuAdmin(); return; }
   if(act==='mgicon'){ mgDraft.icon=v; renderMenuAdmin(); return; }
   if(act==='mgvis'){ mgDraft.vis=(v==='counter')?'counter':'all'; renderMenuAdmin(); return; }
+  if(act==='mgkitchen'){ mgToggleKitchen(v); return; }
+  if(act==='mgkform'){ mgDraft.kitchen=(v!=='off'); renderMenuAdmin(); return; }
   /* 메뉴 순서 ↑ / ↓ — 관리자·카운터(권한 있을 때) 메뉴 목록에서 */
   if(act==='mgup'||act==='mgdown'){
     if(ui.guest){ toast('QR 손님 화면에서는 메뉴 순서를 바꿀 수 없습니다'); return; }
@@ -9355,7 +10256,17 @@ function handleClick(e){
   }
   if(act==='koedel'){ koed.lines.splice(Number(v),1); renderOrdEditSheet(); return; }
   if(act==='koeadd'){ oedAdd(v); renderOrdEditSheet(); return; }
+  if(act==='koesub'){ oedSub(v); renderOrdEditSheet(); return; }
+  if(act==='koecat'){ koed.cat=v||'전체'; renderOrdEditSheet(); return; }
   if(act==='koesave'){ oedSave(); return; }
+  /* v14 · 주방 주문 추가 — 손님 화면과 같은 메뉴 선택/수량 +/− */
+  if(act==='kdsadd'){ kdsNewReset(ui.table||1); openSheet(kdsNewSheetHTML(),'kdsnew'); return; }
+  if(act==='kdsnewtable'){ kdsNew.table=Number(v)||1; renderKdsNewSheet(); return; }
+  if(act==='kdsnewcat'){ kdsNew.cat=v||'전체'; renderKdsNewSheet(); return; }
+  if(act==='kdsnewadd'){ kdsNewAdd(v); renderKdsNewSheet(); return; }
+  if(act==='kdsnewsub'){ kdsNewSub(v); renderKdsNewSheet(); return; }
+  if(act==='kdsnewreset'){ var kt0=kdsNew.table; kdsNewReset(kt0); renderKdsNewSheet(); return; }
+  if(act==='kdsnewsend'){ kdsNewSend(); return; }
   if(act==='ctotable'){ ctOrder.table=Number(v); renderCtOrderSheet(); return; }
   if(act==='ctoqty'){
     var ci=Number(v), cd2=Number(d), cl=ctOrder.lines[ci];
@@ -9416,7 +10327,13 @@ function handleClick(e){
     return;
   }
 
-  /* v2 · CSV 내보내기 */
+  /* v14 · 기간 설정 매출 상세 다운로드 (기존 엑셀 내보내기 버튼들은 이 하나로 통합) */
+  if(act==='csvrange'){
+    var s4=storeById(ui.ctStore), rf=ui.range.from||dkey(new Date()), rt=ui.range.to||dkey(new Date());
+    csvDownload(csvFileBase(s4.id,'매출상세',rf+'_'+rt)+'.csv', csvRangeDetail(s4.id,rf,rt));
+    return;
+  }
+  /* v2 · 예전 CSV 내보내기(버튼은 제거, 핸들러는 호환용으로 유지) */
   if(act==='csvdaily'){
     var s1=storeById(ui.ctStore);
     csvDownload(csvFileBase(s1.id,'일매출',dkey(new Date()))+'.csv', csvDaily(s1.id)); return;
@@ -9495,6 +10412,13 @@ function handleChange(e){
   }
   if(el.dataset&&el.dataset.input==='bktime'){ bkSetTime(el.value); return; }
   if(el.dataset.act==='mergepick'){ tsheet.mergeTo=Number(el.value)||0; renderTableSheet(); return; }
+  if(el.dataset.act==='crpick'){
+    tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+    var crc=creditCustomerDecode(el.value||'');
+    if(crc.customer){ tsheet.credit.customer=crc.customer; tsheet.credit.phone=crc.phone||''; }
+    renderTableSheet(); return;
+  }
+  if(el.dataset.act==='pppick'){ tsheet.prepaid=el.value||''; tsheet.confirm=false; renderTableSheet(); return; }
   if(el.dataset.act==='splitpick'){ split.moveTo=Number(el.value)||0; renderSplitSheet(); return; }
   if(el.dataset.act==='saddmenu'&&el.value){
     var sm=menuById(el.value);
@@ -9555,8 +10479,26 @@ function handleInput(e){
   }
   if(kind==='ctomemo'){ ctOrder.memo=el.value; return; }
   if(kind==='koememo'){ koed.memo=el.value; return; }
+  if(kind==='kdsnewmemo'){ kdsNew.memo=el.value; return; }
   if(kind==='xname'){ tsheet.draft.name=el.value; return; }
   if(kind==='xprice'){ tsheet.draft.price=el.value; return; }
+  if(kind==='crcustomer'||kind==='crphone'||kind==='crmemo'){
+    tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+    if(kind==='crcustomer') tsheet.credit.customer=el.value;
+    else if(kind==='crphone') tsheet.credit.phone=el.value;
+    else tsheet.credit.memo=el.value;
+    return;
+  }
+  if(kind==='ppname'){ creditUI.ppName=el.value; return; }
+  if(kind==='ppphone'){ creditUI.ppPhone=el.value; return; }
+  if(kind==='ppamount'){ creditUI.ppAmount=el.value; return; }
+  if(kind==='ppmemo'){ creditUI.ppMemo=el.value; return; }
+  if(kind==='storelat'||kind==='storelng'){
+    var stG=editStore();
+    var gv=parseFloat(String(el.value||'').replace(',','.'));
+    if(!isNaN(gv)){ if(kind==='storelat') stG.lat=gv; else stG.lng=gv; saveSoon(function(){ save('store',stG); }); }
+    return;
+  }
   if(kind==='sline'){
     var li=Number(el.dataset.i), lf=el.dataset.f, line=ssheet.lines[li];
     if(!line) return;
@@ -9617,6 +10559,12 @@ $('#sheetBack').addEventListener('click',closeSheet);
 document.addEventListener('click',function(){ if(!actx&&canAudio()) audioCtx(); },{once:true});
 $('#adClose').addEventListener('click',function(){ if(!$('#adClose').disabled) endAd(); });
 document.addEventListener('keydown',function(e){
+  /* v14 · 없는 항목 빠른 추가: 금액/항목명에서 Enter 를 눌러도 바로 추가 */
+  if(e.key==='Enter' && e.target && e.target.dataset && (e.target.dataset.input==='xname'||e.target.dataset.input==='xprice') && sheetKind==='table'){
+    if(e.preventDefault) e.preventDefault();
+    addManualExtra();
+    return;
+  }
   if(e.key==='Escape'){
     var lbEl=$('#lightbox');
     if(lbEl&&!lbEl.hidden&&lb.id){ lbClose(); return; }
@@ -9651,6 +10599,9 @@ function boot(){
   svrBoot();
   load();
   if(!LS.get(K.seed,false)){ seedData(); load(); }
+  /* v14 · 이 기기 저장본 자동 보관(부팅 직후 + 1분마다) */
+  try{ deviceBackupNow('boot'); }catch(e){}
+  try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} }, 60000); }catch(e){}
   if(brArg){
     var br2=storeMatchCode(brArg);
     if(br2){ ui.store=br2; ui.kdsStore=br2; ui.ctStore=br2; ui.adminStore=br2;
