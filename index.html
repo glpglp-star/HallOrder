@@ -4509,10 +4509,10 @@ function staffPhoneRequired(storeId){
   var st=storeById(storeId||ui.store);
   return !!(st&&st.staffPhoneRequired);
 }
-/* 주방 티켓용 한 줄 · 카운터·내역용 작은 배지 — 닉네임만 있어도 표시 */
+/* 주방 티켓용 인라인 배지 · 카운터·내역용 작은 배지 — 출처 옆에 나란히 배치해 공간 절약 */
 function staffTicketHTML(o){
   if(!o||(!o.staffPhone&&!o.staffName)) return '';
-  return '<div class="tk-staff">👤 직원 <span class="who">'+esc(staffLabelOf(o))+'</span></div>';
+  return '<span class="tk-staff" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;background:var(--pine-soft);color:var(--pine);font-size:11px;font-weight:800;margin:0">👤 '+esc(staffLabelOf(o))+'</span>';
 }
 function staffBadgeHTML(o){
   if(!o||(!o.staffPhone&&!o.staffName)) return '';
@@ -6561,8 +6561,9 @@ function openStaffOrderDone(o){
 function commitOrder(items){
   var store=storeById(ui.store), at=new Date();
   var s=sessGet()||sessStart(true);
+  var src=(!ui.guest&&(ui.lastSource==='qr'||!ui.lastSource))?'staff':(ui.lastSource||'qr');
   var o={ id:uid('ord'), storeId:store.id, table:ui.table, no:nextNo(store.id), items:items,
-          memo:(ui.memo||'').trim(), source:ui.lastSource||'qr', createdAt:at.toISOString(), confirmedAt:null,
+          memo:(ui.memo||'').trim(), source:src, createdAt:at.toISOString(), confirmedAt:null,
           phone:sessPhone()||'', tk:s.token||'' };
   staffAttach(o);   /* v5 · 직원 오더면 담당 직원 휴대폰을 함께 남긴다(손님 주문은 그대로) */
   autoConfirmHallOnly(o);   /* v14 · 주방 제외(kitchen=false) 항목만 있는 주문은 주방 대기 없이 바로 확인 */
@@ -6590,10 +6591,8 @@ function ticketHTML(o){
     +'<span class="tk-when" title="접수 '+hhmmss(new Date(o.createdAt))+' · '+dkey(new Date(o.createdAt))+'">'+hm(new Date(o.createdAt))+'</span>'
     +'<span class="tk-age">'+ageLabel(o.createdAt)+'</span></div>'
     +'<div class="tk-body"><div class="tk-table"><span class="big">'+o.table+'</span><span class="lab">TABLE</span>'
-    +'<span class="tk-src">'+esc(srcLabel(o.source))+'</span></div>'
-    +staffTicketHTML(o)
-    +'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'
-    +(o.phone?maskPhone(o.phone):'번호 미입력')+'</div>'
+    +'<span class="tk-src">'+esc(srcLabel(o.source))+'</span>'+staffTicketHTML(o)+'</div>'
+    +(o.phone?'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'+maskPhone(o.phone)+'</div>':'')
     +items
     +(o.memo?'<div class="tkmemo">메모 · '+esc(o.memo)+'</div>':'')
     +(drop.length?'<div class="tknoself">음료 '+sum(drop,function(x){ return x.qty; })+'개 · 셀프 · 카운터에서 정산 (주방 제외)</div>':'')
