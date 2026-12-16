@@ -1925,6 +1925,11 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 #companyLoginScreen[hidden]{display:none!important}
 #companyLoginScreen .clwrap{width:100%;max-width:430px;margin:auto;display:grid;gap:10px}
 body.hq-locked{overflow:hidden}
+.clpromo-fold{border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);overflow:hidden}
+.clpromo-fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:12px;font-weight:800;color:#eafaf3}
+.clpromo-fold summary::-webkit-details-marker{display:none}
+.clpromo-fold summary span{font-size:11px;opacity:.68;font-weight:600}
+.clpromo-fold[open] .clpromo{border:none;border-top:1px solid rgba(255,255,255,.1);border-radius:0}
 .clroles{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:9px 10px 10px}
 .clroles .crh{display:flex;align-items:baseline;gap:6px;margin-bottom:7px}
 .clroles .crh b{font-size:12px;font-weight:900;letter-spacing:.02em;color:#eafaf3}
@@ -10966,7 +10971,9 @@ function companyLoginHTML(){
   var role=hqRoleOf();
   return '<div class="clwrap">'
     + hqRoleStripHTML()
+    + '<details class="clpromo-fold" open><summary><b>🏢 '+esc(p.company||'홀주문 SaaS')+' · 회사 소개</b><span>눌러서 접기 / 펼치기</span></summary>'
     + hqPromoLandingHTML(p,false)
+    + '</details>'
     + '<div class="clcard">'
     + '<div class="clhead"><b>매장 로그인</b><span>'+esc(hqRoleDef(role).icon+' '+hqRoleDef(role).label)+' 화면으로 들어갑니다 · 매장 아이디와 비밀번호를 넣어 주세요</span></div>'
     + '<div class="clrow"><label>매장 아이디</label><input class="input clid" data-input="hqid" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="예) HS-1001" value="'+esc(hqForm.id||'')+'"></div>'
