@@ -10009,7 +10009,7 @@ function deviceAdminHTML(){
               : '<button class="btn tiny" data-act="devrevoke" data-v="'+esc(d.devId)+'" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">강제 해제</button>'))
       +'</div></div>';
   }).join('');
-  return '<details class="admfold card" style="padding:11px 12px">'
+  return '<details class="admfold card" id="devRegFold" style="padding:11px 12px">'
     +'<summary style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;cursor:pointer;list-style:none"><b style="font-size:12.5px">📱 연결된 기기</b>'
     +'<span class="badge">'+list.length+'대</span>'
     +'<span class="hint" style="margin:0 0 0 auto;font-size:10.5px">눌러서 접고 펼치기 ▾</span></summary>'
@@ -10120,7 +10120,12 @@ function adminPanelHTML(){
     + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
     + fold('advFoldPin','🔒 보안·잠금','최종관리자·카운터 PIN · 카운터 잠금 · 비밀번호 힌트', V_PIN);
 }
+var admFoldOpen={};
 function renderAdmin(){
+  var pan=$('#adminPanel');
+  if(pan&&pan.querySelectorAll){
+    pan.querySelectorAll('details[id]').forEach(function(d){ admFoldOpen[d.id]=!!d.open; });
+  }
   var st=storeById(ui.adminStore);
   var dlc=$('#devLoginCard'); if(dlc) dlc.innerHTML=devLoginCardHTML();
   $('#adminStoreCount').textContent=S.stores.length+'개 지점';
@@ -10132,6 +10137,9 @@ function renderAdmin(){
       +'</button>';
   }).join('');
   $('#adminPanel').innerHTML=adminPanelHTML();
+  if(pan&&pan.querySelectorAll){
+    pan.querySelectorAll('details[id]').forEach(function(d){ if(admFoldOpen[d.id]) d.open=true; });
+  }
   if($('#adminMenuBox')) $('#adminMenuBox').innerHTML=menuAdminHTML('admin');
   /* v11 · 관리자 서브탭 · ☁️ 구글 드라이브 백업 */
   var vw=$('#v-admin'); if(vw&&vw.setAttribute) vw.setAttribute('data-admintab',ADMIN_TAB);
