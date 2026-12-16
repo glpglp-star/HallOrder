@@ -60,7 +60,7 @@
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;width:100%;min-height:100dvh}
 html{-webkit-text-size-adjust:100%}
 body{
   background:var(--bg);color:var(--ink);
@@ -2298,6 +2298,22 @@ body{padding-top:0}
 /* ═════════════════════ v20.11 · 네이티브 스크롤 복원 + 시트·가로 슬라이드만 부드럽게 ═════════════════════ */
 .sheet,#sheetContent{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .rc-scroll,.done-grid,.chiprow,.stbl-chips,.lb-track,.ordl,.subtabs{scroll-behavior:smooth;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+/* v20.57 · #9094 — 핸드폰 기종(초소형/일반/대화면)별 자동 비율·여백 조정 */
+main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4vw,14px);padding-right:clamp(8px,2.4vw,14px)}
+@media (max-width:390px){
+  .appbar-inner{padding:4px 8px;gap:4px}
+  .clock{font-size:10.5px}
+  .devbadge,.devlogout{font-size:10px;padding:3px 7px}
+  .stbl-chips{gap:4px}
+  .stbl{min-width:36px;padding:6px 4px;font-size:12px}
+  .menu-grid.staff-compact{gap:6px}
+  .menu-grid.staff-compact .dish-btn,.menu-grid.staff-compact .kds-menu{padding:7px 8px}
+  .menu-grid.staff-compact .dish-name{font-size:12.5px}
+}
+@media (min-width:430px) and (max-width:767px){
+  .stbl{min-width:42px;padding:8px 7px}
+  .menu-grid.staff-compact .dish-name{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -11011,7 +11027,8 @@ function companyLoginHTML(){
     + hqPromoLandingHTML(p,false)
     + '</details>'
     + '<div class="clcard">'
-    + '<div class="clhead"><b>매장 로그인</b><span>'+esc(hqRoleDef(role).icon+' '+hqRoleDef(role).label)+' 화면으로 들어갑니다 · 매장 아이디와 비밀번호를 넣어 주세요</span></div>'
+    + '<div class="clhead"><b>매장 로그인</b><span>'+esc(hqRoleDef(role).icon+' '+hqRoleDef(role).label)+' 화면으로 들어갑니다 · 매장 서버, 아이디와 비밀번호를 넣어 주세요</span></div>'
+    + '<div class="clrow"><label>매장 서버 주소</label><input class="input" data-input="hqserver" type="url" autocomplete="off" autocapitalize="none" placeholder="https://hallorder.onrender.com" value="'+esc(hqForm.server||hoServerBase()||'https://hallorder.onrender.com')+'"></div>'
     + '<div class="clrow"><label>매장 아이디</label><input class="input clid" data-input="hqid" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="예) HS-1001" value="'+esc(hqForm.id||'')+'"></div>'
     + '<div class="clrow"><label>비밀번호 · 숫자 4~16자리</label><input class="input" data-input="hqpw" type="password" inputmode="numeric" maxlength="16" autocomplete="off" placeholder="••••" value="'+esc(hqForm.pw||'')+'"></div>'
     + '<div class="clmsg">'+esc(hqForm.err||'')+'</div>'
@@ -11042,9 +11059,12 @@ function paintCompanyLogin(force){
   try{ if(document.body&&document.body.classList) document.body.classList.add('hq-locked'); }catch(e){}
 }
 function hqLoginTry(){
+  var srv=String(hqForm.server||hoServerBase()||'https://hallorder.onrender.com').trim().replace(/\/+$/,'');
   var code=String(hqForm.id||'').trim().toUpperCase();
   var pw=String(hqForm.pw||'').replace(/[^0-9]/g,'');
-  hqForm.id=code; hqForm.pw=pw; hqForm.err='';
+  hqForm.server=srv; hqForm.id=code; hqForm.pw=pw; hqForm.err='';
+  if(!/^https?:\/\/.+/i.test(srv)){ hqForm.err='매장 서버 주소를 확인해 주세요 · 예) https://hallorder.onrender.com'; paintCompanyLogin(true); return; }
+  try{ localStorage.setItem('hos.loginServer',srv); }catch(e){}
   if(!code){ hqForm.err='매장 아이디를 넣어 주세요 · 예) HS-1001'; paintCompanyLogin(true); return; }
   var sid=storeMatchCode(code);
   if(!sid){ hqForm.err='매장 아이디 '+code+' 를 찾을 수 없습니다 · 아이디를 확인하거나 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
@@ -11052,6 +11072,13 @@ function hqLoginTry(){
   if(pw!==String(getPin('admin'))){ hqForm.err='비밀번호가 맞지 않습니다'; paintCompanyLogin(true); return; }
   var st=storeById(sid), sx=licState(st);
   if(sx&&sx.locked){ hqForm.err='이 매장은 지금 '+sx.label+' 상태입니다 · 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
+  try{
+    var curOrigin=String(location.origin||'').replace(/\/+$/,'');
+    if(/^https?:$/i.test(String(location.protocol))&&curOrigin&&srv!==curOrigin){
+      location.href=srv+'/?tenant='+encodeURIComponent(code)+'&role='+encodeURIComponent(hqRoleOf());
+      return;
+    }
+  }catch(e){}
   hqLoginOk(sid,code,hqRoleOf());
 }
 /* #8345 — 고른 역할(및 그 역할의 전용 기기 모드)으로 바로 들어간다 */
@@ -11080,14 +11107,17 @@ function hqLoginOk(sid,code,role){
 }
 /* 최종관리자 → 🚪 로그아웃 · 회사 첫 화면 보기 */
 function hqLogout(){
+  try{ closeSheet(); }catch(e){}
   hqSetLoggedOut(true);
   ui.hqLogin=true; ui.hqIn=false;
-  hqForm={ id:'', pw:'', err:'', role:hqRoleSaved() };
+  var savedSrv='';
+  try{ savedSrv=localStorage.getItem('hos.loginServer')||''; }catch(e){}
+  hqForm={ server:savedSrv||hoServerBase()||'https://hallorder.onrender.com', id:'', pw:'', err:'', role:hqRoleSaved() };
   hqDraft=null;
   saveUI();
   paintCompanyLogin(true);
   render();
-  toast('로그아웃했습니다 · 회사 첫 화면에서 매장 아이디·비밀번호로 다시 들어오세요');
+  toast('로그아웃했습니다 · 매장 서버·아이디·비밀번호를 입력해 주세요');
 }
 
 /* ═════════════════════ v7 · 기기 모드 (관리자 전체 / 주방 전용 / 카운터 전용) ═════════════════════
@@ -11441,7 +11471,8 @@ function deviceLoginHTML(){
     +'<p class="hint" style="margin-top:8px">주방·카운터 전용 모드는 그 화면만 보이고 하단 역할 탭이 잠깁니다. 풀려면 항상 상단 <b>🔒 배지</b>에서 관리자 비번을 다시 넣으세요.</p>'
     +'<div class="devnet">'+DEV_WIFI+'<span>두 대를 Wi-Fi로 연결한 실제 매장은 추후 서버/실시간 DB 연동 시 <b>같은 매장 계정</b>으로 주문이 자동 동기화됩니다.</span></div>'
     +'<div class="actions" style="margin-top:12px"><button class="btn primary big block" data-act="devapply">'+label+'</button></div>'
-    +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="devback">← 비밀번호 다시 입력</button></div>';
+    +'<div class="actions" style="margin-top:8px"><button class="btn danger small block" data-act="hqlogout">🚪 매장 로그아웃 (서버·아이디·비번 다시 입력)</button></div>'
+    +'<div class="actions" style="margin-top:6px"><button class="btn small block" data-act="devback">← 비밀번호 다시 입력</button></div>';
 }
 function paintDevSheet(){
   if(sheetKind!=='devlogin') return;
@@ -11457,7 +11488,9 @@ function devKey(k){
   var staffHit=devStaffPinHit();
   if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
   if(devLogin.pin===getPin('admin')){
-    devLogin.pin=''; devLogin.step='mode';
+    devLogin.pin='';
+    if(devLogin.intent==='logout'){ hqLogout(); return; }
+    devLogin.step='mode';
     toast('관리자 확인 · 기기 모드를 고르세요','ok');
     paintDevSheet(); return;
   }
@@ -11474,7 +11507,9 @@ function devCheck(){
   var staffHit=devStaffPinHit();
   if(staffHit){ devLoginPassed(staffHit); return paintDevSheet(); }
   if(p===String(getPin('admin'))){
-    devLogin.pin=''; devLogin.step='mode';
+    devLogin.pin='';
+    if(devLogin.intent==='logout'){ hqLogout(); return; }
+    devLogin.step='mode';
     toast('관리자 확인 · 기기 모드를 고르세요','ok');
     paintDevSheet(); return;
   }
@@ -13148,6 +13183,7 @@ function handleInput(e){
   if(kind==='devregpin'){ devLogin.staffPin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); return; }
   if(kind==='devregpin2'){ devLogin.staffPin2=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); return; }
   /* v30 · #8326/#8345 — 회사 첫 화면의 매장 로그인 · 역할 선택 · 홍보 문구 입력 */
+  if(kind==='hqserver'){ hqForm.server=String(el.value||'').trim().slice(0,180); return; }
   if(kind==='hqid'){ hqForm.id=String(el.value||'').toUpperCase().slice(0,20); return; }
   if(kind==='hqpw'){ var hpw=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); hqForm.pw=hpw; if(String(el.value||'')!==hpw){ try{ el.value=hpw; }catch(e2){} } return; }
   if(kind==='hqpromo'){
