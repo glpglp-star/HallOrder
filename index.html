@@ -1153,16 +1153,16 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .servebtn .svtxt b{display:block;font-family:var(--disp);font-weight:400;font-size:19px;letter-spacing:.2px}
 .servebtn .svtxt span{display:block;font-size:11.5px;line-height:1.35;opacity:.82;margin-top:2px}
 .servebtn .svgo{flex:none;font-size:22px;opacity:.9}
-/* ════ v20.4 · 직원 서빙 하단 엄지 독 — 최근 주문 가로 슬라이드 + 무전기 ════ */
-.servedock{position:fixed;left:0;right:0;bottom:calc(60px + env(safe-area-inset-bottom,0px));z-index:54;pointer-events:none;padding:0 10px 6px;display:flex;flex-direction:column;gap:6px;align-items:center}
+/* ════ v20.15 · 직원 서빙 상단 고정 독 — 최근 주문 가로 슬라이드(위 고정) + 가운데 무전기(팝업 없음) ════ */
+.servedock{position:sticky;top:calc(38px + env(safe-area-inset-top,0px));z-index:32;padding:6px 0 8px;margin:0 0 6px;display:flex;flex-direction:column;gap:6px;align-items:center;background:color-mix(in srgb,var(--bg) 95%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .servedock[hidden]{display:none}
-.servedock>*{pointer-events:auto;width:100%;max-width:580px}
-body.device-locked .servedock{bottom:env(safe-area-inset-bottom,0px)}
-body.has-cart .servedock{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
-body.has-dock{padding-bottom:calc(196px + env(safe-area-inset-bottom,0px))}
-body.has-dock.has-cart{padding-bottom:calc(286px + env(safe-area-inset-bottom,0px))}
-.servedock .servebar{margin:0}
-.servedock .svfixbar{position:static;left:auto;transform:none;max-width:100%;margin:0 auto;animation:svfixpop .18s ease-out}
+.servedock>*{width:100%;max-width:580px}
+.servedock .servebar{margin:0;display:flex;justify-content:center}
+.servedock .servebtn{max-width:440px;margin:0 auto;justify-content:center;text-align:center}
+.servedock .servebtn .svtxt{flex:0 1 auto;text-align:center}
+.servedock .svfixbar{display:none!important}
+body.has-dock{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
 @keyframes svfixpop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .recentwrap{background:color-mix(in srgb,var(--card) 96%,transparent);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:7px 9px 6px}
 .recentwrap[hidden]{display:none}
@@ -2200,6 +2200,14 @@ body{padding-top:0}
       <!-- v20.4 · 직원 서빙 화면 맨 위 직원 공지 (최종관리자가 입력 · 손님 화면에는 안 나옴) -->
       <div id="staffNoticeBar"></div>
 
+      <!-- v20.15 · 직원 서빙 상단 고정 독: 최근 주문(위 고정) + 가운데 서빙 음성 주문 -->
+      <div class="servedock" id="serveDock" hidden>
+        <div class="recentwrap" id="recentOrdersBar" hidden></div>
+        <div class="svfixbar" id="svFixBar" hidden></div>
+        <!-- v8 · 관리자 앱 전용 큰 마이크(서빙 음성 주문) — QR 손님 화면(?guest=1)에서는 비워 둔다 -->
+        <div class="servebar" id="serveVoiceBar"></div>
+      </div>
+
       <div class="table-row">
         <!-- v8 · 관리자 앱: 테이블 번호 카드를 누르면 서빙 음성 주문 / QR 손님 화면: 누르면 변경 불가 안내 -->
         <button class="tlock" id="tblCard" data-act="servingvoice" aria-label="내 테이블 번호 · 서빙 음성 주문 열기">
@@ -2240,14 +2248,6 @@ body{padding-top:0}
       <p class="hint" style="margin-top:16px;text-align:center;opacity:.75">
         담은 메뉴는 아래 장바구니에서 확인 · 메모 · 말로 주문까지 할 수 있어요
       </p>
-
-      <!-- v20.4 · 직원 서빙 하단 엄지 독: 바토 위 최근 주문(가로 슬라이드) + 그 아래 무전기 -->
-      <div class="servedock" id="serveDock" hidden>
-        <div class="recentwrap" id="recentOrdersBar" hidden></div>
-        <div class="svfixbar" id="svFixBar" hidden></div>
-        <!-- v8 · 관리자 앱 전용 큰 마이크(서빙 음성 주문) — QR 손님 화면(?guest=1)에서는 비워 둔다 -->
-        <div class="servebar" id="serveVoiceBar"></div>
-      </div>
       </div>
 
       <div class="lockcard" id="ordererLock" hidden>
