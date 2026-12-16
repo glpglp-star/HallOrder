@@ -1474,11 +1474,19 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .tblgrid-tablet .tbl.empty{padding:14px 16px}
 
 /* 주방 태블릿 큰 화면 모드 */
-.kds-big .tickets{grid-template-columns:1fr;gap:14px}
+.kds-big .tickets{grid-template-columns:1fr;gap:16px}
 @media (min-width:760px){ .kds-big .tickets{grid-template-columns:repeat(2,1fr)} }
 @media (min-width:1180px){ .kds-big .tickets{grid-template-columns:repeat(3,1fr)} }
-.kds-big .ticket .tk-table .big{font-size:52px}
-.kds-big .ticket .tk-table .lab{font-size:12px}
+.kds-big .ticket{padding:16px 18px;border-radius:20px}
+.kds-big .ticket .tk-table .big{font-size:62px;padding:8px 18px}
+.kds-big .ticket .tk-table .lab{font-size:13px}
+.kds-big .ticket .tk-when{font-size:24px}
+.kds-big .ticket .tk-age{font-size:21px}
+.kds-big .ticket .tkl{font-size:25px;line-height:1.55}
+.kds-big .ticket .tkl .q{font-size:28px;min-width:44px}
+.kds-big .ticket .confirm{height:54px;font-size:17px}
+.kds-big .ticket .fixbtn{height:54px;font-size:15px}
+.kds-big .kms-chip{font-size:17px;padding:6px 12px}
 .kds-big .done-grid{gap:12px}
 .kds-big .done-card{width:300px;min-width:280px;max-width:340px}
 .kds-big .ticket .tk-no{font-size:16px}
@@ -1863,12 +1871,14 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .tbl .ln b{font-family:var(--mono);font-size:16px;font-weight:900;color:var(--pine);min-width:0;flex:none}
 .tbl .ln .amt{margin-left:0;font-size:11.5px;flex:none}
 .tbl .sum .a{font-size:18px}
-.tbmode-tablet .tbl .no,.tblgrid-tablet .tbl .no{font-size:36px}
-.tbmode-tablet .tbl .no small,.tblgrid-tablet .tbl .no small{font-size:12px}
-.tbmode-tablet .tbl .ln,.tblgrid-tablet .tbl .ln{font-size:18px;line-height:1.6}
-.tbmode-tablet .tbl .ln b,.tblgrid-tablet .tbl .ln b{font-size:20px;min-width:0}
-.tbmode-tablet .tbl .ln .amt,.tblgrid-tablet .tbl .ln .amt{font-size:13px}
-.tbmode-tablet .tbl .sum .a,.tblgrid-tablet .tbl .sum .a{font-size:24px}
+.tbmode-tablet .tblgrid,.tblgrid-tablet{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.tbmode-tablet .tbl,.tblgrid-tablet .tbl{padding:18px 20px;border-radius:20px;gap:10px}
+.tbmode-tablet .tbl .no,.tblgrid-tablet .tbl .no{font-size:42px}
+.tbmode-tablet .tbl .no small,.tblgrid-tablet .tbl .no small{font-size:13px}
+.tbmode-tablet .tbl .ln,.tblgrid-tablet .tbl .ln{font-size:20px;line-height:1.6}
+.tbmode-tablet .tbl .ln b,.tblgrid-tablet .tbl .ln b{font-size:23px;min-width:0}
+.tbmode-tablet .tbl .ln .amt,.tblgrid-tablet .tbl .ln .amt{font-size:14.5px}
+.tbmode-tablet .tbl .sum .a,.tblgrid-tablet .tbl .sum .a{font-size:28px}
 
 /* v17 · 🙈 원숭이(심플) 상태 — 카운터 대기주문 탭 숨김 */
 #v-counter.ct-simple #ctTabs button[data-ctab="pending"]{display:none!important}
