@@ -2224,6 +2224,11 @@ body{padding-top:0}
 .devrow .dv2{display:flex;flex-wrap:wrap;gap:5px;align-items:center;min-width:0;flex:1 1 190px;justify-content:flex-end}
 .devrow .dv2 .input{height:32px;font-size:12px;min-width:110px;max-width:100%;flex:1 1 110px}
 .devrow .dv2 .btn{flex:none}
+.devnote{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:var(--ok);background:var(--ok-soft);border-radius:7px;padding:2px 7px;line-height:1.4;max-width:100%}
+.devnote.warn{color:color-mix(in srgb,var(--tomato) 74%,var(--ink));background:var(--tomato-soft)}
+.devnote.bad{color:#fff;background:var(--tomato)}
+.devrow .dvfoot{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:1px}
+.devrow .dvfoot:empty{display:none}
 .staffgate{position:fixed;inset:0;z-index:100002;display:flex;align-items:center;justify-content:center;padding:16px;
   background:rgba(12,20,16,.94)}
 .staffgate[hidden]{display:none!important}
@@ -2346,6 +2351,81 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
 @media (min-width:430px) and (max-width:767px){
   .stbl{min-width:42px;padding:8px 7px}
   .menu-grid.staff-compact .dish-name{font-size:14px}
+}
+
+/* ═════════════════════ v20.60 · 작은 화면 상단 1줄(주방·카운터 ⚙️ 설정) · 하단 여백 최소 · 지도 선택 · 본사 계정 ═════════════════════ */
+.ct-topbar .topx{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.ct-topbar .kset{display:none}
+.mapbox{height:300px;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}
+.mapsearch{display:flex;gap:6px;margin-bottom:7px}
+.mapsearch .input{flex:1;min-width:0}
+.mapcoord{margin-top:7px;font-family:var(--mono);font-size:12px;font-weight:700;color:var(--pine);text-align:center}
+.mapfields{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.mapfields label{display:flex;flex-direction:column;gap:3px;font-size:11px;font-weight:800;color:var(--muted)}
+.mapoff{margin-bottom:7px;padding:9px 10px;border-radius:11px;background:var(--brass-soft);border:1px solid color-mix(in srgb,var(--brass) 34%,transparent);font-size:11.5px;line-height:1.5;color:color-mix(in srgb,var(--brass) 72%,var(--ink))}
+.tqacc-master{padding:10px 11px;border-radius:12px;background:var(--bg);border:1px solid var(--line)}
+.tqacc-master .bk-lab{flex-wrap:wrap;row-gap:2px}
+.tqacc-master .bk-lab .n{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.35}
+.tqacclist{display:grid;gap:7px}
+.tqaccrow{padding:9px 10px;border-radius:12px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.tqaccrow .top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.tqaccrow .top b{font-size:12.5px;font-weight:800}
+.tqaccrow .top .code{font-family:var(--mono);font-size:10.5px;color:var(--muted)}
+.tqaccrow .top .badge{margin-left:auto;font-size:9.5px}
+.tqacc-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px}
+.tqacc-fields label{display:flex;flex-direction:column;gap:3px;font-size:10.5px;font-weight:800;color:var(--muted);min-width:0}
+.tqacc-fields .input{height:34px;font-size:12px;width:100%;min-width:0}
+.tqaccrow .btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
+.stgchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.stgchips .chip{height:30px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800}
+@media (min-width:768px){
+  .ct-topbar .kset{display:none!important}
+}
+@media (max-width:767px){
+  .appbar{padding:env(safe-area-inset-top,0px) 8px 2px;gap:4px;flex-wrap:nowrap!important;row-gap:0}
+  body:not(.guest-mode) .appbar-right{width:auto!important;margin-left:auto!important;flex-wrap:nowrap!important;gap:3px}
+  body:not(.guest-mode) .appbar-inner{padding:2px 8px;gap:3px}
+  .appbar .appbar-right{gap:3px;flex-wrap:nowrap!important}
+  .ct-topbar{flex-wrap:nowrap;overflow:hidden;gap:4px}
+  .ct-topbar b{font-size:13px;white-space:nowrap}
+  .ct-topbar small{display:none}
+  .ct-topbar .topx{display:none!important}
+  .ct-topbar .kset{display:inline-flex;height:24px;padding:0 8px;font-size:10.5px;flex:none;margin-left:auto}
+  .appbar .devbadge,.appbar .devlogout{height:24px;padding:0 6px;font-size:9.5px}
+  .appbar .devbadge .dbtxt{max-width:56px}
+  body.device-locked.staff-mode .appbar-right{width:auto;margin-left:auto;justify-content:flex-end;flex-wrap:nowrap}
+  body.device-locked.staff-mode .appbar-inner{min-height:30px;padding:2px 8px}
+  .wrap{padding:3px 8px 4px}
+  .view,#v-orderer,#v-kitchen,#v-counter,#v-admin{padding-bottom:0!important;margin-bottom:0!important}
+  .orderer{padding-bottom:0;margin-bottom:0}
+  .kds-head{margin-bottom:4px}
+  body{padding-bottom:calc(54px + env(safe-area-inset-bottom,0px))}
+  body.guest-mode{padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+  body.device-locked{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  body.has-cart{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+  body.has-dock{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  body.has-dock.has-cart{padding-bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+  .tabbar{padding-bottom:env(safe-area-inset-bottom,0px)}
+  .tab{height:50px;gap:1px;font-size:10.5px}
+  .tab svg{width:19px;height:19px}
+  .tab .count{top:4px}
+  .cartbar{bottom:calc(50px + env(safe-area-inset-bottom,0px));padding:0 8px 4px}
+  body.device-locked .cartbar{bottom:calc(4px + env(safe-area-inset-bottom,0px))}
+  .servebar-bottom{margin:4px auto 2px}
+  body:not(.device-locked) .servebar-bottom{position:fixed;left:0;right:0;bottom:calc(50px + env(safe-area-inset-bottom,0px));padding:0 10px;margin:0 auto 0;z-index:54}
+  body.device-locked .servebar-bottom{position:fixed;left:0;right:0;bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:0 10px;margin:0 auto 0;z-index:54}
+  .sheet{padding:4px 12px calc(6px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0}
+  .sheet-head{padding:4px 0 6px;top:-4px}
+  .sheet-head h3{font-size:17px}
+  .toastwrap{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
+  .kds-fab{bottom:calc(56px + env(safe-area-inset-bottom,0px));right:10px;width:46px;height:46px;font-size:25px}
+  body.device-locked .kds-fab{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
+  .pinwrap{padding:4px 0}
+  .devcard{margin-bottom:6px}
+  .admintabs{margin-bottom:6px}
+  .sec-title{margin:10px 0 6px}
+  .licgate{bottom:calc(50px + env(safe-area-inset-bottom,0px))}
+  .mapbox{height:230px}
 }
 </style>
 </head>
@@ -2618,6 +2698,9 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
       <div class="tqpane" id="adminTenantPane">
         <div id="tqAuth"></div>
         <div class="tqkpi" id="tqKpi"></div>
+        <!-- v20.60 · 👑 본사 어드민 · 가맹점 관리자 계정 관리 (본사 어드민 마스터 계정 + 가맹점별 관리자 ID·PIN·상태) -->
+        <div class="sec-title">👑 본사 어드민 · 가맹점 관리자 계정 관리 <span class="n">마스터 계정 · 관리자 ID · 초기 PIN · 정지</span></div>
+        <div class="bkcard" id="tqAccounts"></div>
         <!-- v20.58 · 지점 관리(지점 목록 · 추가 · 삭제 · 전환) — 본사 승인·구독 탭 안으로 이동 -->
         <div class="sec-title">🏪 지점 관리 <span class="n" id="adminStoreCount"></span></div>
         <div class="storecards" id="adminStores"></div>
@@ -4743,34 +4826,48 @@ function geoRadiusOf(storeId){
    · 위치 기능이 없는 환경(자동 검사·구형 브라우저)도 막지 않는다 — 위치를 확인한 경우에만 거리로 판단.
    · 위치 권한을 거부한 경우(호출은 했는데 좌표가 없음)는 막고 다시 확인 버튼을 준다. */
 var STAFF_GEO_LIMIT=200;
+/* v20.60 · 직원 주문 허용 반경(m) — 지점 설정에서 관리자가 직접 바꾼다(기본 200m · 0 = 제한 끄기) */
+function staffGeoRadiusOf(storeId){
+  var st=null;
+  try{ st=storeById(storeId||ui.store); }catch(e){ st=null; }
+  var raw=st?st.staffGeoRadius:undefined;
+  if(raw===undefined||raw===null||raw==='') return STAFF_GEO_LIMIT;
+  var v=Number(raw);
+  if(!isFinite(v)||v<0) return STAFF_GEO_LIMIT;
+  if(v===0) return 0;
+  return Math.max(10,Math.min(2000,Math.round(v)));
+}
 function staffGeoCoordsOn(){
   var st=storeById(ui.store);
   return !!(st && typeof st.lat==='number' && typeof st.lng==='number' && isFinite(st.lat) && isFinite(st.lng));
 }
-function staffGeoChecking(){ return !ui.guest && ui.role==='orderer' && staffGeoCoordsOn(); }
+function staffGeoChecking(){ return !ui.guest && ui.role==='orderer' && staffGeoCoordsOn() && staffGeoRadiusOf(ui.store)>0; }
 function staffGeoBlock(){
   if(!staffGeoChecking()) return null;
+  var limit=staffGeoRadiusOf(ui.store);
+  if(limit<=0) return null;   /* 0 = 직원 반경 제한 끄기 */
   var d=storeDist();
   if(d!==null && isFinite(d)){
     var m=Math.round(d);
-    if(m>STAFF_GEO_LIMIT) return { code:'far', d:m,
-      msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 밖에서는 직원 주문을 넣을 수 없습니다 · 현재 약 '+num(m)+'m' };
+    if(m>limit) return { code:'far', d:m, limit:limit,
+      msg:'📍 매장 반경 '+limit+'m 밖에서는 직원 주문을 넣을 수 없습니다 · 현재 약 '+num(m)+'m' };
     return null;
   }
   /* 위치를 확인하려 했는데 권한을 거부했을 때만 막는다(초기값 state:'unknown' 은 '아직 안 물어봄'이라 막지 않음).
      시간 초과·위치 불가(2·3)은 확인할 수 없는 환경이므로 막지 않는다. */
   var err=String((ui.geo&&ui.geo.err)||'');
-  if(ui.geo && ui.geo.state==='unknown' && (err==='1'||err==='PERMISSION_DENIED')) return { code:'denied', d:null,
-    msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 안인지 확인해야 직원 주문을 넣을 수 있습니다 · 위치 권한을 허용해 주세요' };
+  if(ui.geo && ui.geo.state==='unknown' && (err==='1'||err==='PERMISSION_DENIED')) return { code:'denied', d:null, limit:limit,
+    msg:'📍 매장 반경 '+limit+'m 안인지 확인해야 직원 주문을 넣을 수 있습니다 · 위치 권한을 허용해 주세요' };
   return null;
 }
 function staffGeoBlockSheetHTML(gb){
-  gb=gb||staffGeoBlock()||{msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 안에서만 직원 주문을 넣을 수 있습니다'};
+  var lim=staffGeoRadiusOf(ui.store); if(lim<=0) lim=STAFF_GEO_LIMIT;
+  gb=gb||staffGeoBlock()||{msg:'📍 매장 반경 '+lim+'m 안에서만 직원 주문을 넣을 수 있습니다'};
   var st=storeById(ui.store);
-  return '<div class="sheet-head"><div><h3>📍 매장 밖 · 주문 보류</h3><div class="sub">'+esc(st.short)+' · 직원 주문은 매장 '+STAFF_GEO_LIMIT+'m 안에서만</div></div>'
+  return '<div class="sheet-head"><div><h3>📍 매장 밖 · 주문 보류</h3><div class="sub">'+esc(st.short)+' · 직원 주문은 매장 '+lim+'m 안에서만</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="geoblock"><div class="gbi">📍</div><div class="gbt"><b>'+esc(gb.msg)+'</b>'
-    +'<span>'+(gb.d?('현재 매장에서 약 <b>'+num(gb.d)+'m</b> 떨어져 있습니다 · '+STAFF_GEO_LIMIT+'m 안으로 들어간 뒤 다시 확인해 주세요'):'위치를 확인한 뒤 다시 주문해 주세요')+'</span></div></div>'
+    +'<span>'+(gb.d?('현재 매장에서 약 <b>'+num(gb.d)+'m</b> 떨어져 있습니다 · '+lim+'m 안으로 들어간 뒤 다시 확인해 주세요'):'위치를 확인한 뒤 다시 주문해 주세요')+'</span></div></div>'
     +'<div class="actions" style="margin-top:12px"><button class="btn primary big block" data-act="geocheck">📍 위치 다시 확인</button></div>'
     +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="closesheet">닫기</button></div>';
 }
@@ -6081,6 +6178,45 @@ function staffSettingsSheetHTML(){
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 function openStaffSettings(){ openSheet(staffSettingsSheetHTML(),'staffsettings'); }
+/* ═════════════ v20.60 · 작은 화면 주방·카운터 ⚙️ 설정 시트 (서빙 화면과 같은 방식) ═════════════ */
+function kitchenSettingsSheetHTML(){
+  var st=storeById(ui.kdsStore);
+  var cur=(st&&st.kdsSound)||'voice_kitchen';
+  var sndRows=_soundPickRowsHTML(cur,'kdsetsound','kds');
+  return '<div class="sheet-head"><div><h3>⚙️ 주방 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="stglist">'
+    +'<button class="stgrow'+(ui.kdsBig?' on':'')+'" data-act="kdsmode"><span class="stgic">🖥️</span><span class="stgtx"><b>화면 크기 · '+(ui.kdsBig?'큰 화면':'기본')+'</b><span>태블릿에서는 큰 화면, 휴대폰은 기본을 권장합니다</span></span><span class="stgck">'+(ui.kdsBig?'✓':'›')+'</span></button>'
+    +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>새 주문 알림음</b><span>'+esc(cur==='off'?'무음':soundLabel(cur))+'</span></span></div>'
+    +sndRows
+    +'<button class="stgrow" data-act="kdsaddopen"><span class="stgic">＋</span><span class="stgtx"><b>주문 넣기</b><span>카운터 없이 주방에서 바로 주문을 붙입니다</span></span><span class="stgck">›</span></button>'
+    +'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>'
+    +'</div>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
+}
+function counterSettingsSheetHTML(){
+  var st=storeById(ui.ctStore);
+  var cur=ctSoundId();
+  var sndRows=_soundPickRowsHTML(cur==='off'?'off':cur,'ctsetsnd','staff');
+  return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="stglist">'
+    +'<button class="stgrow'+(ui.hideSales?' on':'')+'" data-act="hidesales"><span class="stgic">'+(ui.hideSales?'🙈':'👁️')+'</span><span class="stgtx"><b>'+(ui.hideSales?'매출 가림 (🙈)':'매출 보임 (👁️)')+'</b><span>손님/직원에게 매출이 보이지 않게 가립니다</span></span><span class="stgck">'+(ui.hideSales?'✓':'›')+'</span></button>'
+    +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>카운터 반영 소리</b><span>'+esc(cur==='off'?'무음':staffSoundLabel(cur))+'</span></span></div>'
+    +sndRows
+    +'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>'
+    +'</div>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
+}
+/* 알림음 선택 줄 — 주방은 실제 주방 알림음(SOUNDS), 카운터는 짧은 단음 4종 */
+function _soundPickRowsHTML(cur,act,kind){
+  var opts=(kind==='kds')
+    ? [{id:'chime',t:'🔔 맑은 띵동'},{id:'loud',t:'🔊 큰 종'},{id:'voice_kitchen',t:'🗣️ 주방 주문이요'},{id:'soft',t:'부드러운 차임'},{id:'two',t:'경쾌한 투톤'},{id:'off',t:'🔇 무음'}]
+    : [{id:'knock',t:'🔊 똑똑'},{id:'ding',t:'🔔 딩'},{id:'tok',t:'🪵 톡'},{id:'off',t:'🔇 무음'}];
+  return '<div class="stgchips">'+opts.map(function(o){
+    return '<button class="chip'+(cur===o.id?' on':'')+'" data-act="'+act+'" data-v="'+o.id+'" aria-pressed="'+(cur===o.id?'true':'false')+'">'+o.t+'</button>';
+  }).join('')+'</div>';
+}
 function paintStaffSettings(){
   if(sheetKind!=='staffsettings') return;
   var el=$('#sheetContent');
@@ -9408,15 +9544,19 @@ function noticeEditorHTML(st, scope){
     +'<div class="preview-mini"><div id="'+pid+'" style="padding:9px;display:grid;gap:7px">'+(noticeHTML(st)||'<p class="hint">공지를 켜고 문구를 입력하면 여기에 보입니다</p>')+'</div></div>';
 }
 function storeInfoHTML(st){
+  var sgr=staffGeoRadiusOf(st.id);
   return '<div class="formrow" style="margin-top:2px"><label>가게 이름</label>'
     +'<input class="input" data-input="storename" maxlength="30" value="'+esc(st.name)+'" placeholder="예) 한상 이천본점"></div>'
-    +'<div class="formrow"><label>매장 좌표 (위도 · 경도) · 손님 QR 주문 허용 반경 '+geoRadiusOf(st.id)+'m</label>'
+    +'<div class="formrow"><label>매장 좌표 (위도 · 경도) · 손님 QR 허용 반경 '+geoRadiusOf(st.id)+'m · 직원 주문 허용 반경 '+sgr+'m</label>'
     +'<div class="add-row" style="margin-top:0"><input class="input" data-input="storelat" inputmode="decimal" placeholder="위도 (예: 37.267)" value="'+esc(st.lat!=null?st.lat:'')+'">'
     +'<input class="input" data-input="storelng" inputmode="decimal" placeholder="경도 (예: 127.497)" value="'+esc(st.lng!=null?st.lng:'')+'"></div>'
-    +'<div class="formrow" style="margin-top:6px"><label>허용 반경(m) · 손님 QR 주문 반경</label>'
+    +'<div class="actions" style="margin-top:6px"><button class="btn small" data-act="storehere">📍 현 기기 위치로 설정</button>'
+    +'<button class="btn small" data-act="storemap">🗺️ 지도에서 위치 선택</button></div>'
+    +'<div class="formrow" style="margin-top:6px"><label>👥 손님 QR 허용 반경(m) · 기본 '+GEO_RADIUS+'m</label>'
     +'<input class="input" data-input="storeradius" inputmode="numeric" maxlength="4" placeholder="'+GEO_RADIUS+'" value="'+esc(st.geoRadius!=null?st.geoRadius:'')+'"></div>'
-    +'<div class="actions" style="margin-top:6px"><button class="btn small" data-act="storehere">현재 이 기기 위치로 매장 좌표 저장</button></div>'
-    +'<p class="hint" style="margin-top:5px">지도 앱에서 매장 위치를 길게 눌러 나오는 위도·경도를 그대로 넣어도 됩니다. 손님 QR 주문은 이 좌표에서 <b>허용 반경 '+geoRadiusOf(st.id)+'m</b> 안이고 위치 확인이 됐을 때만 허용됩니다. 반경은 10~2000m 사이로 직접 적어 주세요(기본 '+GEO_RADIUS+'m).</p></div>'
+    +'<div class="formrow" style="margin-top:6px"><label>🛎️ 직원 주문 허용 반경(m) · 0 = 제한 끄기 · 기본 '+STAFF_GEO_LIMIT+'m</label>'
+    +'<input class="input" data-input="staffradius" inputmode="numeric" maxlength="4" placeholder="'+STAFF_GEO_LIMIT+'" value="'+esc(st.staffGeoRadius!=null?st.staffGeoRadius:'')+'"></div>'
+    +'<p class="hint" style="margin-top:5px">위도·경도를 직접 넣거나 <b>📍 현 기기 위치로 설정</b>, <b>🗺️ 지도에서 위치 선택</b>으로 매장 좌표를 맞춥니다. 손님 QR 주문은 이 좌표에서 <b>손님 허용 반경 '+geoRadiusOf(st.id)+'m</b> 안(10~2000m, 기본 '+GEO_RADIUS+'m), 직원 주문은 <b>직원 허용 반경 '+sgr+'m</b> 안(0을 넣으면 직원 반경 제한을 끕니다)에서만 허용됩니다.</p></div>'
     +'<div class="formrow"><label>최상단 가게 대표 사진</label>'
     +'<div class="coverbox">'+(st.cover?'<img src="'+st.cover+'" alt="'+esc(st.name)+' 가게 사진">':('<div class="shart">'+shopArtSVG()+'</div>'))
     +'<span class="cvtag">'+(st.cover?'등록된 사진':'기본 간판 일러스트')+'</span></div>'
@@ -9424,6 +9564,172 @@ function storeInfoHTML(st){
     +(st.cover?'<button class="btn small" data-act="coverdel">사진 지우기</button>':'')+'</div>'
     +'<p class="hint" style="margin-top:6px">고른 사진은 자동으로 줄여 저장하고(가로 1200px), 주문자 화면 최상단에 가게 이름과 함께 간판처럼 나옵니다.</p></div>';
 }
+/* ═════════════════════ v20.60 · 지도에서 매장 위치 선택 (Leaflet + OpenStreetMap · 오프라인 폴백) ═════════════════════ */
+var MAP_PICK={lat:null,lng:null,zoom:16,offline:false,ready:false,search:'',map:null,marker:null,tiles:null};
+function mapPickDefaults(){
+  var st=null;
+  try{ st=editStore(); }catch(e){ st=null; }
+  var lat=st?Number(st.lat):NaN, lng=st?Number(st.lng):NaN;
+  if(!isFinite(lat)||!isFinite(lng)||(lat===0&&lng===0)){ lat=37.5665; lng=126.9780; }
+  return { lat:lat, lng:lng };
+}
+function mapPickCoordText(){
+  return (MAP_PICK.lat!=null&&MAP_PICK.lng!=null)
+    ? ('📍 '+Number(MAP_PICK.lat).toFixed(6)+', '+Number(MAP_PICK.lng).toFixed(6))
+    : '지도를 눌러 위치를 고르세요';
+}
+/* 핀만 옮긴다(입력칸 글자는 건드리지 않음) — 지도 클릭·드래그·좌표 직접 입력에서 불린다 */
+function mapPickPin(lat,lng,pan){
+  lat=Number(lat); lng=Number(lng);
+  if(!isFinite(lat)||!isFinite(lng)) return false;
+  if(Math.abs(lat)>90||Math.abs(lng)>180) return false;
+  MAP_PICK.lat=lat; MAP_PICK.lng=lng;
+  var txt=$('#mapPickCoord'); if(txt) txt.textContent=mapPickCoordText();
+  try{
+    if(MAP_PICK.marker) MAP_PICK.marker.setLatLng([lat,lng]);
+    if(pan&&MAP_PICK.map) MAP_PICK.map.setView([lat,lng],MAP_PICK.zoom||17);
+  }catch(e){}
+  return true;
+}
+/* 좌표를 정하고 위도·경도 입력칸과 지도 핀을 함께 맞춘다 */
+function mapPickSet(lat,lng,zoom){
+  if(zoom) MAP_PICK.zoom=zoom;
+  if(!mapPickPin(lat,lng,false)) return false;
+  var a=$('#mapPickLat'), b=$('#mapPickLng');
+  if(a&&a.value!==undefined) a.value=Number(MAP_PICK.lat).toFixed(6);
+  if(b&&b.value!==undefined) b.value=Number(MAP_PICK.lng).toFixed(6);
+  return true;
+}
+function mapPickerHTML(){
+  var st=null; try{ st=editStore(); }catch(e){ st=null; }
+  var name=(st&&st.name)||'매장';
+  var off=!!MAP_PICK.offline;
+  return '<div class="sheet-head"><div><h3>🗺️ 지도에서 매장 위치 선택</h3><div class="sub">'+esc(name)+' · 지도를 누르거나 핀을 끌어 옮기고 저장하세요</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="mapsearch">'
+    +'<input class="input" id="mapPickQ" data-input="mapq" maxlength="80" placeholder="주소·가게 이름 검색 (예) 이천시 관고동" value="'+esc(MAP_PICK.search||'')+'">'
+    +'<button class="btn small primary" data-act="mapsearch">🔎 검색</button></div>'
+    +(off
+      ? '<div class="mapoff" id="mapPickOff">📡 지도 서버에 연결하지 못했습니다 · 아래 <b>위도·경도</b>에 직접 넣거나 <b>📍 현 기기 위치</b>를 눌러 주세요</div>'
+        +'<div id="mapPickFallback" style="display:grid;place-items:center;min-height:110px;border:1px dashed var(--line2);border-radius:13px;background:var(--card2);font-size:12px;color:var(--muted)">지도 오프라인 · 좌표 직접 입력</div>'
+      : '<div class="mapbox" id="mapPickBox"></div>')
+    +'<div class="mapcoord" id="mapPickCoord">'+esc(mapPickCoordText())+'</div>'
+    +'<div class="mapfields">'
+    +'<label>위도<input class="input" id="mapPickLat" data-input="maplat" inputmode="decimal" placeholder="37.267" value="'+(MAP_PICK.lat!=null?Number(MAP_PICK.lat).toFixed(6):'')+'"></label>'
+    +'<label>경도<input class="input" id="mapPickLng" data-input="maplng" inputmode="decimal" placeholder="127.497" value="'+(MAP_PICK.lng!=null?Number(MAP_PICK.lng).toFixed(6):'')+'"></label>'
+    +'</div>'
+    +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="mapgps">📍 현 기기 위치</button>'
+    +'<button class="btn primary" data-act="mapsave" style="flex:1.4">✅ 이 위치로 매장 좌표 저장</button></div>'
+    +'<p class="hint" style="margin-top:7px">지도는 OpenStreetMap(Leaflet) 위에 표시됩니다 · 인터넷이 없으면 위도·경도를 직접 넣거나 현 기기 위치로 잡아 주세요.</p>';
+}
+function mapPickFallback(reason){
+  MAP_PICK.offline=true; MAP_PICK.ready=false; MAP_PICK.map=null; MAP_PICK.marker=null;
+  var box=$('#sheetContent');
+  if(sheetKind==='mappicker'&&box) box.innerHTML=mapPickerHTML();
+  if(reason) toast('지도 서버에 연결하지 못했습니다 · 위도·경도를 직접 넣거나 현 기기 위치를 눌러 주세요');
+}
+function mapPickLoadLeaflet(cb){
+  try{
+    if(typeof window==='undefined'||!window||typeof document==='undefined'||!document||!document.head||typeof document.createElement!=='function'){ cb(false); return; }
+    if(window.L&&window.L.map){ cb(true); return; }
+  }catch(e){ cb(false); return; }
+  var cssId='hoLeafletCss', jsId='hoLeafletJs';
+  try{
+    if(!document.getElementById(cssId)){
+      var lk=document.createElement('link'); lk.id=cssId; lk.rel='stylesheet';
+      lk.href='https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+      document.head.appendChild(lk);
+    }
+    if(!document.getElementById(jsId)){
+      var sc=document.createElement('script'); sc.id=jsId;
+      sc.src='https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      sc.onload=function(){ cb(!!(window.L&&window.L.map)); };
+      sc.onerror=function(){ cb(false); };
+      document.head.appendChild(sc);
+      return;
+    }
+  }catch(e){ cb(false); return; }
+  var tries=0;
+  try{
+    var t=setInterval(function(){
+      tries++;
+      if(window.L&&window.L.map){ clearInterval(t); cb(true); }
+      else if(tries>50){ clearInterval(t); cb(false); }
+    },150);
+  }catch(e){ cb(false); }
+}
+function mapPickInit(){
+  if(sheetKind!=='mappicker') return;
+  mapPickLoadLeaflet(function(ok){
+    if(sheetKind!=='mappicker') return;
+    if(!ok){ mapPickFallback(true); return; }
+    try{
+      var box=$('#mapPickBox');
+      if(!box||!window.L) { mapPickFallback(false); return; }
+      if(MAP_PICK.map){ try{ MAP_PICK.map.remove(); }catch(e){} MAP_PICK.map=null; }
+      var lat=MAP_PICK.lat, lng=MAP_PICK.lng;
+      MAP_PICK.map=window.L.map('mapPickBox',{zoomControl:true}).setView([lat,lng],MAP_PICK.zoom||16);
+      MAP_PICK.tiles=window.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(MAP_PICK.map);
+      MAP_PICK.marker=window.L.marker([lat,lng],{draggable:true}).addTo(MAP_PICK.map);
+      MAP_PICK.marker.on('dragend',function(){ var p=MAP_PICK.marker.getLatLng(); mapPickSet(p.lat,p.lng); });
+      MAP_PICK.map.on('click',function(e){ mapPickSet(e.latlng.lat,e.latlng.lng); });
+      MAP_PICK.ready=true;
+    }catch(e){ mapPickFallback(false); }
+  });
+}
+function openMapPicker(){
+  var d=mapPickDefaults();
+  MAP_PICK.lat=d.lat; MAP_PICK.lng=d.lng; MAP_PICK.zoom=16; MAP_PICK.offline=false; MAP_PICK.ready=false; MAP_PICK.search='';
+  MAP_PICK.map=null; MAP_PICK.marker=null; MAP_PICK.tiles=null;
+  openSheet(mapPickerHTML(),'mappicker');
+  mapPickInit();
+}
+function mapPickSearch(){
+  var q=String(MAP_PICK.search||'').trim();
+  if(!q){ toast('검색어를 넣어 주세요 · 예) 이천시 관고동'); return; }
+  if(typeof fetch!=='function'){ toast('이 화면에서는 검색을 쓸 수 없습니다'); return; }
+  toast('주소를 찾는 중…');
+  var url='https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=ko&q='+encodeURIComponent(q);
+  try{
+    fetch(url,{headers:{'Accept':'application/json'}}).then(function(r){ return r&&r.ok?r.json():null; })
+      .then(function(list){
+        if(!list||!list.length){ toast('검색 결과가 없습니다 · 다른 주소나 가게 이름으로 찾아 보세요'); return; }
+        var hit=list[0], la=Number(hit.lat), ln=Number(hit.lon);
+        if(!isFinite(la)||!isFinite(ln)){ toast('좌표를 읽지 못했습니다'); return; }
+        MAP_PICK.offline=false; MAP_PICK.zoom=17;
+        mapPickSet(la,ln,17);
+        try{ if(MAP_PICK.map) MAP_PICK.map.setView([la,ln],17); }catch(e){}
+        toast('📍 '+esc(hit.display_name||q),'ok');
+      })['catch'](function(){ toast('지도 검색 서버에 연결하지 못했습니다 · 인터넷을 확인해 주세요'); });
+  }catch(e){ toast('지도 검색 서버에 연결하지 못했습니다'); }
+}
+function mapPickGps(){
+  if(typeof navigator==='undefined'||!navigator.geolocation){ toast('이 화면에서는 위치 확인을 쓸 수 없습니다'); return; }
+  toast('현재 위치를 확인하는 중…');
+  navigator.geolocation.getCurrentPosition(function(p){
+    var la=Number(p.coords.latitude), ln=Number(p.coords.longitude);
+    MAP_PICK.zoom=17;
+    mapPickSet(la,ln,17);
+    try{ if(MAP_PICK.map) MAP_PICK.map.setView([la,ln],17); }catch(e){}
+    toast('현재 기기 위치로 핀을 옮겼습니다 · 저장을 눌러 적용','ok');
+  },function(){ toast('위치를 확인하지 못했습니다 · 권한을 허용해 주세요'); },{enableHighAccuracy:true,timeout:8000,maximumAge:30000});
+}
+function mapPickSave(){
+  var lat=Number(MAP_PICK.lat), lng=Number(MAP_PICK.lng);
+  var a=$('#mapPickLat'), b=$('#mapPickLng');
+  if(a&&String(a.value||'').trim()!==''){ var av=parseFloat(String(a.value).replace(',','.')); if(isFinite(av)) lat=av; }
+  if(b&&String(b.value||'').trim()!==''){ var bv=parseFloat(String(b.value).replace(',','.')); if(isFinite(bv)) lng=bv; }
+  if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){ toast('위도·경도를 확인해 주세요 · 예) 37.267 / 127.497'); return; }
+  var st=editStore();
+  st.lat=lat; st.lng=lng;
+  save('store',st);
+  try{ if(MAP_PICK.map&&MAP_PICK.map.remove) MAP_PICK.map.remove(); }catch(e){}
+  MAP_PICK.map=null; MAP_PICK.marker=null;
+  closeSheet();
+  if(ui.role==='admin') renderAdmin(); else renderCounter();
+  toast('매장 좌표 저장 · '+lat.toFixed(5)+', '+lng.toFixed(5)+' · 손님 '+geoRadiusOf(st.id)+'m · 직원 '+staffGeoRadiusOf(st.id)+'m','ok');
+}
+
 /* ═════════════════════ v11 · ☁️ 클라우드 DB 백업 · 새 폰 복구 ═════════════════════
    관리자 화면의 두 번째 탭. 서버 모드에서는 api/backup · api/restore · api/backup/schedule 을 쓰고,
    백엔드가 없으면(localStorage 모드) 같은 포맷의 JSON 을 이 기기에서 만들고 되돌린다.
@@ -9967,7 +10273,224 @@ var TQ_KEY='hos.billing.events';
 var TQ={ loaded:false, busy:false, err:'', ok:'', hookErr:'', hookOk:'', events:[], kpi:null, lastCopied:'',
          form:{name:'',owner:'',deposit:'',tables:'10'},
          hook:{target:'',amount:'33000'},
+         acc:{}, master:null, add:{ code:'', name:'', adminId:'', pin:'' },
          hq:{locked:false,entry:'',msg:''} };
+
+/* ═════════════════════ v20.60 · 본사 어드민(회사 계정) · 가맹점 관리자 계정 ═════════════════════
+   S.meta['hqAccounts'] = { id:'hqAccounts', master:{adminId,pin,name},
+     accounts:[{code,storeId,storeName,adminId,pin,status:'active'|'suspended',at,updatedAt}] }
+   · 본사 어드민 마스터 계정과 가맹점 관리자 계정을 나눠, 본사가 가맹점 관리자 ID·초기 PIN·상태(정지)를 관리한다. */
+function hqAccountsOf(){
+  var o=null;
+  try{ o=LS.get(K.meta+'hqAccounts',null); }catch(e){ o=null; }
+  if(!o||typeof o!=='object'){ try{ o=(S.meta&&S.meta['hqAccounts'])?S.meta['hqAccounts']:null; }catch(e){ o=null; } }
+  if(!o||typeof o!=='object') o={};
+  var m=(o.master&&typeof o.master==='object')?o.master:{};
+  var master={ adminId:String(m.adminId||'hqadmin'), pin:String(m.pin||HQ_PIN), name:String(m.name||'본사 어드민') };
+  var raw=(o.accounts&&o.accounts.length)?o.accounts:[];
+  var accs=[];
+  raw.forEach(function(a){
+    if(!a||typeof a!=='object') return;
+    var code=String(a.code||'').toUpperCase();
+    if(!code&&!a.storeId) return;
+    accs.push({ code:code, storeId:String(a.storeId||''), storeName:String(a.storeName||''),
+                adminId:String(a.adminId||''), pin:String(a.pin||''),
+                status:(a.status==='suspended'?'suspended':'active'),
+                at:a.at||'', updatedAt:a.updatedAt||'' });
+  });
+  return { id:'hqAccounts', master:master, accounts:accs };
+}
+function hqAccountsSave(o){
+  var rec={ id:'hqAccounts', master:o.master, accounts:o.accounts };
+  if(!S.meta) S.meta={};
+  S.meta['hqAccounts']=rec;
+  try{ LS.set(K.meta+'hqAccounts', rec); }catch(e){}
+  return rec;
+}
+function hqMasterAccount(){ return hqAccountsOf().master; }
+function hqMasterPinLen(){ var p=String(hqMasterAccount().pin||HQ_PIN); return Math.max(4,Math.min(16,p.length||4)); }
+function hqAccByCode(o,code){
+  code=String(code||'').toUpperCase();
+  var hit=null;
+  (o.accounts||[]).forEach(function(a){ if(!hit&&String(a.code||'').toUpperCase()===code) hit=a; });
+  return hit;
+}
+function hqAccByAdminId(o,id){
+  var up=String(id||'').toUpperCase();
+  if(!up) return null;
+  var hit=null;
+  (o.accounts||[]).forEach(function(a){ if(!hit&&a.adminId&&String(a.adminId).toUpperCase()===up) hit=a; });
+  return hit;
+}
+function hqAccUpsert(o,code,fields){
+  code=String(code||'').toUpperCase();
+  if(!code) return null;
+  var a=hqAccByCode(o,code);
+  if(!a){
+    var st=null; try{ var sid=storeMatchCode(code); st=sid?storeById(sid):null; }catch(e){ st=null; }
+    a={ code:code, storeId:(st&&st.id)||'', storeName:(st&&st.name)||code, adminId:'', pin:'', status:'active', at:new Date().toISOString(), updatedAt:'' };
+    o.accounts.push(a);
+  }
+  fields=fields||{};
+  ['adminId','pin','status','storeName','storeId'].forEach(function(k){ if(fields[k]!==undefined) a[k]=fields[k]; });
+  a.updatedAt=new Date().toISOString();
+  return a;
+}
+function tqAccountsHTML(){
+  var o=hqAccountsOf();
+  var stores=(S.stores||[]);
+  var seen={};
+  function rowHTML(code, name, acc){
+    var d=TQ.acc&&TQ.acc[code];
+    var aid=d&&d.adminId!==undefined?d.adminId:acc.adminId;
+    var pin=d&&d.pin!==undefined?d.pin:acc.pin;
+    var stt=acc.status==='suspended'?'suspended':'active';
+    return '<div class="tqaccrow" data-acc="'+esc(code)+'">'
+      +'<div class="top"><b>'+esc(name||code)+'</b><span class="code">'+esc(code)+'</span>'
+      +'<span class="badge '+(stt==='suspended'?'hot':'ok')+'">'+(stt==='suspended'?'정지':'사용중')+'</span></div>'
+      +'<div class="tqacc-fields">'
+      +'<label>관리자 ID<input class="input" data-input="hqaccid" data-v="'+esc(code)+'" maxlength="20" autocomplete="off" autocapitalize="none" placeholder="예) hansang1001" value="'+esc(aid)+'"></label>'
+      +'<label>초기 PIN<input class="input" data-input="hqaccpin" data-v="'+esc(code)+'" inputmode="numeric" maxlength="16" placeholder="4~16자리" value="'+esc(pin)+'"></label>'
+      +'</div>'
+      +'<div class="btns">'
+      +'<button class="btn tiny primary" data-act="hqaccsave" data-v="'+esc(code)+'">💾 저장</button>'
+      +(stt==='suspended'
+        ?'<button class="btn tiny" data-act="hqaccstatus" data-v="'+esc(code)+'" data-d="active">▶️ 정지 풀기</button>'
+        :'<button class="btn tiny" data-act="hqaccstatus" data-v="'+esc(code)+'" data-d="suspended">⏸️ 정지</button>')
+      +'<button class="btn tiny" data-act="hqaccpin" data-v="'+esc(code)+'">🎲 초기 PIN 발급</button>'
+      +'</div></div>';
+  }
+  var rows=stores.map(function(st){
+    var code=storeCodeOf(st);
+    seen[code]=1;
+    var acc=hqAccByCode(o,code)||{code:code,storeId:st.id,storeName:st.name,adminId:'',pin:'',status:'active'};
+    return rowHTML(code, st.name, acc);
+  }).join('');
+  (o.accounts||[]).forEach(function(a){
+    if(!a.code||seen[a.code]) return;
+    rows+=rowHTML(a.code, a.storeName||a.code, a);
+  });
+  var md=TQ.master||{};
+  var mid=md.adminId!==undefined?md.adminId:o.master.adminId;
+  var mpin=md.pin!==undefined?md.pin:o.master.pin;
+  return '<div class="tqacc-master">'
+    +'<div class="bk-lab">본사 어드민 마스터 계정 <span class="n">가맹점 관리자와 별도 · 승인·구독·계정 관리</span></div>'
+    +'<div class="tqacc-fields">'
+    +'<label>본사 어드민 ID<input class="input" data-input="hqmasterid" maxlength="20" autocomplete="off" autocapitalize="none" value="'+esc(mid)+'"></label>'
+    +'<label>본사 PIN<input class="input" data-input="hqmasterpin" inputmode="numeric" maxlength="16" value="'+esc(mpin)+'"></label>'
+    +'</div>'
+    +'<div class="actions" style="margin-top:6px"><button class="btn tiny primary" data-act="hqaccmastersave">💾 마스터 계정 저장</button></div>'
+    +'<p class="bkhint">본사 어드민 마스터 계정은 가맹점 승인·구독과 <b>가맹점 관리자 계정</b>을 관리합니다 · 기본 ID <b>hqadmin</b> · PIN <b>9999</b>. 본사 PIN 잠금도 이 PIN을 씁니다.</p>'
+    +'</div>'
+    +'<div class="bk-lab" style="margin-top:9px">가맹점 관리자 계정 <span class="n">'+stores.length+'개 가맹점 · 매장명 · 가맹점 코드 · 관리자 ID · 초기 PIN · 상태</span></div>'
+    +'<div class="tqacclist">'+(rows||'<p class="hint">가맹점이 없습니다</p>')+'</div>'
+    +'<div class="tqacc-master" style="margin-top:9px">'
+    +'<div class="bk-lab">＋ 가맹점 관리자 계정 직접 추가 <span class="n">아직 목록에 없는 매장도 관리자 계정을 미리 만들 수 있습니다</span></div>'
+    +'<div class="tqacc-fields">'
+    +'<label>가맹점 코드<input class="input" data-input="hqaddcode" maxlength="12" placeholder="HS-1234" value="'+esc((TQ.add&&TQ.add.code)||'')+'"></label>'
+    +'<label>매장명<input class="input" data-input="hqaddname" maxlength="24" placeholder="예) 한상 수원점" value="'+esc((TQ.add&&TQ.add.name)||'')+'"></label>'
+    +'<label>관리자 ID<input class="input" data-input="hqaddid" maxlength="20" placeholder="예) suwon1234" value="'+esc((TQ.add&&TQ.add.adminId)||'')+'"></label>'
+    +'<label>초기 PIN<input class="input" data-input="hqaddpin" inputmode="numeric" maxlength="16" placeholder="4~16자리" value="'+esc((TQ.add&&TQ.add.pin)||'')+'"></label>'
+    +'</div>'
+    +'<div class="actions" style="margin-top:6px"><button class="btn tiny primary" data-act="hqaccadd">＋ 계정 추가</button></div>'
+    +'</div>'
+    +'<p class="bkhint">가맹점 관리자는 <b>가맹점 코드(HS-####)</b> 또는 <b>관리자 ID</b> 와 <b>초기 PIN</b>(비우면 매장 최종관리자 비밀번호)으로 로그인합니다. <b>정지</b>한 계정은 로그인이 막힙니다.</p>';
+}
+function hqAccSaveOne(code){
+  code=String(code||'').toUpperCase();
+  var o=hqAccountsOf();
+  var d=(TQ.acc&&TQ.acc[code])||null;
+  var cur=hqAccByCode(o,code);
+  var aid=d&&d.adminId!==undefined?String(d.adminId).trim().slice(0,20):(cur?cur.adminId:'');
+  var pin=d&&d.pin!==undefined?String(d.pin).replace(/[^0-9]/g,''):(cur?cur.pin:'');
+  if(pin&&!/^[0-9]{4,16}$/.test(pin)){ toast('초기 PIN 은 숫자 4~16자리로 넣어 주세요'); return; }
+  var dupe=hqAccByAdminId(o,aid);
+  if(dupe&&dupe.code!==code){ toast('이미 다른 가맹점이 쓰는 관리자 ID 입니다 · '+dupe.code); return; }
+  var st=null; try{ var sid=storeMatchCode(code); st=sid?storeById(sid):null; }catch(e){ st=null; }
+  var a=hqAccUpsert(o,code,{ adminId:aid, pin:pin, storeId:(st&&st.id)||undefined, storeName:(st&&st.name)||undefined });
+  if(!a) return;
+  hqAccountsSave(o);
+  if(TQ.acc) TQ.acc[code]=null;
+  if(typeof tqPaint==='function') tqPaint();
+  toast('가맹점 관리자 계정 저장 · '+code+(aid?' · ID '+aid:'')+(pin?' · PIN '+pin:''),'ok');
+}
+function hqAccToggleStatus(code,to){
+  code=String(code||'').toUpperCase();
+  var o=hqAccountsOf();
+  var a=hqAccByCode(o,code);
+  if(!a) a=hqAccUpsert(o,code,{});
+  if(!a) return;
+  var cur=(a.status==='suspended')?'suspended':'active';
+  var want=(to===undefined||to===null||to==='')?((cur==='suspended')?'active':'suspended'):((to==='suspended')?'suspended':'active');
+  a.status=want;
+  hqAccountsSave(o);
+  if(TQ.acc) TQ.acc[code]=null;
+  if(typeof tqPaint==='function') tqPaint();
+  toast('가맹점 관리자 계정 '+(want==='suspended'?'정지':'정지 풀기')+' · '+code, want==='suspended'?'':'ok');
+}
+function hqAccIssuePin(code){
+  code=String(code||'').toUpperCase();
+  var o=hqAccountsOf();
+  var a=hqAccByCode(o,code);
+  var st=null; try{ var sid=storeMatchCode(code); st=sid?storeById(sid):null; }catch(e){ st=null; }
+  var defaultId='admin'+(String(code||'').replace(/[^0-9]/g,'')||'0000');
+  var aid=(a&&a.adminId)||defaultId;
+  var pin=String(1000+Math.floor(Math.random()*9000));
+  var s=hqAccUpsert(o,code,{ adminId:aid, pin:pin, storeId:(st&&st.id)||undefined, storeName:(st&&st.name)||undefined });
+  if(!s) return;
+  hqAccountsSave(o);
+  if(TQ.acc) TQ.acc[code]=null;
+  if(typeof tqPaint==='function') tqPaint();
+  toast('초기 PIN 발급 · '+code+' · ID '+aid+' / PIN '+pin,'ok');
+}
+function hqAccAdd(){
+  var a=(TQ.add&&typeof TQ.add==='object')?TQ.add:{};
+  var code=String(a.code||'').trim().toUpperCase();
+  var nm=String(a.name||'').trim().slice(0,24);
+  var aid=String(a.adminId||'').trim().slice(0,20);
+  var pin=String(a.pin||'').replace(/[^0-9]/g,'');
+  if(!code){ toast('가맹점 코드를 넣어 주세요 · 예) HS-1234'); return; }
+  if(pin&&!/^[0-9]{4,16}$/.test(pin)){ toast('초기 PIN 은 숫자 4~16자리로 넣어 주세요'); return; }
+  var o=hqAccountsOf();
+  var dupe=hqAccByAdminId(o,aid);
+  if(aid&&dupe&&dupe.code!==code){ toast('이미 다른 가맹점이 쓰는 관리자 ID 입니다 · '+dupe.code); return; }
+  var st=null; try{ var sid=storeMatchCode(code); st=sid?storeById(sid):null; }catch(e){ st=null; }
+  var rec=hqAccUpsert(o,code,{ adminId:aid, pin:pin, storeId:(st&&st.id)||'', storeName:nm||(st&&st.name)||code });
+  if(!rec){ toast('계정을 추가하지 못했습니다'); return; }
+  hqAccountsSave(o);
+  TQ.add={ code:'', name:'', adminId:'', pin:'' };
+  if(TQ.acc) TQ.acc[code]=null;
+  if(typeof tqPaint==='function') tqPaint();
+  toast('가맹점 관리자 계정 추가 · '+code+(aid?' · ID '+aid:''),'ok');
+}
+function hqAccMasterSave(){
+  var o=hqAccountsOf();
+  var d=TQ.master||{};
+  var aid=String(d.adminId!==undefined?d.adminId:o.master.adminId).trim().slice(0,20);
+  var pin=String(d.pin!==undefined?d.pin:o.master.pin).replace(/[^0-9]/g,'');
+  if(!aid){ toast('본사 어드민 ID 를 넣어 주세요'); return; }
+  if(!/^[0-9]{4,16}$/.test(pin)){ toast('본사 PIN 은 숫자 4~16자리로 넣어 주세요'); return; }
+  o.master={ adminId:aid, pin:pin, name:o.master.name||'본사 어드민' };
+  hqAccountsSave(o);
+  TQ.master=null;
+  if(TQ.hq) TQ.hq.entry='';
+  if(typeof tqPaint==='function') tqPaint();
+  toast('본사 어드민 마스터 계정 저장 · ID '+aid,'ok');
+}
+function hqAccResolve(idOrCode){
+  var raw=String(idOrCode||'').trim();
+  if(!raw) return null;
+  var o=hqAccountsOf();
+  var acc=hqAccByAdminId(o,raw), byCode=null;
+  if(!acc){ byCode=hqAccByCode(o,raw); if(byCode) acc=byCode; }
+  var sid=null;
+  try{ sid=storeMatchCode(raw); }catch(e){ sid=null; }
+  if(!sid&&acc){ try{ sid=acc.storeId||storeMatchCode(acc.code); }catch(e){} }
+  if(!sid) return null;
+  if(!acc){ try{ acc=hqAccByCode(o,storeCodeOf(storeById(sid))); }catch(e){} }
+  var realCode=''; try{ realCode=storeCodeOf(storeById(sid)); }catch(e){}
+  return { sid:sid, code:realCode||raw, account:acc };
+}
 
 function licCodeFromId(id){
   var s=String(id||'s'), h=0, i;
@@ -10084,14 +10607,15 @@ function tqAuthHTML(){
       +'</div>';
   }
   var dots='', i;
-  for(i=0;i<4;i++) dots+='<i class="'+(i<h.entry.length?'on':'')+'"></i>';
+  var hplen=hqMasterPinLen();
+  for(i=0;i<hplen;i++) dots+='<i class="'+(i<h.entry.length?'on':'')+'"></i>';
   var pad='';
   for(i=1;i<=9;i++) pad+='<button data-act="tqhqkey" data-v="'+i+'">'+i+'</button>';
   pad+='<button class="fn" data-act="tqhqclr">지우기</button><button data-act="tqhqkey" data-v="0">0</button>'
     +'<button class="fn" data-act="lockskip">취소</button>';
   return '<div class="tqhero">'
     +'<div class="bh-top"><div class="bh-ic">🔐</div>'
-    +'<div class="bh-t"><b>본사 PIN 확인</b><span>본사(슈퍼 어드민) PIN 4자리</span></div></div>'
+    +'<div class="bh-t"><b>본사 PIN 확인</b><span>본사(슈퍼 어드민) PIN · 숫자 4~16자리</span></div></div>'
     +'<div class="limited"><span class="tqdots" id="tqHqDots">'+dots+'</span>'
     +'<span id="tqHqMsg" style="margin-left:auto">'+esc(h.msg||'')+'</span></div>'
     +'<div class="tqpad" id="tqHqPad">'+pad+'</div>'
@@ -10194,6 +10718,7 @@ function tqPaint(){
   var el;
   el=$('#tqAuth'); if(el) el.innerHTML=tqAuthHTML();
   el=$('#tqKpi'); if(el) el.innerHTML=tqKpiHTML();
+  el=$('#tqAccounts'); if(el) el.innerHTML=tqAccountsHTML();
   el=$('#tqReg'); if(el) el.innerHTML=tqRegHTML();
   el=$('#tqList'); if(el) el.innerHTML=tqListHTML();
   el=$('#tqHook'); if(el) el.innerHTML=tqHookHTML();
@@ -10415,11 +10940,13 @@ function tqView(sid){
 function tqHqKey(k){
   if(!TQ.hq.locked) return;
   TQ.hq.entry=String(TQ.hq.entry||'');
-  if(TQ.hq.entry.length>=4) return;
+  var plen=hqMasterPinLen();
+  if(TQ.hq.entry.length>=plen) return;
   TQ.hq.entry+=String(k);
   TQ.hq.msg='';
-  if(TQ.hq.entry.length===4){
-    if(TQ.hq.entry===HQ_PIN){
+  if(TQ.hq.entry.length>=plen){
+    var mpin=String(hqMasterAccount().pin||HQ_PIN);
+    if(TQ.hq.entry===mpin){
       TQ.hq.locked=false; TQ.hq.entry='';
       toast('본사 PIN 확인 · 본사 대시보드 열림','ok');
       tqPaint(); tqLoad(true);
@@ -10582,17 +11109,38 @@ function devWhenLabel(iso){
   if(!iso) return '기록 없음';
   return dkey(new Date(iso))+' '+hhmmss(new Date(iso));
 }
+var DEV_UI={ draft:{}, note:{}, confirmRevoke:'' };
+function devDraftName(d){ var k=String(d.devId); return (DEV_UI.draft[k]!==undefined)?DEV_UI.draft[k]:String(d.name||''); }
+function devNoteHTML(id){
+  var n=DEV_UI.note[String(id)];
+  if(!n) return '';
+  return '<span class="devnote '+(n.k||'')+'" data-note="'+esc(id)+'">'+esc(n.m)+'</span>';
+}
+function devNote(id,msg,kind){ DEV_UI.note[String(id)]={m:String(msg||''),k:String(kind||'')}; }
 function deviceAdminHTML(){
   var list=devicesList().slice().sort(function(a,b){
     var ta=new Date(a.lastAt||a.at||0).getTime(), tb=new Date(b.lastAt||b.at||0).getTime();
     return tb-ta;
   });
-  var me=localDevId();
+  var me=String(localDevId());
   var rows=list.map(function(d){
-    var isMe=String(d.devId)===String(me);
+    var isMe=String(d.devId)===me;
     var role=devRoleLabel(d.role);
     var icon=d.revoked?'⛔':(d.role==='kitchen'?'🍳':d.role==='counter'?'💳':d.role==='staff'?'📱':'👑');
-    return '<div class="devrow'+(d.revoked?' rev':'')+'">'
+    var confirming=String(DEV_UI.confirmRevoke||'')===String(d.devId);
+    var dv=esc(d.devId);
+    var act=null;
+    if(isMe){
+      act='<button class="btn tiny" disabled aria-label="이 기기는 강제 해제할 수 없습니다">해제 불가</button>';
+    }else if(confirming){
+      act='<button class="btn tiny" data-act="devrevokego" data-v="'+dv+'" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">정말 해제</button>'
+        +'<button class="btn tiny" data-act="devrevokecancel" data-v="'+dv+'">취소</button>';
+    }else if(d.revoked){
+      act='<button class="btn tiny primary" data-act="devgrant" data-v="'+dv+'">🔓 해제 풀기</button>';
+    }else{
+      act='<button class="btn tiny" data-act="devrevoke" data-v="'+dv+'" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">강제 해제</button>';
+    }
+    return '<div class="devrow'+(d.revoked?' rev':'')+'" data-devrow="'+dv+'">'
       +'<div class="dv1"><span class="ic">'+icon+'</span>'
       +'<span class="nm"><b>'+esc(d.name||('기기 '+String(d.devId).slice(-4)))
         +(isMe?' <span class="badge ok" style="font-size:9px">현재 이 기기</span>':'')
@@ -10600,13 +11148,13 @@ function deviceAdminHTML(){
       +'<span>'+esc(role)+' · '+esc(d.env||'기기 환경 미기록')+'</span>'
       +'<span>등록 '+esc(devWhenLabel(d.at))+' · 최근 '+esc(devWhenLabel(d.lastAt))+'</span></span></div>'
       +'<div class="dv2">'
-      +(isMe
-        ? '<input class="input" data-input="devname" data-v="'+esc(d.devId)+'" maxlength="12" value="'+esc(d.name||'')+'" aria-label="이 기기 닉네임">'
-          +'<button class="btn tiny" disabled aria-label="이 기기는 강제 해제할 수 없습니다">해제 불가</button>'
-        : '<input class="input" data-input="devname" data-v="'+esc(d.devId)+'" maxlength="12" value="'+esc(d.name||'')+'" aria-label="기기 닉네임 수정">'
-          +(d.revoked
-              ? '<button class="btn tiny" data-act="devgrant" data-v="'+esc(d.devId)+'">해제 풀기</button>'
-              : '<button class="btn tiny" data-act="devrevoke" data-v="'+esc(d.devId)+'" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">강제 해제</button>'))
+      +'<input class="input" data-input="devname" data-v="'+dv+'" maxlength="12" value="'+esc(devDraftName(d))+'" aria-label="기기 닉네임 수정">'
+      +'<button class="btn tiny" data-act="devnamesave" data-v="'+dv+'">💾 닉네임 저장</button>'
+      +act
+      +'</div>'
+      +'<div class="dvfoot">'+devNoteHTML(d.devId)
+      +(confirming?'<span class="devnote warn">해제하면 이 기기는 등록 기기 관리에서 해제를 풀기 전까지 다시 로그인할 수 없습니다</span>':'')
+      +(d.revoked&&!confirming?'<span class="devnote warn">이 기기는 로그인이 막혀 있습니다 · 🔓 해제 풀기를 눌러야 다시 들어옵니다</span>':'')
       +'</div></div>';
   }).join('');
   return '<details class="admfold card" id="devRegFold" style="padding:11px 12px">'
@@ -10617,7 +11165,7 @@ function deviceAdminHTML(){
     +'<div style="margin-top:8px">'
     +(list.length?'<div class="devlist">'+rows+'</div>'
       :'<p class="hint" style="margin-top:4px">아직 등록된 기기가 없습니다 · 기기 모드(주문자(직원)·주방·카운터·관리자)로 켜면 여기에 쌓입니다.</p>')
-    +'<p class="hint" style="margin-top:8px">같은 매장 서버(매장 아이디)로 연결된 기기는 서버 명단과 합쳐서 보입니다 · <b>🔄 새로고침</b>을 누르면 지금 연결된 기기를 바로 당겨 옵니다. 강제 해제하면 그 기기는 다음 동기화 즉시 잠금 화면으로 바뀌고, 최종관리자가 재인증하기 전까지 주문·접근이 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
+    +'<p class="hint" style="margin-top:8px">닉네임은 입력한 뒤 <b>💾 닉네임 저장</b>을 누르면 이 자리에서 바로 바뀝니다(팝업 없음). <b>강제 해제</b>는 한 번 더 <b>정말 해제</b>를 눌러야 확정되고, 그 기기는 즉시 잠김니다 — <b>해제 풀기</b>를 누르기 전에는 재로그인도 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
     +'</div></details>';
 }
 function adminPanelHTML(){
@@ -11095,6 +11643,8 @@ function hqLoggedOut(){ try{ return LS.get('hos.hq.logout',false)===true; }catch
 function hqSetLoggedOut(v){ try{ LS.set('hos.hq.logout',!!v); }catch(e){} }
 /* v20.60 · 최종관리자가 강제 해제한 기기 — 주문자 화면을 아예 보여 주지 않고 회사 첫 로그인 화면으로 보낸다 */
 var REVOKE_KICK_MSG='관리자에 의해 이 기기의 연결이 해제되었습니다 · 매장 아이디와 비밀번호로 다시 로그인해 주세요';
+/* v20.60 · 강제 해제된 기기 — 등록 기기 관리에서 '해제 풀기' 전에는 다시 로그인할 수 없다 */
+var HQ_LOGIN_REVOKE_MSG='관리자에 의해 강제 해제된 기기입니다 · 등록 기기 관리에서 해제를 풀어 준 뒤 다시 로그인해 주세요';
 function devSelfRevoked(){
   try{ var d=devRecOf(localDevId()); return !!(d&&d.revoked); }catch(e){ return false; }
 }
@@ -11183,20 +11733,70 @@ function hqLoginTry(){
   if(!/^https?:\/\/.+/i.test(srv)){ hqForm.err='매장 서버 주소를 확인해 주세요 · 예) https://hallorder.onrender.com'; paintCompanyLogin(true); return; }
   try{ localStorage.setItem('hos.loginServer',srv); }catch(e){}
   if(!code){ hqForm.err='매장 아이디를 넣어 주세요 · 예) HS-1001'; paintCompanyLogin(true); return; }
-  var sid=storeMatchCode(code);
+  /* v20.60 · 매장 코드(HS-####) 뿐 아니라 가맹점 관리자 ID(hqAccounts)로도 로그인한다 */
+  var found=null;
+  try{ found=hqAccResolve(code); }catch(e){ found=null; }
+  var sid=found?found.sid:storeMatchCode(code);
   if(!sid){ hqForm.err='매장 아이디 '+code+' 를 찾을 수 없습니다 · 아이디를 확인하거나 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
   if(!/^[0-9]{4,16}$/.test(pw)){ hqForm.err='비밀번호는 숫자 4~16자리입니다'; paintCompanyLogin(true); return; }
-  if(pw!==String(getPin('admin'))){ hqForm.err='비밀번호가 맞지 않습니다'; paintCompanyLogin(true); return; }
   var st=storeById(sid), sx=licState(st);
   if(sx&&sx.locked){ hqForm.err='이 매장은 지금 '+sx.label+' 상태입니다 · 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
+  var acc=found?found.account:null;
+  if(acc&&acc.status==='suspended'){ hqForm.err='이 가맹점 관리자 계정은 본사에서 정지되었습니다 · 본사에 문의해 주세요'; paintCompanyLogin(true); return; }
+  var pinOk=(acc&&acc.pin&&pw===String(acc.pin))||(pw===String(getPin('admin')));
+  if(!pinOk){ hqForm.err='비밀번호가 맞지 않습니다'; paintCompanyLogin(true); return; }
+  var realCode=code; try{ realCode=storeCodeOf(st)||code; }catch(e){ realCode=code; }
+  hqLoginAfterPin(srv,sid,realCode,hqRoleOf(),acc);
+}
+/* v20.60 · 비밀번호 확인 뒤 — 서버(/api/load)에서 최신 기기 명단을 당겨 강제 해제 여부를 확인한 뒤에만 들어간다 */
+function hqLoginAfterPin(srv,sid,code,role,acc){
+  function pass(){ hqLoginEnter(srv,sid,code,role,acc); }
+  function blocked(){
+    hqForm.err=HQ_LOGIN_REVOKE_MSG;
+    paintCompanyLogin(true);
+    try{ toast('관리자에 의해 강제 해제된 기기입니다 · 등록 기기 관리에서 해제를 풀어 주세요'); }catch(e){}
+  }
+  function checkLedger(list){
+    var me=String(localDevId()), hit=null;
+    (list||[]).forEach(function(d){ if(String(d&&d.devId)===me) hit=d; });
+    try{
+      var cur=LS.get(K.meta+'devices',null);
+      var merged=devMergeLists(cur&&cur.list,(list||[]));
+      devSaveList(merged);
+      var mine=devRecOf(me);
+      if(mine) hit=mine;
+    }catch(e){}
+    return !!(hit&&hit.revoked);
+  }
+  if(!svrOn()){ if(checkLedger(devicesList())){ blocked(); return; } pass(); return; }
+  var url='api/load?tenant='+encodeURIComponent(code);
+  var req=null;
+  try{ req=hoFetch(url,{cache:'no-store'}); }catch(e){ req=null; }
+  if(!req||typeof req.then!=='function'){ if(checkLedger(devicesList())){ blocked(); return; } pass(); return; }
+  req.then(function(r){ return (r&&r.ok&&typeof r.json==='function')?r.json():null; })
+    .then(function(d){
+      var remote=(d&&d.meta)?(d.meta.filter(function(m){ return m&&m.id==='devices'; })[0]||null):null;
+      var list=remote&&remote.list?remote.list:devicesList();
+      if(checkLedger(list)){ blocked(); return; }
+      pass();
+    })['catch'](function(){
+      /* 서버에 닿지 못했다 — 이 기기에 남은 최신 명단으로만 판단한다 */
+      if(checkLedger(devicesList())){ blocked(); return; }
+      pass();
+    });
+}
+function hqLoginEnter(srv,sid,code,role,acc){
   try{
     var curOrigin=String(location.origin||'').replace(/\/+$/,'');
     if(/^https?:$/i.test(String(location.protocol))&&curOrigin&&srv!==curOrigin){
-      location.href=srv+'/?tenant='+encodeURIComponent(code)+'&role='+encodeURIComponent(hqRoleOf());
+      location.href=srv+'/?tenant='+encodeURIComponent(code)+'&role='+encodeURIComponent(role||'admin');
       return;
     }
   }catch(e){}
-  hqLoginOk(sid,code,hqRoleOf());
+  try{
+    if(acc){ var o=hqAccountsOf(); var a=hqAccByCode(o,code); if(a){ a.lastLoginAt=new Date().toISOString(); hqAccountsSave(o); } }
+  }catch(e){}
+  hqLoginOk(sid,code,role);
 }
 /* #8345 — 고른 역할(및 그 역할의 전용 기기 모드)으로 바로 들어간다 */
 function hqApplyRole(r,sid){
@@ -11210,12 +11810,14 @@ function hqLoginOk(sid,code,role){
   var st=storeById(sid);
   var r=hqRoleValid(role)?String(role):'admin';
   hqSetLoggedOut(false);
-  /* v20.60 · 최종관리자 비밀번호로 다시 로그인하면 이 기기의 해제를 풀고 다시 쓸 수 있게 한다 */
-  try{
-    var dl=devicesList(), dh=false;
-    dl.forEach(function(d){ if(String(d.devId)===localDevId()&&d.revoked){ d.revoked=false; d.revokedAt=''; d.revAt=new Date().toISOString(); dh=true; } });
-    if(dh) devSaveList(dl);
-  }catch(e){}
+  /* v20.60 · 강제 해제는 최종관리자가 📱 등록 기기 관리에서 '해제 풀기'를 눌러야만 풀린다 —
+     재로그인으로는 풀리지 않는다(hqLoginAfterPin 이 해제된 기기의 로그인을 미리 막는다). */
+  if(devSelfRevoked()){
+    hqForm.err=HQ_LOGIN_REVOKE_MSG; hqForm.pw='';
+    paintCompanyLogin(true);
+    toast('관리자에 의해 강제 해제된 기기입니다 · 등록 기기 관리에서 해제를 풀어 주세요');
+    return;
+  }
   ui._revokeKicked=false;
   try{ LS.set('hos.hq.role',r); }catch(e){}
   hqForm={ id:'', pw:'', err:'', notice:'', role:r };
@@ -11487,9 +12089,12 @@ function paintDevice(){
     if(showCt){
       var cst=storeById(ui.ctStore);
       ctb.innerHTML='<b>카운터</b><small>마스터</small>'
+        +'<span class="topx">'
         +'<button class="btn tiny eye '+(ui.hideSales?'off':'on')+'" data-act="hidesales" title="'+(ui.hideSales?'매출 보이기':'매출 숨기기')+'">'+(ui.hideSales?'🙈':'👁️')+'</button>'
         +'<button class="kds-topbtn" data-act="ctsndsheet" aria-label="카운터 반영 소리 설정">'+staffSoundLabel(ctSoundId())+'</button>'
-        +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>';
+        +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>'
+        +'</span>'
+        +'<button class="kds-topbtn kset" data-act="countersets" aria-label="카운터 설정">⚙️ 설정</button>';
     }else{ ctb.innerHTML=''; }
   }
   var ktb=$('#kdsTopBar');
@@ -11501,11 +12106,14 @@ function paintDevice(){
       var kcnt=kitchenPendingOf(ui.kdsStore).length;
       var sndNow=(kst&&kst.kdsSound)||'voice_kitchen';
       ktb.innerHTML='<b>주방</b>'
+        +'<span class="topx">'
         +'<button class="kds-topbtn add" data-act="kdsaddopen">+ 주문 넣기</button>'
         +'<button class="kds-topbtn'+(ui.kdsBig?' on':'')+'" data-act="kdsmode">'+(ui.kdsBig?'기본 화면':'큰 화면')+'</button>'
         +'<button class="kds-topbtn'+(kdsSoundOpen?' on':'')+'" data-act="ksoundtoggle">'+(sndNow==='off'?'🔇':'🔊')+'</button>'
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(kst?kst.short:'')+'</span>'
-        +'<span class="badge hot" style="font-size:10.5px;padding:2px 7px">대기 '+kcnt+'</span>';
+        +'</span>'
+        +'<span class="badge hot" style="font-size:10.5px;padding:2px 7px">대기 '+kcnt+'</span>'
+        +'<button class="kds-topbtn kset" data-act="kitchensets" aria-label="주방 설정">⚙️ 설정</button>';
     }else{ ktb.innerHTML=''; }
   }
   var otb=$('#ordTopBar');
@@ -12252,6 +12860,12 @@ function handleClick(e){
   if(act==='tqview'){ tqView(v); return; }
   if(act==='tqhook'){ tqSendHook(); return; }
   if(act==='tqfill'){ tqFillHook(); return; }
+  /* v20.60 · ️ 본사 어드민 · 가맹점 관리자 계정 관리 */
+  if(act==='hqaccsave'){ hqAccSaveOne(v); return; }
+  if(act==='hqaccstatus'){ hqAccToggleStatus(v,d); return; }
+  if(act==='hqaccpin'){ hqAccIssuePin(v); return; }
+  if(act==='hqaccmastersave'){ hqAccMasterSave(); return; }
+  if(act==='hqaccadd'){ hqAccAdd(); return; }
   if(act==='tqrefresh'){ TQ.loaded=false; tqLoad(true); toast('본사 현황을 새로 불러왔습니다'); return; }
   if(act==='tqhqlock'){ TQ.hq.locked=true; TQ.hq.entry=''; TQ.hq.msg=''; tqPaint(); toast('본사 대시보드를 잠갔습니다'); return; }
   if(act==='tqhqkey'){ tqHqKey(v); return; }
@@ -12310,13 +12924,25 @@ function handleClick(e){
   if(act==='staffgatelogout'){ ui.deviceMode='all'; ui.role='admin'; saveUI(); render(); toast('관리자 전체 모드로 돌렸습니다 · 최종관리자 비밀번호로 다시 확인해 주세요'); return; }
   if(act==='devrevoke'){
     if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
-    var dvRev=v, listR=devicesList();
+    var dvRev=v;
     if(String(dvRev)===localDevId()){ toast('지금 보고 있는 이 기기는 강제 해제할 수 없습니다 · 다른 기기에서 해제해 주세요'); return; }
+    /* 팝업 없이 — 줄 안에서 한 번 더 확인 */
+    DEV_UI.confirmRevoke=String(dvRev);
+    renderAdmin();
+    return;
+  }
+  if(act==='devrevokecancel'){ DEV_UI.confirmRevoke=''; renderAdmin(); return; }
+  if(act==='devrevokego'){
+    if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
+    var dvGo=v, listR=devicesList();
+    if(String(dvGo)===localDevId()){ toast('지금 보고 있는 이 기기는 강제 해제할 수 없습니다 · 다른 기기에서 해제해 주세요'); return; }
     var hitR=false;
-    listR.forEach(function(d){ if(String(d.devId)===String(dvRev)){ d.revoked=true; d.revokedAt=new Date().toISOString(); d.revAt=d.revokedAt; hitR=true; } });
+    listR.forEach(function(d){ if(String(d.devId)===String(dvGo)){ d.revoked=true; d.revokedAt=new Date().toISOString(); d.revAt=d.revokedAt; hitR=true; } });
+    DEV_UI.confirmRevoke='';
     if(!hitR){ toast('기기를 찾지 못했습니다'); return; }
-    devSaveList(listR); renderAdmin();
-    toast('기기 사용을 강제 해제했습니다 · 그 기기는 다음 동기화에 바로 잠깁니다','ok');
+    devNote(dvGo,'⛔ 강제 해제됨 · '+(DEV_UI.draft[dvGo]!==undefined?DEV_UI.draft[dvGo]:'')+'','bad');
+    devSaveList(listR); renderAdmin(); devTouch(true);
+    toast('기기 사용을 강제 해제했습니다 · 그 기기는 다음 동기화에 바로 잠기고, 해제를 풀기 전에는 재로그인도 안 됩니다','ok');
     return;
   }
   if(act==='devrefresh'){
@@ -12328,8 +12954,25 @@ function handleClick(e){
     var listG=devicesList(), hitG=false;
     listG.forEach(function(d){ if(String(d.devId)===String(v)){ d.revoked=false; d.revokedAt=''; d.revAt=new Date().toISOString(); hitG=true; } });
     if(!hitG){ toast('기기를 찾지 못했습니다'); return; }
-    devSaveList(listG); renderAdmin();
+    devNote(v,'🔓 해제 풀었습니다 · 다시 로그인할 수 있습니다','');
+    devSaveList(listG); renderAdmin(); devTouch(true);
     toast('기기 사용 해제를 풀었습니다 (다시 사용 가능)','ok');
+    return;
+  }
+  if(act==='devnamesave'){
+    if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
+    var dvId=v, dvRaw=DEV_UI.draft[String(v)];
+    var dvNm=String(dvRaw===undefined?'':dvRaw).trim().slice(0,12);
+    if(!dvId){ toast('기기를 찾지 못했습니다'); return; }
+    var listN=devicesList(), hitN=false;
+    listN.forEach(function(d){ if(String(d.devId)===String(dvId)){ d.name=dvNm||d.name; d.nameAt=new Date().toISOString(); hitN=true; } });
+    if(!hitN){ toast('기기를 찾지 못했습니다'); return; }
+    DEV_UI.draft[String(dvId)]=undefined;
+    devNote(dvId,'✅ 저장됨 · '+(dvNm||'기존 이름 유지'),'');
+    devSaveList(listN);
+    if(String(dvId)===localDevId()) setStaffName(dvNm);
+    renderAdmin();
+    toast('기기 닉네임을 저장했습니다'+(dvNm?(' · '+dvNm):''),'ok');
     return;
   }
   if(act==='devstore'){ devPickStore(v); return; }
@@ -12408,6 +13051,10 @@ function handleClick(e){
   if(act==='voice'){ voiceParsed=[]; openSheet(voiceSheetHTML(),'voice'); return; }
   /* v8 · 서빙 음성 주문 — 큰 마이크·테이블 카드에서 열리고, 음성·예시·직접 입력으로 주방 직행 */
   if(act==='ctsndsheet'){ openSheet(ctSoundSheetHTML(),'ctsnd'); return; }
+  if(act==='kitchensets'){ openSheet(kitchenSettingsSheetHTML(),'kitchensets'); return; }
+  if(act==='countersets'){ openSheet(counterSettingsSheetHTML(),'countersets'); return; }
+  if(act==='kdsetsound'){ setKdsSound(v); openSheet(kitchenSettingsSheetHTML(),'kitchensets'); return; }
+  if(act==='ctsetsnd'){ ui.ctSound=v||'off'; saveUI(); if(ui.ctSound!=='off') playStaffSound(ui.ctSound); paintDevice(); openSheet(counterSettingsSheetHTML(),'countersets'); return; }
   if(act==='setctsnd'){
     ui.ctSound=v||'off'; saveUI();
     if(ui.ctSound!=='off') playStaffSound(ui.ctSound);
@@ -12717,10 +13364,14 @@ function handleClick(e){
       stH.lat=Number(p.coords.latitude); stH.lng=Number(p.coords.longitude);
       save('store',stH);
       if(ui.role==='admin') renderAdmin(); else renderCounter();
-      toast('매장 좌표 저장 · '+stH.lat.toFixed(5)+', '+stH.lng.toFixed(5)+' · 반경 '+geoRadiusOf(stH.id)+'m','ok');
+      toast('📍 현 기기 위치로 매장 좌표 저장 · '+stH.lat.toFixed(5)+', '+stH.lng.toFixed(5)+' · 손님 '+geoRadiusOf(stH.id)+'m · 직원 '+staffGeoRadiusOf(stH.id)+'m','ok');
     },function(){ toast('위치를 확인하지 못했습니다 · 권한을 허용해 주세요'); },{enableHighAccuracy:true,timeout:8000,maximumAge:30000});
     return;
   }
+  if(act==='storemap'){ openMapPicker(); return; }
+  if(act==='mapsearch'){ mapPickSearch(); return; }
+  if(act==='mapgps'){ mapPickGps(); return; }
+  if(act==='mapsave'){ mapPickSave(); return; }
   if(act==='promotoggle'){
     if(ui.role!=='admin'&&ui.role!=='counter'){ toast('가게 홍보 설정은 최종관리자에서만 바꿀 수 있습니다'); return; }
     var st1=editStore();
@@ -13368,6 +14019,25 @@ function handleInput(e){
     saveSoon(function(){ save('store',stR); });
     return;
   }
+  if(kind==='staffradius'){
+    var stSR=editStore();
+    var rawSR=String(el.value||'').replace(/[^0-9]/g,'');
+    if(!rawSR){ delete stSR.staffGeoRadius; saveSoon(function(){ save('store',stSR); }); return; }
+    var nSR=parseInt(rawSR,10);
+    if(nSR===0) stSR.staffGeoRadius=0;   /* 0 = 직원 반경 제한 끄기 */
+    else stSR.staffGeoRadius=Math.max(10,Math.min(2000,nSR||STAFF_GEO_LIMIT));
+    saveSoon(function(){ save('store',stSR); });
+    return;
+  }
+  if(kind==='mapq'){ MAP_PICK.search=String(el.value||'').slice(0,80); return; }
+  if(kind==='maplat'||kind==='maplng'){
+    var mv=parseFloat(String(el.value||'').replace(',','.'));
+    if(isFinite(mv)){
+      if(kind==='maplat'&&Math.abs(mv)<=90) mapPickPin(mv,MAP_PICK.lng,false);
+      if(kind==='maplng'&&Math.abs(mv)<=180) mapPickPin(MAP_PICK.lat,mv,false);
+    }
+    return;
+  }
   if(kind==='storelat'||kind==='storelng'){
     var stG=editStore();
     var gv=parseFloat(String(el.value||'').replace(',','.'));
@@ -13395,11 +14065,52 @@ function handleInput(e){
   if(kind==='devregname'){ devLogin.name=String(el.value||'').slice(0,12); return; }
   if(kind==='devname'){
     if(!isUnlocked('admin')){ toast('최종관리자 잠금을 먼저 풀어 주세요'); return; }
-    var dvId=el.dataset.v||'', dvNm=String(el.value||'').trim().slice(0,12);
-    if(!dvId) return;
-    var listN=devicesList(), hitN=false;
-    listN.forEach(function(d){ if(String(d.devId)===String(dvId)){ d.name=dvNm||d.name; d.nameAt=new Date().toISOString(); hitN=true; } });
-    if(hitN){ devSaveList(listN); if(String(dvId)===localDevId()) setStaffName(dvNm); toast('기기 닉네임을 바꿨습니다'+(dvNm?(' · '+dvNm):''),'ok'); }
+    /* 팝업 없이 — 입력은 초안만 담고, 줄 안의 💾 닉네임 저장으로 확정한다 */
+    var dvKey=el.dataset.v||'';
+    if(!dvKey) return;
+    DEV_UI.draft[String(dvKey)]=String(el.value||'').slice(0,12);
+    var rowEl=null;
+    try{ rowEl=(e.target&&e.target.closest)?e.target.closest('[data-devrow]'):null; }catch(e2){ rowEl=null; }
+    if(rowEl&&rowEl.querySelector){
+      var ft=rowEl.querySelector('.dvfoot');
+      if(ft) ft.innerHTML='<span class="devnote">✏️ 저장을 누르면 반영됩니다</span>';
+    }else{
+      var ft2=null;
+      try{ ft2=document.querySelector('[data-devrow="'+dvKey+'"] .dvfoot'); }catch(e3){ ft2=null; }
+      if(ft2) ft2.innerHTML='<span class="devnote">✏️ 저장을 누르면 반영됩니다</span>';
+    }
+    return;
+  }
+  if(kind==='devaccid'||kind==='devaccpin'){
+    var acv=String(el.dataset.v||'').toUpperCase();
+    if(!acv) return;
+    if(!TQ.acc) TQ.acc={};
+    TQ.acc[acv]=TQ.acc[acv]||{};
+    if(kind==='devaccid') TQ.acc[acv].adminId=String(el.value||'').trim().slice(0,20);
+    else TQ.acc[acv].pin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16);
+    return;
+  }
+  if(kind==='hqaccid'||kind==='hqaccpin'){
+    var hcv=String(el.dataset.v||'').toUpperCase();
+    if(!hcv) return;
+    if(!TQ.acc) TQ.acc={};
+    TQ.acc[hcv]=TQ.acc[hcv]||{};
+    if(kind==='hqaccid') TQ.acc[hcv].adminId=String(el.value||'').trim().slice(0,20);
+    else TQ.acc[hcv].pin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16);
+    return;
+  }
+  if(kind==='hqmasterid'||kind==='hqmasterpin'){
+    if(!TQ.master) TQ.master={};
+    if(kind==='hqmasterid') TQ.master.adminId=String(el.value||'').trim().slice(0,20);
+    else TQ.master.pin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16);
+    return;
+  }
+  if(kind==='hqaddcode'||kind==='hqaddname'||kind==='hqaddid'||kind==='hqaddpin'){
+    if(!TQ.add||typeof TQ.add!=='object') TQ.add={ code:'', name:'', adminId:'', pin:'' };
+    if(kind==='hqaddcode') TQ.add.code=String(el.value||'').toUpperCase().slice(0,12);
+    else if(kind==='hqaddname') TQ.add.name=String(el.value||'').slice(0,24);
+    else if(kind==='hqaddid') TQ.add.adminId=String(el.value||'').trim().slice(0,20);
+    else TQ.add.pin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16);
     return;
   }
   if(kind==='devregpin'){ devLogin.staffPin=String(el.value||'').replace(/[^0-9]/g,'').slice(0,16); return; }
@@ -13495,7 +14206,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.56', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.60', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

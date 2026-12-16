@@ -823,6 +823,49 @@ def _dev_list_merge(cur_list, new_list):
     return lst[:40]
 
 
+def _hq_accounts_merge(cur, new):
+    """v20.60 · 본사 어드민 계정부(meta id='hqAccounts') 합치기.
+
+    · master(본사 어드민 마스터 계정)는 masterAt 이 더 늦은 쪽을 남긴다.
+    · accounts(가맹점 관리자 계정)는 code 별로 합치고, 계정마다 updatedAt 이 더 늦은 쪽을 남긴다.
+    """
+    def _t(x):
+        return str((x or {}).get("updatedAt") or (x or {}).get("at") or "")
+
+    out = dict(new or {})
+    out["id"] = "hqAccounts"
+    cm = cur.get("master") if isinstance(cur.get("master"), dict) else None
+    nm = out.get("master") if isinstance(out.get("master"), dict) else None
+    if cm or nm:
+        if not nm:
+            out["master"] = dict(cm)
+        elif not cm:
+            out["master"] = dict(nm)
+        else:
+            out["master"] = dict(nm if str(nm.get("masterAt") or "") >= str(cm.get("masterAt") or "") else cm)
+    accs = {}
+    order = []
+    for src in ((cur.get("accounts") or []), (out.get("accounts") or [])):
+        for a in (src or []):
+            if not isinstance(a, dict):
+                continue
+            code = str(a.get("code") or "").upper()
+            if not code:
+                continue
+            if code not in accs:
+                accs[code] = dict(a)
+                order.append(code)
+                continue
+            base = accs[code]
+            win = dict(a if _t(a) >= _t(base) else base)
+            for fld in ("adminId", "pin", "storeId", "storeName", "status", "at", "lastLoginAt"):
+                if not win.get(fld) and (base.get(fld) or a.get(fld)):
+                    win[fld] = base.get(fld) or a.get(fld)
+            accs[code] = win
+    out["accounts"] = [accs[k] for k in order]
+    return out
+
+
 def merge_meta(c, rec):
     """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다.
 
@@ -840,6 +883,9 @@ def merge_meta(c, rec):
         new_list = out.get("list") if isinstance(out.get("list"), list) else []
         if isinstance(cur_list, list) or isinstance(out.get("list"), list):
             out["list"] = _dev_list_merge(cur_list if isinstance(cur_list, list) else [], new_list)
+    # v20.60 · 본사 어드민 계정(meta id='hqAccounts') — 가맹점 코드별로 합치고, 마스터 계정은 더 늦은 수정이 이긴다
+    if str(rec.get("id") or "") == "hqAccounts":
+        out = _hq_accounts_merge(cur if isinstance(cur, dict) else {}, out)
     return out
 
 
@@ -1594,6 +1640,20 @@ def api_store():
                 rec.pop("geoRadius", None)
         else:
             rec.pop("geoRadius", None)
+        # v20.60 · 지점별 직원 주문 허용 반경(m) — 0 = 제한 끄기, 그 외에는 10~2000 정수
+        if "staffGeoRadius" in rec and rec.get("staffGeoRadius") not in (None, ""):
+            try:
+                _sr = int(float(rec.get("staffGeoRadius")))
+            except (TypeError, ValueError):
+                _sr = -1
+            if _sr == 0:
+                rec["staffGeoRadius"] = 0
+            elif _sr > 0:
+                rec["staffGeoRadius"] = max(10, min(2000, _sr))
+            else:
+                rec.pop("staffGeoRadius", None)
+        else:
+            rec.pop("staffGeoRadius", None)
         put(c, "stores", sid, rec, rev)
         return [{"kind": "stores", "id": sid}]
 
