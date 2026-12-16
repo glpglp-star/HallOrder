@@ -2010,16 +2010,16 @@ body.hq-locked{overflow:hidden}
 .tbl .no small{font-size:11px;font-weight:900;color:var(--muted);letter-spacing:.08em}
 .tbl .ln{font-size:15px;line-height:1.55;gap:6px;align-items:baseline}
 .tbl .ln .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;color:var(--ink)}
-.tbl .ln b{font-family:var(--mono);font-size:16px;font-weight:900;color:var(--pine);min-width:0;flex:none}
-.tbl .ln .amt{margin-left:0;font-size:11.5px;flex:none}
+.tbl .ln b{font-family:var(--mono);font-size:16px;font-weight:900;color:var(--pine);min-width:34px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
+.tbl .ln .amt{margin-left:0;font-size:11.5px;width:66px;text-align:right;font-variant-numeric:tabular-nums;flex:none}
 .tbl .sum .a{font-size:18px}
 .tbmode-tablet .tblgrid,.tblgrid-tablet{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
 .tbmode-tablet .tbl,.tblgrid-tablet .tbl{padding:18px 20px;border-radius:20px;gap:10px}
 .tbmode-tablet .tbl .no,.tblgrid-tablet .tbl .no{font-size:42px}
 .tbmode-tablet .tbl .no small,.tblgrid-tablet .tbl .no small{font-size:13px}
 .tbmode-tablet .tbl .ln,.tblgrid-tablet .tbl .ln{font-size:20px;line-height:1.6}
-.tbmode-tablet .tbl .ln b,.tblgrid-tablet .tbl .ln b{font-size:23px;min-width:0}
-.tbmode-tablet .tbl .ln .amt,.tblgrid-tablet .tbl .ln .amt{font-size:14.5px}
+.tbmode-tablet .tbl .ln b,.tblgrid-tablet .tbl .ln b{font-size:23px;min-width:46px;text-align:right}
+.tbmode-tablet .tbl .ln .amt,.tblgrid-tablet .tbl .ln .amt{font-size:14.5px;width:86px;text-align:right}
 .tbmode-tablet .tbl .sum .a,.tblgrid-tablet .tbl .sum .a{font-size:28px}
 
 /* v17 · 🙈 원숭이(심플) 상태 — 카운터 대기주문 탭 숨김 */
@@ -7291,7 +7291,7 @@ function counterTablesHTML(){
       return '<button class="tbl pend-wait" data-act="tablesheet" data-v="'+t+'">'
         +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge warn">주방 확인 전</span></div>'
         +'<div class="lines">'+pshow.map(function(l){
-            return '<div class="ln"><span class="nm">'+esc(l.name)+'</span><b>×'+l.qty+'</b>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<span class="amt">'+num(l.price*l.qty)+'</span></div>';
+            return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<b>×'+l.qty+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
           }).join('')+(prest>0?'<div class="ln more">외 '+prest+'개 항목</div>':'')+'</div>'
         +'<div class="sum"><span class="c">'+pd.count+'개 · 대기 '+pd.orders.length+'건</span><span class="a">'+won(pd.amount)+'</span></div>'
         +'<div class="pendline">주방에서 확인하면 정산 합계에 더해집니다</div>'
@@ -7305,7 +7305,7 @@ function counterTablesHTML(){
       +'<div class="top"><span class="no"><small>TABLE</small>'+r.table+'</span>'
       +'<span class="badge '+(pd||chg?'warn':'ok')+'">'+blab+'</span></div>'
       +'<div class="lines">'+show.map(function(l){
-          return '<div class="ln"><span class="nm">'+esc(l.name)+'</span><b>×'+l.qty+'</b>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<span class="amt">'+num(l.price*l.qty)+'</span></div>';
+          return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<b>×'+l.qty+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
         }).join('')+(rest>0?'<div class="ln more">외 '+rest+'개 항목</div>':'')+'</div>'
       +'<div class="sum"><span class="c">'+d.count+'개 · 주문 '+d.orders.length+'건</span><span class="a">'+won(d.total)+'</span></div>'
       +(pd?'<div class="pendline">대기 +<b>'+won(pd.amount)+'</b> · 주방 확인 전 '+pd.orders.length+'건</div>':'')
