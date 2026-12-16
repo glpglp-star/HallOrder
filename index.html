@@ -5217,7 +5217,7 @@ function serveListen(){
    🎤 를 누르고 있는 동안만 인식(pointerdown/touchstart/mousedown) → 손을 떼면(pointerup/touchend/mouseup)
    인식을 멈추고, 유효한 메뉴가 잡혔으면 확인 버튼 없이 바로 주방 대기 주문으로 보낸다.
    아무것도 잡히지 않으면 빈 주문을 보내지 않고 다시 누르라고 안내한다. */
-var servePush={ down:false, done:true, buf:'', tm:null, at:0, err:'', scope:'sheet' };
+var servePush={ down:false, done:true, buf:'', tm:null, holdTm:null, holdPending:false, holdSeq:0, at:0, err:'', scope:'sheet' };
 var SV_HOLD_CAP='🎙️ 듣고 있어요… 손 떼면 바로 주방 전송';
 var SV_HOLD_CAP_BAR='🎙️ 듣고 있어요… 말씀하시고 떼세요';
 function serveMicEl(){ return servePush.scope==='bar'?$('#serveBtn'):$('#svMic'); }
@@ -5358,8 +5358,7 @@ var serveFixTimer=null;
 function serveFixSummary(items){
   var list=(items||[]).map(function(it){ return it.name+' '+it.qty+'개'; });
   if(!list.length) return '';
-  if(list.length<=2) return list.join(' · ');
-  return list[0]+' 외 '+(list.length-1)+'종';
+  return list.join(' · ');
 }
 function paintServeFix(){
   var el=$('#svFixBar'); if(!el) return;
@@ -5375,7 +5374,7 @@ function showServeFix(last){
   serveVoice.fix=last;
   paintServeFix();
   if(serveFixTimer){ clearTimeout(serveFixTimer); serveFixTimer=null; }
-  serveFixTimer=setTimeout(function(){ serveFixTimer=null; serveVoice.fix=null; paintServeFix(); },6000);
+  serveFixTimer=setTimeout(function(){ serveFixTimer=null; serveVoice.fix=null; paintServeFix(); },5000);
 }
 
 /* 서빙 음성 → 주방 직행. 셀프 음료 지점은 음식만 주방으로, 음료는 테이블 합계에 바로 더한다 */
@@ -10590,10 +10589,32 @@ document.addEventListener('click',handleClick);
   function down(e){
     var hit=onMicTarget(e.target); if(!hit) return;
     if(e.preventDefault) e.preventDefault();
+    if(hit.scope==='bar'){
+      if(servePush.down||servePush.holdPending) return;
+      servePush.holdPending=true; servePush.holdSeq=(servePush.holdSeq|0)+1; servePush.at=Date.now();
+      var seq=servePush.holdSeq;
+      var cap=$('#serveCap'); if(cap) cap.innerHTML='<b>0.5초 꾹 눌러주세요…</b>';
+      servePush.holdTm=setTimeout(function(){
+        if(seq!==servePush.holdSeq||!servePush.holdPending) return;
+        servePush.holdTm=null; servePush.holdPending=false;
+        servePush.nextScope='bar';
+        servePTTStart();
+      },500);
+      return;
+    }
     servePush.nextScope=hit.scope;
     servePTTStart();
   }
-  function up(){ servePTTStop(); }
+  function up(){
+    if(servePush.holdPending){
+      if(servePush.holdTm){ clearTimeout(servePush.holdTm); servePush.holdTm=null; }
+      servePush.holdPending=false; servePush.at=Date.now();
+      serveBarRestore();
+      toast('0.5초 이상 꾹 눌러 주세요');
+      return;
+    }
+    servePTTStop();
+  }
   [['pointerdown',down],['pointerup',up],['pointercancel',up],
    ['touchstart',down],['touchend',up],['touchcancel',up],
    ['mousedown',down],['mouseup',up]].forEach(function(p){
