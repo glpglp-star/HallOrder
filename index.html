@@ -5539,7 +5539,6 @@ function canSpeak(){
 function speakKo(text,table){
   var msg=String(text||'').trim();
   if(!msg) return false;
-  if(table) msg=table+'번 테이블 '+msg;
   try{
     if(window.HOBridge&&typeof window.HOBridge.speak==='function'){ window.HOBridge.speak(msg); return true; }
   }catch(e){}
