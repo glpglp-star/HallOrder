@@ -11608,7 +11608,7 @@ function boot(){
   if(q.get('guest')){ ui.guest=true; ui.guestPreview=false; ui.role='orderer'; }
   /* v7 · 기기 모드: 저장된 전용 모드(주방/카운터)는 다시 열어도 유지되고, 그 화면 하나만 보인다.
      ?guest=1 은 예외로, 전용 모드가 저장되어 있어도 손님 주문 화면만 보인다. */
-  if(['all','kitchen','counter'].indexOf(ui.deviceMode)<0) ui.deviceMode='all';
+  if(['all','kitchen','counter','staff'].indexOf(ui.deviceMode)<0) ui.deviceMode='all';
   if(!ui.guest&&deviceLocked()){ var dmRole=deviceRoleOf(); if(dmRole) ui.role=dmRole; }
   saveUI();   /* 저장된 ui 안의 guest 흔적을 이 자리에서 지운다 */
   mgReset();
