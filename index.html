@@ -12199,7 +12199,21 @@ function handleClick(e){
     var xm=menuById(v);
     if(!xm||xm.soldout){ toast('담을 수 없는 메뉴입니다'); return; }
     var xline=addExtra(xm.name,xm.price,1,tsheet.table,{type:'extra_add'});
-    renderTableSheet();
+    var tileEl=(typeof document!=='undefined'&&document.querySelector)?document.querySelector('#sheetContent .xtile[data-v="'+xm.id+'"]'):null;
+    if(tileEl&&xline){
+      tileEl.classList.add('on');
+      var qSp=tileEl.querySelector('.xq');
+      if(!qSp){ qSp=document.createElement('span'); qSp.className='xq'; tileEl.appendChild(qSp); }
+      qSp.textContent=String(xline.qty);
+      var td=tableData(ui.ctStore,tsheet.table);
+      var totEl=document.querySelector('#sheetContent .paybox .val');
+      if(totEl) totEl.textContent=won(td.total);
+      var xb=document.querySelector('#sheetContent [data-act="xtoggle"]');
+      if(xb&&xb.previousElementSibling) xb.previousElementSibling.textContent=td.extras.length+'건';
+      renderCounter();
+    }else{
+      renderTableSheet();
+    }
     toast('테이블 '+tsheet.table+' · '+xm.name+' ×1 추가'+(xline?' · 이 테이블 '+xline.qty+'개':''),'ok');
     return;
   }
