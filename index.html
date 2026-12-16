@@ -8273,12 +8273,12 @@ function settleSheetHTML(){
     +(s.prepaid?'<div class="sec-block" style="margin-top:10px"><div class="sb-head"><b>💳 선결제 차감</b><span class="badge ok" style="margin-left:auto">'+won(s.prepaid.after||0)+' 잔액</span></div>'
       +'<div class="kv"><span class="k">고객/거래처</span><span class="v">'+esc(s.prepaid.name||'')+'</span></div>'
       +'<div class="kv"><span class="k">차감</span><span class="v">'+won(s.prepaid.before||0)+' → '+won(s.prepaid.after||0)+' · '+fullDT(s.prepaid.at)+'</span></div></div>':'')
-    +(s.counterAdj&&s.counterAdj.count?'<div class="sec-block" style="margin-top:10px"><div class="sb-head"><b>🔧 카운터 조정 기록</b><span class="badge warn" style="margin-left:auto">'+s.counterAdj.count+'건 · '+(s.counterAdj.amount>=0?'+':'−')+num(Math.abs(s.counterAdj.amount))+'원</span></div>'
+    +(s.counterAdj&&s.counterAdj.count?'<details class="adm-fold" style="margin-top:10px"><summary><b>🔧 카운터 조정 기록 · '+s.counterAdj.count+'건 ('+(s.counterAdj.amount>=0?'+':'−')+num(Math.abs(s.counterAdj.amount))+'원)</b><span class="badge warn" style="margin-left:auto">눌러서 보기</span></summary><div style="padding-top:8px">'
       +s.counterAdj.log.map(function(a){
           return '<div class="lg-row"><span class="lg-t">'+ahhss(a.at)+'</span><span class="lg-tag">주주문 조정</span>'
             +'<span class="lg-nm">'+esc(a.name)+'</span>'
             +'<span class="lg-d '+(a.deltaAmount>=0?'plus':'minus')+'">'+(a.deltaQty>0?'+':'−')+Math.abs(a.deltaQty)+' · '+(a.deltaAmount>=0?'+':'−')+num(Math.abs(a.deltaAmount))+'원</span></div>';
-        }).join('')+'</div>':'')
+        }).join('')+'</div></details>':'')
 
     +'<div class="sec-block" style="margin-top:10px">'
     +'<div class="sb-head"><b>항목 · 수량 · 단가</b><span class="badge">'+ssheet.lines.length+'줄</span></div>'
