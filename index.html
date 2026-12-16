@@ -2368,7 +2368,8 @@ function apiUrl(u){
    · 2.5초마다 GET api/sync?since=<rev> 로 다른 기기의 주문·완료·정산 변경만 받아 반영한다.
    · 화면을 다시 그리는 중에는 훅이 돌지 않는다(applying) — 서버에서 받은 값을 다시 올리지 않는다. */
 var SYNC={ mode:'local', rev:0, queue:{}, applying:false, busy:false, busyAt:0, timer:null, fail:0,
-           need:false, photos:{}, photoOrder:[], started:false, lastPull:0, lastOk:0, errors:0 };
+           need:false, photos:{}, photoOrder:[], started:false, lastPull:0, lastOk:0, errors:0,
+           relost:false, qn:0 };
 var SYNC_PREFIX=[['hos.store.','stores'],['hos.mitem.','menus'],['hos.order.','orders'],
                   ['hos.extra.','extras'],['hos.settle.','settles'],['hos.meta.','meta']];
 var SYNC_KINDS=['stores','menus','orders','extras','settles','meta'];
@@ -2425,8 +2426,11 @@ function svrHook(k,mode,v){
   var info=svrInfoOf(k);
   if(!info||!info.id) return;
   var qk=info.kind+'|'+info.id;
-  if(mode==='del') SYNC.queue[qk]={ kind:info.kind, id:info.id, op:'del' };
-  else SYNC.queue[qk]={ kind:info.kind, id:info.id, op:'set', obj:svrPayload(info.kind,info.id,v) };
+  /* v4 · 큐에 들어간 순서(q). 못 올린 묶음을 되돌려 넣을 때 **더 새 것이 이긴다** —
+     낡은 변경이 나중에 되돌아와 새 변경(예: 주방 확인)을 덮어쓰지 않게. */
+  SYNC.qn=(SYNC.qn||0)+1;
+  if(mode==='del') SYNC.queue[qk]={ kind:info.kind, id:info.id, op:'del', q:SYNC.qn };
+  else SYNC.queue[qk]={ kind:info.kind, id:info.id, op:'set', q:SYNC.qn, obj:svrPayload(info.kind,info.id,v) };
   svrSchedule();
 }
 function svrSchedule(){
@@ -2462,18 +2466,35 @@ function svrFlush(){
     if(!changes.length) return null;
     return svrNet(function(){
       return fetch(apiUrl('api/push'),{ method:'POST', headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ changes:changes, since:SYNC.rev }) })
-        .then(function(r){ return r.ok?r.json():null; });
+        body:JSON.stringify({ changes:changes.map(function(c){ return { kind:c.kind, id:c.id, op:c.op, obj:c.obj }; }), since:SYNC.rev }) })
+        .then(function(r){
+          /* v4 · 서버가 200 이 아니면(프록시 오류·서버 점검) 성공으로 치지 않는다 —
+             그대로 성공으로 보면 큐를 비운 뒤 변경이 사라진다(끊겼다 붙었을 때 유실). */
+          if(!r||!r.ok) throw new Error('push '+((r&&r.status)||0));
+          return r.json();
+        });
     });
   }).then(function(res){
     SYNC.fail=0; SYNC.errors=0;
     if(res&&typeof res.rev==='number'&&res.rev>SYNC.rev) SYNC.rev=res.rev;
   })['catch'](function(){
     SYNC.fail++; SYNC.errors++;
-    /* 못 올렸으면 큐에 되돌려 두고 다음 차례에 다시 시도한다 */
-    changes.forEach(function(c){ var qk=c.kind+'|'+c.id; if(!SYNC.queue[qk]) SYNC.queue[qk]=c; });
+    /* 못 올렸으면 큐에 되돌려 두고 다음 차례에 다시 시도한다.
+       v4 · 그 사이 같은 항목이 더 새로 바뀌었으면 **새 것을 남긴다**(낡은 것이 덮어쓰지 않게). */
+    changes.forEach(function(c){
+      var qk=c.kind+'|'+c.id, cur=SYNC.queue[qk];
+      if(!cur||(cur.q||0)<(c.q||0)) SYNC.queue[qk]=c;
+    });
     keys.forEach(function(key){ if(SYNC.photoOrder.indexOf(key)<0) SYNC.photoOrder.push(key); });
   });
+}
+/* v4 · 확인·정산처럼 다른 폰에 곧바로 보여야 하는 변경은 220ms 를 기다리지 않고 바로 올린다 */
+function svrNow(){
+  try{
+    if(!syncOn()) return;
+    if(SYNC.timer){ clearTimeout(SYNC.timer); SYNC.timer=null; }
+    svrFlush();
+  }catch(e){}
 }
 function svrPoll(){
   if(!svrOn()) return;
@@ -2481,8 +2502,22 @@ function svrPoll(){
   SYNC.lastPull=Date.now();
   svrNet(function(){
     return fetch(apiUrl('api/sync?since=')+encodeURIComponent(String(SYNC.rev|0)),{ cache:'no-store' })
-      .then(function(r){ return r.ok?r.json():null; });
-  }).then(function(d){ if(d) svrApply(d,false); })['catch'](function(){ SYNC.errors++; });
+      .then(function(r){
+        /* v4 · 200 이 아니면 "서버를 못 찾은 것" 으로 본다(재탐색 신호) */
+        if(!r||!r.ok) throw new Error('sync '+((r&&r.status)||0));
+        return r.json();
+      });
+  }).then(function(d){ if(d){ SYNC.errors=0; SYNC.relost=false; svrApply(d,false); } })['catch'](function(){ SYNC.fail++; SYNC.errors++; svrLostCheck(); });
+}
+/* v4 · 서버에 몇 번 연속 붙지 못하면(와이파이 재접속·서버 폰의 IP 변경) 안드로이드에 "같은 와이파이에서
+   그 서버를 다시 찾아 달라"고 알린다. 앱(HOBridge)이 없으면 브라우저이므로 아무 것도 하지 않는다. */
+function svrLostCheck(){
+  try{
+    if(SYNC.mode!=='server') return;
+    if(SYNC.errors<3||SYNC.relost) return;
+    SYNC.relost=true;
+    if(window.HOBridge&&typeof HOBridge.onSyncLost==='function') HOBridge.onSyncLost();
+  }catch(e){}
 }
 function svrWrite(kind,obj){
   if(!obj||!obj.id) return;
@@ -2545,20 +2580,120 @@ function svrBoot(){
 }
 /* v13 · 공개 웹서버/PC 서버(http)에서 열렸는데 첫 데이터(initialData)가 없으면 api/load 로 붙는다.
    · 매장 아이디가 있으면 그 매장 DB 로 붙고(같은 와이파이의 같은 매장 기기끼리만), 없으면 서버 하나를 그대로 쓴다.
-   · 이미 이 기기에 매장 자료가 있는데 매장 아이디도 없으면 건드리지 않는다(예전처럼 이 기기 로컬). */
+   · v4 · 서버로 열렸으면(http/https) 매장 아이디가 없어도 반드시 서버에 붙는다.
+     예전에는 ?tenant= 가 없으면 여기서 그냥 돌아가 버려서, PC 브라우저·기본 매장으로 연 화면이
+     계속 이 기기 localStorage 에만 쌓였다(다른 폰과 안 맞던 원인). */
 function svrBootFetch(){
   try{
     if(typeof fetch!=='function') return;
     if(location.protocol!=='http:'&&location.protocol!=='https:') return;
-    if(!tenantIdOf()) return;            /* 매장 아이디가 없으면 예전처럼 이 기기 로컬로 시작 */
   }catch(e){ return; }
-  fetch(apiUrl('api/load'),{ cache:'no-store' }).then(function(r){ return r.ok?r.json():null; })
+  fetch(apiUrl('api/load'),{ cache:'no-store' }).then(svrJson)
     .then(function(d){
-      if(!(d&&typeof d==='object'&&d.stores&&typeof d.rev==='number')) return;
+      if(!d||typeof d!=='object') return;
+      /* v4 · 서버에 없는 매장 아이디(오타) — 빈 DB 를 만들지 않고 무엇을 할지 물어본다 */
+      if(d.error_code==='unknown_tenant'){ svrUnknownTenant(d); return; }
+      if(!(d.stores&&typeof d.rev==='number')) return;
+      /* v4 · 서버 DB 가 완전히 비어 있으면(새로 켠 폰 서버) 이 기기의 자료로 서버를 먼저 채운다.
+         그러지 않으면 빈 스냅샷이 이 기기의 시드/주문을 지워 화면이 텅 빈다. */
+      if(svrIsBlank(d)){ svrAdoptBlank(d); return; }
       SYNC.mode='server';
       svrApply(d,true);
       load(); render(); svrStart();
     })['catch'](function(){});
+}
+/* v4 · JSON 이 아닐 수도 있는 답(404 오류 본문·빈 본문)을 안전하게 읽는다 */
+function svrJson(r){
+  if(!r||typeof r.json!=='function') return Promise.resolve(null);
+  return r.json().then(function(d){ return d; }, function(){ return null; });
+}
+/* v4 · 서버가 "그런 매장 아이디 없다"고 하면, 새 빈 DB 를 만드는 대신 무엇을 할지 물어본다.
+   (오타로 HS-100 을 넣었는데 빈 데모 매장이 새로 생기는 사고를 막는다) */
+function svrUnknownTenant(d){
+  var t=tenantIdOf();
+  var list=(d&&d.knownTenants)||[];
+  var host=(d&&d.hostTenant)||'';
+  if(host&&list.indexOf(host)<0) list=[host].concat(list);
+  var picks=list.map(function(x){
+    return '<button class="btn" data-act="tenantpick" data-v="'+esc(x)+'" style="margin:4px 6px 0 0">'+esc(x)+'</button>';
+  }).join('');
+  var html='<div class="sheet-head"><div><h3>매장 아이디를 찾지 못했어요</h3>'
+    +'<div class="sub">이 서버에 <b>'+esc(t||'(빈 아이디)')+'</b> 매장이 없습니다</div></div>'
+    +'<button class="x" data-act="closesheet">✕</button></div>'
+    +'<div style="padding:2px 16px 4px">'
+    +(list.length
+        ? '<p class="hint">이 서버에 있는 매장: </p><div style="display:flex;flex-wrap:wrap">'+picks+'</div>'
+        : '<p class="hint">이 서버에는 아직 매장 자료가 없습니다.</p>')
+    +'<p class="hint" style="margin-top:12px">오타가 아닌가요? 위의 매장을 고르면 그 매장 자료로 바로 붙습니다.<br>'
+    +'정말 새 매장이면 아래를 눌러 이 서버에 매장을 새로 만드세요.</p>'
+    +'<div style="display:flex;flex-wrap:wrap;margin-top:6px">'
+    +'<button class="btn tiny" data-act="tenantnew">＋ 새 매장으로 새로 만들기 ('+esc(t||'-')+')</button>'
+    +'<button class="btn tiny" data-act="tenantlocal">이 기기에서만 쓰기</button>'
+    +'</div></div>';
+  openSheet(html,'tenant');
+  toast('매장 아이디 '+(t||'(빈 아이디)')+' 를 서버에서 찾지 못했습니다');
+}
+/* 매장 아이디를 바꿔 그 화면을 다시 연다 — 안드로이드면 저장 후 앱이 다시 열고, 브라우저면 주소로 */
+function tenantGo(code){
+  var t=String(code||'').trim().toUpperCase();
+  if(!t) return;
+  /* 어느 길로 가도 이 기기의 매장 아이디는 먼저 저장해 둔다(다시 열었을 때 그 매장으로) */
+  try{ saveStoreCode(t); }catch(e){}
+  try{ if(window.HOBridge&&typeof HOBridge.setStoreId==='function'){ HOBridge.setStoreId(t); return; } }catch(e){}
+  try{
+    var u=new URL(location.href); u.searchParams.set('tenant',t);
+    location.replace(u.toString());
+  }catch(e){
+    try{ location.href='?tenant='+encodeURIComponent(t); }
+    catch(e2){ toast('매장 '+t+' 로 저장했습니다 · 화면을 다시 열어 주세요','ok'); }
+  }
+}
+/* "정말 새 매장" — 서버에 그 매장 DB 를 만든 뒤 다시 붙는다 */
+function tenantCreate(){
+  var t=tenantIdOf();
+  if(!t){ toast('매장 아이디가 없습니다 · ⚙ 에서 먼저 넣어 주세요'); return; }
+  fetch(apiUrl('api/tenant'),{ method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({ tenant:t }) }).then(svrJson).then(function(d){
+    if(d&&d.ok){ toast('매장 '+t+' 를 서버에 만들었습니다','ok'); tenantGo(t); }
+    else toast((d&&d.error)||'매장을 만들지 못했습니다');
+  })['catch'](function(){ toast('서버에 연결하지 못했습니다'); });
+}
+/* v4 · 서버가 아직 아무 자료도 없는 상태인가(빈 새 서버) */
+function svrIsBlank(d){
+  if(!d||d.full!==true) return false;
+  if(d.seeded===true) return false;
+  if((Number(d.rev)||0)>0) return false;
+  for(var i=0;i<SYNC_KINDS.length;i++){
+    var rows=d[SYNC_KINDS[i]];
+    if(rows&&rows.length) return false;
+  }
+  return true;
+}
+/* v4 · 빈 서버를 받아들이고, 이 기기에 있는 자료를 그대로 올려 서버를 채운다.
+   (이 기기에도 자료가 없으면 boot() 의 seedData 가 채운 뒤 그대로 올라간다) */
+function svrAdoptBlank(d){
+  SYNC.mode='server';
+  SYNC.rev=0;
+  var n=svrSeedPush();
+  load(); render(); svrStart();
+  if(!n&&!LS.get(K.seed,false)){
+    try{ seedData(); load(); render(); svrSeedPush(); }catch(e){}
+  }
+  return n;
+}
+/* v4 · 이 기기의 자료를 서버로 한 번에 올린다(빈 서버 처음 붙을 때) */
+function svrSeedPush(){
+  var n=0;
+  SYNC_PREFIX.forEach(function(p){
+    LS.keys(p[0]).forEach(function(k){
+      var info=svrInfoOf(k), obj=LS.get(k,null);
+      if(!info||!info.id||!obj||typeof obj!=='object') return;
+      SYNC.queue[info.kind+'|'+info.id]={ kind:info.kind, id:info.id, op:'set', obj:svrPayload(info.kind,info.id,obj) };
+      n++;
+    });
+  });
+  if(n) svrFlush();
+  return n;
 }
 function svrStart(){
   if(!svrOn()||SYNC.started) return;
@@ -3839,6 +3974,8 @@ function lbOpen(id,idx){
 function lbClose(){
   var box=$('#lightbox'); if(box) box.hidden=true;
   if(document.body&&document.body.style) document.body.style.overflow= sheetKind?'hidden':'';
+  /* v4 · 사진을 보는 동안 다른 폰의 변경이 와서 화면 갱신을 미뤄 두었으면(SYNC.need) 지금 반영한다 */
+  if(typeof SYNC!=='undefined'&&SYNC.need){ SYNC.need=false; try{ render(); }catch(e){} }
 }
 function lbOpen(id,idx){
   var m=menuById(id); if(!m) return;
@@ -4731,6 +4868,7 @@ function confirmOrder(id){
   if(!o||o.confirmedAt) return;
   o.confirmedAt=new Date().toISOString();
   save('order',o);
+  svrNow();            /* v4 · 다른 폰이 다음 폴링(2.5초)을 기다리지 않고 바로 '확인 · 나감' 을 본다 */
   var card=$('.ticket[data-id="'+id+'"]');
   if(card){
     card.classList.add('done');
@@ -5410,6 +5548,7 @@ function doSettle(){
   save('settle',s); S.settles[s.id]=s;
   d.orders.forEach(function(o){ LS.del(K.order+o.id); delete S.orders[o.id]; });
   d.extras.forEach(function(x){ LS.del(K.extra+x.id); delete S.extras[x.id]; });
+  svrNow();            /* v4 · 정산완료·테이블 비움을 다른 폰에 바로 알린다 */
   closeSheet();
   renderCounter(); updateTabCount();
   toast('테이블 '+s.table+' · '+won(s.total)+' '+s.method+' 정산 완료','ok');
@@ -7964,6 +8103,16 @@ function handleClick(e){
     return;
   }
   if(act==='place'){ placeOrder(); return; }
+
+  /* v4 · 서버에 없는 매장 아이디 — 있는 매장 고르기 / 정말 새로 만들기 / 이 기기에서만 */
+  if(act==='tenantpick'){ closeSheet(); tenantGo(v); return; }
+  if(act==='tenantnew'){ tenantCreate(); return; }
+  if(act==='tenantlocal'){
+    closeSheet();
+    toast('이 기기(로컬)에서만 씁니다 · 서버에 붙으려면 매장 아이디를 확인해 주세요');
+    try{ if(window.HOBridge&&typeof HOBridge.useStandalone==='function') HOBridge.useStandalone(); }catch(e){}
+    return;
+  }
 
   /* kitchen */
   if(act==='confirm'){ confirmOrder(v); return; }
