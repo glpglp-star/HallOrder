@@ -588,6 +588,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 }
 .done-card .dc-top{display:flex;align-items:baseline;gap:4px}
 .done-card .dc-t{font-family:var(--disp);font-size:25px;line-height:1;color:var(--ok);letter-spacing:.5px}
+.done-card .dc-t.on{font-size:19px}
 .done-card .dc-t small{font-family:var(--body);font-size:8px;font-weight:800;letter-spacing:.12em;opacity:.82;margin-left:3px}
 .done-card .dc-time{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:color-mix(in srgb,var(--ok) 82%,var(--ink));font-variant-numeric:tabular-nums}
 .done-card .dc-items{
@@ -647,8 +648,15 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .ticket .tk-staff .who{font-family:var(--mono);font-size:10.5px;font-weight:700;color:color-mix(in srgb,var(--ok) 55%,var(--ink))}
 .staffbadge{display:inline-flex;align-items:center;gap:3px;font-size:9.5px;font-weight:800;color:#0f5132;background:#e2f0e8;border-radius:5px;padding:2px 5px;letter-spacing:.01em;white-space:nowrap}
 .staffbadge b{font-family:var(--mono);font-weight:700}
+/* v20.61 · #9427 카운터 손님 표시 — 번호는 뒷 4자리만(누르면 전체), 번호 없으면 기기 고유 🆔 */
+.ordph{font-family:var(--mono);font-size:10px;font-weight:700;height:20px;padding:0 6px;border-radius:5px;border:1px solid var(--line2);background:var(--card);color:var(--muted);white-space:nowrap;flex:none}
+.ordph.on{color:var(--pine);border-color:color-mix(in srgb,var(--pine) 45%,var(--line2));background:var(--pine-soft)}
+.guesttag{display:inline-flex;align-items:center;gap:3px;font-family:var(--mono);font-size:10px;font-weight:800;color:var(--muted);background:var(--bg);border:1px dashed var(--line2);border-radius:5px;padding:1px 5px;white-space:nowrap}
 .ticket .tk-table{display:flex;align-items:flex-end;gap:7px;margin-bottom:6px}
 .ticket .tk-table .big{font-family:var(--disp);font-size:29px;line-height:1;letter-spacing:.5px}
+/* v20.61 · #9465 합석(1+2) 티켓 — 번호가 길어져도 한 줄에 */
+.ticket .tk-table .big.merge{font-size:21px;color:var(--pine)}
+.kds-big .ticket .tk-table .big.merge{font-size:40px;padding:8px 12px}
 .ticket .tk-table .lab{font-size:9.5px;font-weight:800;color:var(--faint);letter-spacing:.14em;padding-bottom:3px}
 .ticket .tk-src{margin-left:auto;font-size:10px;font-weight:800;color:var(--pine);background:var(--pine-soft);border-radius:5px;padding:2px 5px;align-self:center}
 .ticket .tkl{display:flex;gap:7px;font-size:13px;line-height:1.55;align-items:baseline}
@@ -713,6 +721,10 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
   font-family:var(--disp);font-size:20px;line-height:1;
 }
 .tbl .no small{font-family:var(--body);font-size:9.5px;font-weight:800;color:var(--faint);letter-spacing:.1em}
+/* v20.61 · #9465 합석(1+2) — 번호가 길어져도 카드가 넘치지 않게 */
+.tbl .no.merge{font-size:22px;color:var(--pine);letter-spacing:0}
+.tbl .no.merge.on{font-size:18px}
+.tbmode-tablet .tbl .no.merge.on,.tblgrid-tablet .tbl .no.merge.on{font-size:24px}
 .tbl .badge{margin-left:auto}
 .tbl .lines{display:flex;flex-direction:column;gap:1px}
 .tbl .ln{display:flex;gap:6px;font-size:12px;color:var(--muted);line-height:1.5}
@@ -2254,6 +2266,25 @@ body{padding-top:0}
 .advfold[open]>summary .car{transform:rotate(180deg)}
 .advfold[open]>summary{border-bottom:1px dashed var(--line)}
 .advfold .advbody{padding:10px 12px 12px}
+/* v20.61 · #9477 합석 자세히(펼치기) — 합친 시간 · 합석 전 테이블별 항목·소계 */
+.mgfold{margin:2px 0 8px;border:1px solid color-mix(in srgb,var(--pine) 30%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--pine) 4%,var(--card));overflow:hidden}
+.mgfold>summary{display:flex;align-items:center;gap:7px;padding:9px 11px;cursor:pointer;list-style:none;min-width:0}
+.mgfold>summary::-webkit-details-marker{display:none}
+.mgfold>summary b{font-size:12px;font-weight:900;color:var(--pine);white-space:nowrap}
+.mgfold>summary .mgsum{flex:1;min-width:0;font-size:10.5px;font-weight:800;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgfold>summary .car{flex:none;font-size:10px;color:var(--faint)}
+.mgfold[open]>summary{border-bottom:1px dashed var(--line)}
+.mgfold .mgbody{padding:9px 11px 10px}
+.mgtime{font-size:11.5px;font-weight:800;color:var(--pine);margin-bottom:7px}
+.mgtime b{font-family:var(--mono)}
+.mgtbl{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 9px;margin-bottom:6px}
+.mgt-head{display:flex;align-items:baseline;gap:6px;font-size:11.5px;margin-bottom:3px}
+.mgt-head b{font-weight:900;color:var(--ink)}
+.mgt-head span{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--pine);font-weight:800}
+.mgt-ln{display:flex;align-items:baseline;gap:6px;font-size:11px;color:var(--muted);line-height:1.5}
+.mgt-ln .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgt-ln .q{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.mgt-ln .amt{font-family:var(--mono);font-size:10.5px}
 .advfold .advbody .sec-title:first-child{margin-top:0}
 
 /* ═════════════════════ v20.9 · 태블릿 주방(#v-kitchen) — 최근 완료 6건 + 대기 4개가 한 화면에 꽉 ═════════════════════
@@ -2391,6 +2422,10 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
   .ct-topbar small{display:none}
   .ct-topbar .topx{display:none!important}
   .ct-topbar .kset{display:inline-flex;height:24px;padding:0 8px;font-size:10.5px;flex:none;margin-left:auto}
+  /* v20.61 · #9427 작은 화면에서도 + 주문 넣기는 ⚙️ 설정 옆에 보인다(대기 배지는 본문 '대기 중 N' 으로 대신) */
+  #kdsTopBar .badge.hot{display:none}
+  #kdsTopBar .kds-topbtn.add{height:24px;padding:0 8px;font-size:10.5px;flex:none}
+  #kdsTopBar .kds-topbtn.kset{margin-left:2px}
   .appbar .devbadge,.appbar .devlogout{height:24px;padding:0 6px;font-size:9.5px}
   .appbar .devbadge .dbtxt{max-width:56px}
   body.device-locked.staff-mode .appbar-right{width:auto;margin-left:auto;justify-content:flex-end;flex-wrap:nowrap}
@@ -2449,9 +2484,9 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
   <div class="ct-topbar" id="ordTopBar" hidden></div>
   <div class="ct-topbar" id="admTopBar" hidden></div>
   <div class="appbar-right">
-    <!-- v7 · 전용 모드(주방/카운터)에서만 보이는 잠금 배지 · 관리자 비번을 거쳐야 모드 변경/로그아웃 -->
+    <!-- v7 · 전용 모드(주방/카운터)에서만 보이는 잠금 배지 · 관리자 비번을 거쳐야 모드 변경/로그아웃
+         v20.61 · #9427 상단 로그아웃 버튼은 뺐다 — 로그아웃은 🔄 모드변경 시트 안(🚪 매장 로그아웃)에만 둔다 -->
     <button class="devbadge" id="devBadge" data-act="devlogin" hidden aria-label="기기 모드 변경"></button>
-    <button class="devlogout" id="devLogout" data-act="devlogout" hidden>로그아웃</button>
     <button class="lockbtn" id="btnLock" data-act="locknow" hidden aria-label="화면 잠그기" title="화면 잠그기">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
       <span>잠그기</span>
@@ -2653,8 +2688,7 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
         <span style="flex:1"></span>
         <span class="badge warn">전 지점</span>
       </div>
-      <!-- v7 · 기기 로그인(관리자 PIN → 3가지 모드 + 지점 선택)으로 들어가는 큰 버튼 · 잠금 상태에서도 보인다 -->
-      <div class="devcard" id="devLoginCard"></div>
+      <!-- v20.61 · #9427 '기기 로그인 화면 열기' 카드는 뻐다 — 기기 모드 변경·로그아웃은 상단 🔄 모드변경 하나로 -->
       <!-- v17 · 예전 화면에 떠 있던 🔗·⚙ 대신 최종관리자 안의 작은 유틸 버튼 (자주 안 바꾸므로 접어 둔다) -->
       <details class="advfold" id="advFoldLink">
         <summary><b>🔗 연결·서버 설정</b><span class="n">매장 연결 · 앱 서버 주소</span><span class="car">▾</span></summary>
@@ -3064,7 +3098,7 @@ var mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'
 var mgAliasRaw='', mgAliasRec=null;
 var mgDel=null, pinEntry={counter:'',admin:''};
 /* v7 · 기기 모드 로그인 시트 상태 · 공지 문구 편집 시트 상태 */
-var devLogin={step:'pin',pin:'',err:'',intent:'mode',mode:'all',sid:'s1',name:'',staffPin:'',staffPin2:''};
+var devLogin={step:'pin',pin:'',err:'',noPin:false,intent:'mode',mode:'all',sid:'s1',name:'',staffPin:'',staffPin2:''};
 var noticeEdit={sid:null};
 var lb={id:null,idx:0}, lbTouch={x:null,y:null,sl:0};
 var doneCur={id:null};
@@ -4678,6 +4712,53 @@ function staffNickname(){
   }
   return staffName();
 }
+/* ═════════ v20.61 · #9427 주문자 표시 규칙 ═════════
+   · 직원이 넣은 주문(source staff·counter·kitchen·serve 또는 staffName 있음) → 직원 이름만(연락처 없음)
+   · 손님 QR 주문 → 번호가 있으면 뒷 4자리만, 누르면 그 자리에서 전체 번호 / 번호가 없으면 기기 고유 🆔
+   · 직원 주문에는 'QR 주문' 출처 칩을 달지 않는다(직원 직접 입력을 QR 로 보이게 하던 문제) */
+function isStaffOrder(o){
+  if(!o) return false;
+  if(o.staffName||o.staffPhone) return true;
+  var s=String(o.source||'');
+  return s==='staff'||s==='counter'||s==='kitchen'||s==='serve';
+}
+/* 손님 기기 고유 짧은 ID — localDevId() 를 결정적으로 3~4자리 코드로 줄인다(같은 기기 = 같은 코드) */
+function devTagOf(devId){
+  var s=String(devId||''), h=2166136261;
+  for(var i=0;i<s.length;i++){ h=(h^s.charCodeAt(i))*16777619>>>0; }
+  var t=(h%1679616).toString(36).toUpperCase();   /* 36^4 = 1679616 → 최대 4자리 */
+  while(t.length<3) t='0'+t;
+  return t.slice(-4);
+}
+function ordGuestTag(o){
+  if(!o) return '';
+  var t=String(o.guestDevTag||o.devTag||'');
+  if(t) return t;
+  if(o.devId) return devTagOf(o.devId);
+  return '';
+}
+function ordStaffName(o){ return String((o&&o.staffName)||'').slice(0,12); }
+/* 손님 번호 공개 여부(카운터에서 누를 때만) — 시트를 다시 그려도 유지된다 */
+var ORD_REVEAL={};
+function ordWhoHTML(o){
+  if(!o) return '';
+  if(isStaffOrder(o)){
+    var nm=ordStaffName(o)||'직원';
+    return '<span class="staffbadge">👤 <b>'+esc(nm)+'</b></span>';
+  }
+  var p=normPhone(o.phone||'');
+  if(p){
+    var tail=p.slice(-4), rev=!!ORD_REVEAL[String(o.id)];
+    return '<button class="ordph'+(rev?' on':'')+'" data-act="ordphone" data-v="'+esc(o.id)+'" aria-label="손님 연락처 '+(rev?'가리기':'전체 보기')+'" title="누르면 '+(rev?'뒷 4자리만':'전체 번호')+' 보기">📞 '+(rev?esc(p):('****-'+esc(tail)))+'</button>';
+  }
+  var tag=ordGuestTag(o);
+  return '<span class="guesttag">🆔 '+(tag?('#'+esc(tag)):'#----')+'</span>';
+}
+/* 직원 주문은 출처 칩을 그리지 않는다 — 손님 주문만 'QR 주문 / 음성 주문' */
+function ordSrcHTML(o,cls){
+  if(!o||isStaffOrder(o)) return '';
+  return '<span class="'+esc(cls||'src')+'">'+esc(srcLabel(o.source))+'</span>';
+}
 /* 오더에 붙은 담당 직원 — 표시용(김철수 · 010-1234-5678) / 짧은 표시(김철수(5678)) */
 function staffLabelOf(o){
   var p=normPhone((o&&o.staffPhone)||'');
@@ -4696,14 +4777,15 @@ function staffPhoneRequired(storeId){
   var st=storeById(storeId||ui.store);
   return !!(st&&st.staffPhoneRequired);
 }
-/* 주방 티켓용 인라인 배지 · 카운터·내역용 작은 배지 — 출처 옆에 나란히 배치해 공간 절약 */
+/* 주방 티켓용 인라인 배지 · 카운터·내역용 작은 배지 — 출처 옆에 나란히 배치해 공간 절약
+   v20.61 · #9427 직원 주문은 이름만(연락처 없이) */
 function staffTicketHTML(o){
-  if(!o||(!o.staffPhone&&!o.staffName)) return '';
-  return '<span class="tk-staff" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;background:var(--pine-soft);color:var(--pine);font-size:11px;font-weight:800;margin:0">👤 '+esc(staffLabelOf(o))+'</span>';
+  if(!o||!isStaffOrder(o)) return '';
+  return '<span class="tk-staff" style="display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:6px;background:var(--pine-soft);color:var(--pine);font-size:11px;font-weight:800;margin:0">👤 '+esc(ordStaffName(o)||'직원')+'</span>';
 }
 function staffBadgeHTML(o){
-  if(!o||(!o.staffPhone&&!o.staffName)) return '';
-  return ' <span class="staffbadge">👤 직원 <b>'+esc(staffShortOf(o))+'</b></span>';
+  if(!o||!isStaffOrder(o)) return '';
+  return ' <span class="staffbadge">👤 <b>'+esc(ordStaffName(o)||'직원')+'</b></span>';
 }
 /* 직원 번호를 저장한 뒤 — 열려 있던 시트(서벙 음성·카운터 오더)로 돌려 준다 */
 var staffBack=null;
@@ -5580,7 +5662,7 @@ function staffOrderSummaryHTML(table){
   var lines=mlines.map(function(l){ return '<div class="svp-line"><span class="nm">'+esc(l.name)+'</span><span class="q">×'+l.qty+'</span><span class="amt">'+num(l.price*l.qty)+'</span></div>'; }).join('');
   var pl=plines.map(function(it){ return '<div class="svp-line"><span class="nm">'+esc(it.name)+'</span><span class="q">×'+it.qty+'</span><span class="amt">'+num(it.price*it.qty)+'</span></div>'; }).join('');
   var total=d.total+sum(pend,function(o){ return totalOf(o.items||[]); });
-  return '<div class="sheet-head"><div><h3>테이블 '+t+' 주문 요약</h3><div class="sub">'+esc(st.short)+' · 주문 '+(d.orders.length+pend.length)+'건 · '+won(total)+'</div></div>'
+  return '<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.store,t))+' 주문 요약</h3><div class="sub">'+esc(st.short)+' · 주문 '+(d.orders.length+pend.length)+'건 · '+won(total)+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +(pend.length?'<div class="sec-title" style="margin-top:4px">주방 확인 전 <span class="n">'+pend.length+'건</span></div><div class="sv-prev">'+pl+'</div>':'')
     +'<div class="sec-title" style="margin-top:8px">주방 확인된 주문 <span class="n">'+d.orders.length+'건</span></div>'
@@ -6198,12 +6280,19 @@ function counterSettingsSheetHTML(){
   var st=storeById(ui.ctStore);
   var cur=ctSoundId();
   var sndRows=_soundPickRowsHTML(cur==='off'?'off':cur,'ctsetsnd','staff');
+  /* v20.61 · #9427 카운터 화면 조정(테이블 화면 크기·매출 가림)과 QR 세션·매장 인증 테스트를 모두 이 설정 안으로 모았다 */
+  var tablet=ctModeOf(ui.ctStore)==='tablet';
+  var gs=guardState();
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="stglist">'
+    +'<div class="stgrow"><span class="stgic">🖥️</span><span class="stgtx"><b>테이블 화면 · '+(tablet?'태블릿 큰 화면':'폰 화면')+'</b><span>카드 크기·글자를 화면에 맞춰 바꿉니다</span></span></div>'
+    +'<div class="seg" style="margin:0 2px 8px"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'" aria-pressed="'+(tablet?'false':'true')+'">폰 모드</button>'
+    +'<button data-act="ctmode" data-v="tablet" class="'+(tablet?'on':'')+'" aria-pressed="'+(tablet?'true':'false')+'">태블릿 큰 화면</button></div>'
     +'<button class="stgrow'+(ui.hideSales?' on':'')+'" data-act="hidesales"><span class="stgic">'+(ui.hideSales?'🙈':'👁️')+'</span><span class="stgtx"><b>'+(ui.hideSales?'매출 가림 (🙈)':'매출 보임 (👁️)')+'</b><span>손님/직원에게 매출이 보이지 않게 가립니다</span></span><span class="stgck">'+(ui.hideSales?'✓':'›')+'</span></button>'
     +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>카운터 반영 소리</b><span>'+esc(cur==='off'?'무음':staffSoundLabel(cur))+'</span></span></div>'
     +sndRows
+    +'<button class="stgrow" data-act="session"><span class="stgic">🔐</span><span class="stgtx"><b>QR 세션 · 매장 인증 테스트</b><span>'+esc(leftLabel(sessLeftMs()))+' 남음 · '+esc(gs.label)+' · 만료·위조 토큰·위치 반경 시험</span></span><span class="stgck">›</span></button>'
     +'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>'
     +'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
@@ -6228,7 +6317,7 @@ function serveVoiceBarHTML(){
   if(cnt>0){
     return '<button class="servebtn" data-act="place" id="serveBtn" aria-label="담은 메뉴 바로 주문하기">'
       +'<span class="svmic" style="font-size:22px">🚀</span>'
-      +'<span class="svtxt"><b>'+ui.table+'번 테이블 · '+cnt+'개 바로 주문</b><span>눌러서 주방으로 전송 · '+won(cartTotal())+'</span></span>'
+      +'<span class="svtxt"><b>'+esc(mergedTableLabel(ui.store,ui.table))+'번 테이블 · '+cnt+'개 바로 주문</b><span>눌러서 주방으로 전송 · '+won(cartTotal())+'</span></span>'
       +'<span class="svgo">✓</span></button>';
   }
   return '<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
@@ -6872,6 +6961,10 @@ function commitOrder(items){
   var o={ id:uid('ord'), storeId:store.id, table:ui.table, no:nextNo(store.id), items:items,
           memo:(ui.memo||'').trim(), source:src, createdAt:at.toISOString(), confirmedAt:null,
           phone:sessPhone()||'', tk:s.token||'' };
+  /* v20.61 · #9427 직원이 직접 넣은 주문은 절대로 QR 로 둔갑하지 않는다(주방에 'QR 주문' 으로 보이던 것) */
+  if(!ui.guest && o.source!=='voice') o.source='staff';
+  /* v20.61 · #9427 번호를 받지 않는 손님 주문은 이 기기 고유 짧은 ID(🆔 #4A9C)를 함께 남긴다 */
+  if(ui.guest && !o.phone) o.guestDevTag=devTagOf(localDevId());
   staffAttach(o);   /* v5 · 직원 오더면 담당 직원 휴대폰을 함께 남긴다(손님 주문은 그대로) */
   autoConfirmHallOnly(o);   /* v14 · 주방 제외(kitchen=false) 항목만 있는 주문은 주방 대기 없이 바로 확인 */
   save('order',o); S.orders[o.id]=o;
@@ -6897,8 +6990,8 @@ function ticketHTML(o){
     +'<div class="tk-top"><span class="tk-no">#'+pad(o.no)+'</span>'
     +'<span class="tk-when" title="접수 '+hhmmss(new Date(o.createdAt))+' · '+dkey(new Date(o.createdAt))+'">'+hm(new Date(o.createdAt))+'</span>'
     +'<span class="tk-age">'+ageLabel(o.createdAt)+'</span></div>'
-    +'<div class="tk-body"><div class="tk-table"><span class="big">'+o.table+'</span><span class="lab">TABLE</span>'
-    +'<span class="tk-src">'+esc(srcLabel(o.source))+'</span>'+staffTicketHTML(o)+'</div>'
+    +'<div class="tk-body"><div class="tk-table"><span class="big'+(mergedTableLabel(o.storeId,o.table).indexOf('+')>=0?' merge':'')+'">'+esc(mergedTableLabel(o.storeId,o.table))+'</span><span class="lab">TABLE</span>'
+    +ordSrcHTML(o,'tk-src')+staffTicketHTML(o)+'</div>'
     +(o.phone?'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'+maskPhone(o.phone)+'</div>':'')
     +items
     +(o.memo?'<div class="tkmemo">메모 · '+esc(o.memo)+'</div>':'')
@@ -6921,6 +7014,7 @@ function srcLabel(src){
   if(src==='voice') return '음성 주문';
   if(src==='counter') return '카운터 입력';
   if(src==='restore') return '정산 복구';
+  if(src==='staff') return '직원 주문';   /* v20.61 · #9427 직원 직접 입력이 'QR 주문' 으로 보이던 것 */
   return 'QR 주문';
 }
 function doneCardHTML(o,fresh){
@@ -6929,7 +7023,7 @@ function doneCardHTML(o,fresh){
   var list=its.map(function(it){ return it.name+' ×'+it.qty; });
   var line=list.slice(0,2).join(' · ')+(list.length>2?' 외 '+(list.length-2):'');
   return '<button class="done-card'+(fresh?' fresh':'')+'" data-act="donecard" data-v="'+o.id+'" aria-label="'+o.table+'번 테이블 주문 상세 보기">'
-    +'<div class="dc-top"><span class="dc-t">'+o.table+'<small>TABLE</small></span>'
+    +'<div class="dc-top"><span class="dc-t'+(mergedTableLabel(o.storeId,o.table).indexOf('+')>=0?' on':'')+'">'+esc(mergedTableLabel(o.storeId,o.table))+'<small>TABLE</small></span>'
     +'<span class="dc-time">'+hhmmss(new Date(o.confirmedAt))+'</span></div>'
     +'<div class="dc-items">'+esc(line)+'</div>'
     +'<div class="dc-foot"><span class="dc-no">#'+pad(o.no)+' · '+ago(o.confirmedAt)+(drop.length?' · 음료 '+sum(drop,function(x){ return x.qty; }):'')+staffBadgeHTML(o)+'</span>'
@@ -6959,7 +7053,7 @@ function doneDetailHTML(id){
     +'<div class="sheet-head"><div><h3>나간 주문 상세</h3><div class="sub">'+esc(st.short)+' · 주문 #'+pad(o.no)+'</div></div>'
     +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>'
 
-    +'<div class="dd-hero"><span class="tb">'+o.table+'<small>TABLE</small></span>'
+    +'<div class="dd-hero"><span class="tb">'+esc(mergedTableLabel(o.storeId,o.table))+'<small>TABLE</small></span>'
     +'<span class="mt"><b>'+(cd?('조리완료 · '+hhmmss(cd)):'아직 대기 중')+'</b>'
     +'<span>'+(mins?('접수 '+hhmmss(at)+' → 완료 '+hhmmss(cd)+' · 약 '+mins+'분'):('접수 '+hhmmss(at)))+'</span></span>'
     +'<span class="badge ok">'+qty+'개</span></div>'
@@ -6976,7 +7070,7 @@ function doneDetailHTML(id){
     +'<div class="kv"><span class="k">접수 시각</span><span class="v mono">'+hhmmss(at)+'</span></div>'
     +'<div class="kv"><span class="k">완료 시각</span><span class="v mono">'+(cd?hhmmss(cd):'-')+'</span></div>'
     +'<div class="kv"><span class="k">주문자 번호</span><span class="v mono">'+(o.phone?maskPhone(o.phone):'번호 미입력')+'</span></div>'
-    +(o.staffPhone?'<div class="kv"><span class="k">담당 직원</span><span class="v mono">👤 '+esc(staffLabelOf(o))+'</span></div>':'')
+    +((o.staffName||o.staffPhone)?'<div class="kv"><span class="k">담당 직원</span><span class="v mono">👤 '+esc(ordStaffName(o)||'직원')+'</span></div>':'')
     +'</div>'
 
     +'<div class="ddnav">'
@@ -7317,10 +7411,10 @@ function moreRowHTML(o){
   if(drop.length) list.push('음료 '+sum(drop,function(x){ return x.qty; })+'개');
   var line=list.join(' · ')||'음료만 주문';
   return '<button class="morerow" data-act="donecard" data-v="'+o.id+'" aria-label="'+o.table+'번 테이블 주문 상세 보기">'
-    +'<span class="mr-t">'+o.table+'<small>TABLE</small></span>'
+    +'<span class="mr-t">'+esc(mergedTableLabel(o.storeId,o.table))+'<small>TABLE</small></span>'
     +'<span class="mr-mid"><span class="mr-top"><span class="mr-time">'+hhmmss(new Date(o.confirmedAt))+'</span>'
     +'<span class="mr-no">#'+pad(o.no)+'</span>'
-    +'<span class="mr-src">'+esc(srcLabel(o.source))+'</span>'+staffBadgeHTML(o)+'</span>'
+    +ordSrcHTML(o,'mr-src')+staffBadgeHTML(o)+'</span>'
     +'<span class="mr-items">'+esc(line)+'</span></span>'
     +'<span class="mr-amt">'+num(totalOf(o.items))+'</span>'
     +'</button>';
@@ -7403,6 +7497,8 @@ function setCtMode(mode){
   st.tblMode=(mode==='tablet')?'tablet':'phone';
   save('store',st);
   paintCtMode();
+  /* v20.61 · 설정 시트 안에서 바꿔도 그 자리에서 바로 바뀌게 */
+  if(sheetKind==='countersets'){ var sc=$('#sheetContent'); if(sc) sc.innerHTML=counterSettingsSheetHTML(); }
   if(ui.role==='counter') renderCounter(); else renderAdmin();
   toast('테이블 화면 · '+(st.tblMode==='tablet'?'태블릿 큰 화면 모드':'폰 모드'),'ok');
 }
@@ -7414,6 +7510,8 @@ function paintEye(){
 }
 function toggleSalesEye(){
   ui.hideSales=!ui.hideSales; saveUI(); paintEye();
+  /* v20.61 · ⚙️ 설정 시트에서 눌렀을 때도 줄 상태가 바로 바뀌게 */
+  if(sheetKind==='countersets'){ var sc=$('#sheetContent'); if(sc) sc.innerHTML=counterSettingsSheetHTML(); }
   if(ui.role==='counter') renderCounter();
   toast(ui.hideSales?'카운터 · 👁️ 정상 화면 (전체 표시)':'카운터 · 🙈 심플 화면 (주방에 오더 넣기 + 테이블 합계)');
 }
@@ -7553,11 +7651,16 @@ function counterTablesHTML(){
   var pend=pendingTableMap(ui.ctStore);
   /* v17 · 🙈 원숭이(심플) 상태: 주방에 오더 넣기 + 테이블 합계만 (나머지 섹션·대기주문 숨김) */
   var simple=!ui.hideSales;
+  /* v20.61 · #9465 합석으로 흠수된 테이블은 카드에서 감춘다(자기 주문·대기가 생기면 다시 보인다) */
+  var childHost=mergedChildMap(ui.ctStore);
+  tables=tables.filter(function(t){ var h=childHost[t]; return !(h&&!byT[t]&&!pend[t]); });
   var busy=[], empty=[];
   tables.forEach(function(t){ if(byT[t]||(!simple&&pend[t])) busy.push(t); else empty.push(t); });
   var tablet=ctModeOf(ui.ctStore)==='tablet';
   var cardHTML=function(t){
     var r=byT[t], pd=simple?null:pend[t];
+    /* v20.61 · #9465 합석한 대표 테이블은 '1+2' 로 — 대표 테이블 카드에 합친 번호를 함께 보여 준다 */
+    var tl=(r||pd)?mergedTableLabel(ui.ctStore,t):String(t);
     if(!r&&!pd){
       return '<button class="tbl empty" data-act="tablesheet" data-v="'+t+'">'
         +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge">빈 테이블</span></div>'
@@ -7565,8 +7668,8 @@ function counterTablesHTML(){
     }
     if(!r&&pd){   /* 주방 확인 전 주문만 있는 테이블 — 대기 금액을 바로 보여 준다 (0원 무료 항목 제외) */
       var pmerged=mergedLinesOf(pd.lines).filter(function(l){ return (Number(l.price)||0)>0; }), pshow=pmerged.slice(0,3), prest=pmerged.length-3;
-      return '<button class="tbl pend-wait" data-act="tablesheet" data-v="'+t+'">'
-        +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge warn">주방 확인 전</span></div>'
+      return '<button class="tbl pend-wait" data-act="tablesheet" data-v="'+t+'"'+(tl.indexOf('+')>=0?' title="합석 '+esc(tl)+'"':'')+'>'
+        +'<div class="top"><span class="no"><small>TABLE</small>'+esc(tl)+'</span><span class="badge warn">주방 확인 전</span></div>'
         +'<div class="lines">'+pshow.map(function(l){
             return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<b>×'+l.qty+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
           }).join('')+(prest>0?'<div class="ln more">외 '+prest+'개 항목</div>':'')+'</div>'
@@ -7578,8 +7681,8 @@ function counterTablesHTML(){
     var adjN=0; d.orders.forEach(function(o){ adjN+=(o.counterAdjLog||[]).length; });
     var chg=(d.extras.length||adjN);
     var blab=pd?'주방 확인 전':(adjN&&d.extras.length?'카운터 추가·조정':(adjN?'카운터 조정':(d.extras.length?'카운터 추가':'주방 접수')));
-    return '<button class="tbl" data-act="tablesheet" data-v="'+r.table+'">'
-      +'<div class="top"><span class="no"><small>TABLE</small>'+r.table+'</span>'
+    return '<button class="tbl" data-act="tablesheet" data-v="'+r.table+'"'+(tl.indexOf('+')>=0?' title="합석 '+esc(tl)+'"':'')+'>'
+      +'<div class="top"><span class="no merge'+(tl.indexOf('+')>=0?' on':'')+'"><small>TABLE</small>'+esc(tl)+'</span>'
       +'<span class="badge '+(pd||chg?'warn':'ok')+'">'+blab+'</span></div>'
       +'<div class="lines">'+show.map(function(l){
           return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<b>×'+l.qty+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
@@ -7594,7 +7697,7 @@ function counterTablesHTML(){
     : '<div class="cttools">'
       +'<button class="btn small hot" data-act="ctorder">＋ 주방 오더 넣기</button>'
       +ctStaffBtnHTML()
-      +'<button class="btn small" data-act="qrsheet">'+ICON_QR+' 테이블 QR</button>'
+      /* v20.61 · #9427 테이블 QR 버튼은 카운터에서 뺐다(최종관리자 ⚙️ 주문 설정·QR 목록에서) */
       +'<button class="btn small" data-act="ctdone">계산완료 '+settlesOf(ui.ctStore).length+'</button>'
       +'</div>';
   var statsHTML = simple ? '' :
@@ -7602,22 +7705,14 @@ function counterTablesHTML(){
     /* v14 · 오늘 매출 카드는 매출 탭으로 일원화 — 테이블 탭에는 매출 금액을 띄우지 않는다 */
     +'<div class="stat"><div class="lab">정산 대기 테이블</div><div class="v">'+active+'<small>개</small></div><div class="foot">주방 확인된 주문 기준</div></div>'
     +'<div class="stat"><div class="lab">대기 주문</div><div class="v">'+pendingCount(ui.ctStore)+'<small>건</small></div><div class="foot">주방에서 확인 전</div></div>'
-    +'<div class="stat"><div class="lab">QR 세션 · 매장 인증</div><div class="v" style="font-size:19px">'+leftLabel(sessLeftMs())+'</div>'
-    +'<div class="foot"><span class="badge '+guardState().cls+'">'+guardState().label+'</span><button class="btn tiny" data-act="session" style="margin-left:auto">테스트</button></div></div>'
+    /* v20.61 · #9427 QR 세션·매장 인증 테스트 카드는 ⚙️ 설정 안으로 옮겼다 — 카운터 화면은 테이블만 */
     +'<div class="stat"><div class="lab">오늘 카운터 조정</div><div class="v">'+cs.count+'<small>건</small></div><div class="foot">'
     +(cs.count?((cs.amount>=0?'+':'−')+num(Math.abs(cs.amount))+'원 · 마지막 '+ahhss(cs.list[cs.list.length-1].at)):'추가·조정 기록 없음')+'</div></div>'
     +'</div>';
-  var logHTML = simple ? '' :
-    '<div class="sec-title">카운터 집계 · 오늘 기록 <span class="n">카운터 추가·조정 '+cs.count+'건 · 최신순 · 새로고침할 때마다 갱신</span></div>'
-    +'<div class="ctlog"><div class="lg-head">🕒 오늘 카운터 추가·조정 내역'
-    +(cs.count?'<span class="badge '+(cs.amount>=0?'ok':'warn')+'">'+(cs.amount>=0?'+':'−')+num(Math.abs(cs.amount))+'원</span>':'')
-    +'</div>'+cadjRowsHTML(ui.ctStore, 15)+'</div>';
-  var modelHTML = simple ? '' :
-    '<div class="sec-title">테이블 화면 모형 <span class="n">카운터 태블릿</span></div>'
-    +'<div class="card" style="padding:11px 12px">'
-    +'<div class="seg"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'">폰 모드</button>'
-    +'<button data-act="ctmode" data-v="tablet" class="'+(tablet?'on':'')+'">태블릿 큰 화면</button></div>'
-    +'<p class="hint" style="margin-top:7px">태블릿 모드는 카드가 크고 글자·버튼이 커져 카운터 태블릿에서 한눈에 보입니다.</p></div>';
+  /* v20.61 · #9427 카운터 추가·조정 내역은 최종관리자(🧾 카운터 조정내역)로 옮겼다 */
+  var logHTML = '';
+  /* v20.61 · #9427 테이블 화면 모형(폰/태블릿)은 ⚙️ 설정 안으로 옮겼다 */
+  var modelHTML = '';
   var hintHTML = simple ? '' :
     '<p class="hint" style="margin-top:12px">테이블을 누르면 주방 주문과 연동된 상세가 열리고, <b>합석·나눠 계산·카운터 항목</b>을 그 자리에서 다룰 수 있습니다. 계산을 마치면 <b>계산완료</b> 탭에서 다시 고칠 수 있습니다.</p>';
   return toolsHTML
@@ -7639,8 +7734,8 @@ function counterPendingHTML(){
   var cards=list.map(function(o){
     var at=new Date(o.createdAt);
     return '<div class="pendcard">'
-      +'<div class="phd"><span class="tb">'+o.table+'<small>TABLE</small></span>'
-      +'<span class="no">#'+pad(o.no)+'</span><span class="src">'+esc(srcLabel(o.source))+'</span>'+staffBadgeHTML(o)
+      +'<div class="phd"><span class="tb">'+esc(mergedTableLabel(o.storeId,o.table))+'<small>TABLE</small></span>'
+      +'<span class="no">#'+pad(o.no)+'</span>'+(ordSrcHTML(o)||'')+ordWhoHTML(o)
       +'<span class="badge warn">접수대기</span></div>'
       +o.items.map(function(it){
           return '<div class="pl"><span class="nm">'+esc(it.name)+'</span><b>×'+it.qty+'</b><span class="amt">'+num(it.price*it.qty)+'</span></div>';
@@ -7767,7 +7862,7 @@ function tableSheetHTML(){
     .sort(function(a,b){ return new Date(a.createdAt)-new Date(b.createdAt); });
   var pBlocks=pend.map(function(o){
     var payList=payItemsIdxOf(o.items);
-    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+' · '+esc(srcLabel(o.source))+staffBadgeHTML(o)
+    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+(ordSrcHTML(o)?(' · '+ordSrcHTML(o)):'')+ordWhoHTML(o)
       +'<button class="btn tiny" data-act="ordedit" data-v="'+o.id+'" style="margin-left:auto;flex:none">수정</button></div>'
       +payList.map(function(en){
           var it=en.it, idx=en.i;
@@ -7783,7 +7878,7 @@ function tableSheetHTML(){
     var adjTag=(adj.length?(' · <b class="adjflag">카운터 조정 '+adj.length+'건 · '+ahhss(o.counterAdjAt||adj[adj.length-1].at)+'</b>'):'');
     return '<div style="margin-bottom:9px">'
       +'<div class="hint" style="font-size:11px;margin-bottom:2px">#'+pad(o.no)+' · 주방 확인 '+ahhss(o.confirmedAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+adjTag+' · '+won(totalOf(o.items))
-      +'<br><span class="phone-mono" style="font-size:10.5px">'+(o.phone?esc(o.phone):'번호 미입력')+'</span>'+staffBadgeHTML(o)+'</div>'
+      +'<br>'+ordWhoHTML(o)+'</div>'
       +payItemsIdxOf(o.items).map(function(en){
           var it=en.it, idx=en.i, la=null;
           for(var ai=adj.length-1;ai>=0;ai--){ if(adj[ai].name===it.name){ la=adj[ai]; break; } }
@@ -7858,8 +7953,10 @@ function tableSheetHTML(){
       +'<div class="mglist">'+mgBlockHTML+'</div>'
       +'<p class="hint" style="margin-top:6px">여러 번 들어간 메뉴는 한 줄로 합쳐 보입니다 · 줄을 누르면 <b>주주문 #번호 · 주방 추가 · 카운터 추가 · 주주문 ±조정</b>이 시각(HH:MM:SS)과 함께 시간순으로 펼쳐집니다</p></div>'
     : '';
-  return '<div class="sheet-head"><div><h3>테이블 '+t+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+won(d.total)+'</div></div>'
+  return '<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+won(d.total)
+    +(mg.count?(' · <b>합석 '+esc(mergedTableLabel(ui.ctStore,t))+'</b>'):'')+'</div></div>'
     +'<button class="x" data-act="closesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>'
+    +mergeFoldHTML(ui.ctStore,t)
     +mgSumBlock
 
     +(pend.length?'<div class="sec-block"><div class="sb-head"><b>주방 대기 · 접수 전</b><span class="badge warn">'+pend.length+'건</span></div>'
@@ -7895,7 +7992,7 @@ function tableSheetHTML(){
     +(!xtra.open?dblock:'')
 
     +'<div class="sec-block"><div class="sb-head"><b>합석 · 나눠 계산</b><span class="badge">테이블 '+t+'</span></div>'
-    +(mg.count?'<div class="unmergebar"><div class="um-txt"><b>합석 되돌리기 (원래 테이블로 나누기)</b>'
+    +(mg.srcs.length?'<div class="unmergebar"><div class="um-txt"><b>합석 되돌리기 (원래 테이블로 나누기)</b>'
       +'<span>'+esc(mg.srcs.join(', '))+'번에서 합쳐진 주문·항목 '+mg.count+'건을 원래 테이블로 그대로 되돌립니다</span></div>'
       +'<button class="btn small primary" data-act="unmerge">합석 되돌리기</button></div>':'')
     +(mergeOpts.length
@@ -8113,6 +8210,8 @@ function mergeTables(from,to){
     if(o.storeId!==ui.ctStore||o.table!==from) return;
     /* 여러 번 합쳐도 처음 원래 테이블을 유지한다 */
     if(!o.mergedFromTable) o.mergedFromTable=from;
+    /* v20.61 · #9477 합석 전 원래 테이블을 주문에 새겨 둔다(테이블별 내역용) */
+    if(!o.origTable) o.origTable=from;
     o.mergedFrom=o.mergedFromTable;
     o.table=to; o.mergedAt=at;
     save('order',o); moved++;
@@ -8121,11 +8220,14 @@ function mergeTables(from,to){
     var x=S.extras[k];
     if(!x||x.storeId!==ui.ctStore||x.table!==from) return;
     if(!x.mergedFromTable) x.mergedFromTable=from;
+    if(!x.origTable) x.origTable=from;
     x.mergedFrom=x.mergedFromTable;
     x.table=to; x.mergedAt=at;
     save('extra',x); moved++;
   });
-  if(!moved){ toast('합칠 주문이 없습니다'); return false; }
+  /* v20.61 · #9477 합석한 시각을 매장에 남긴다(항목이 나중에 정리되어도 유지) */
+  mergeRegSet(ui.ctStore,to,[from],at);
+  if(!moved){ toast(from+'번 테이블을 '+to+'번에 합쳤습니다 · 이 테이블에는 아직 주문이 없습니다'); return true; }
   tsheet.mergeTo=0;
   tsheet.confirm=false;
   toast(from+'번 테이블을 '+to+'번으로 합쳤습니다 · 되돌리려면 상세의 합석 되돌리기','ok');
@@ -8150,14 +8252,142 @@ function mergedTablesOf(storeId,table){
     if(srcs.indexOf(src)<0) srcs.push(src);
     extras++;
   });
+  /* v20.61 · #9477 합석 기록에 남은 원래 테이블도 포함 — 항목이 나중에 지워져도 표시가 유지된다 */
+  var reg=mergeRegFor(storeId,t);
+  if(reg&&reg.srcs){
+    reg.srcs.forEach(function(n){ n=Number(n)||0; if(n&&n!==t&&srcs.indexOf(n)<0) srcs.push(n); });
+  }
   srcs.sort(function(a,b){ return a-b; });
-  return {srcs:srcs,orders:orders,extras:extras,count:orders+extras};
+  return {srcs:srcs,orders:orders,extras:extras,count:orders+extras,at:(reg&&reg.at)||''};
+}
+/* ═════════════════════ v20.61 · #9465 합석 표시 ═════════════════════
+   합석하면 대표 테이블 카드·상세 머리·주방 티켓·주문 요약에 '1+2' 처럼 합친 번호를 함께 보여 주고,
+   흠수된(원래) 테이블 카드는 카운터 격자에서 감춘다. */
+function mergedTableLabel(storeId, table){
+  var t=Number(table)||0;
+  if(!t) return '';
+  var nums=[t];
+  try{
+    var mg=mergedTablesOf(storeId,t);
+    (mg&&mg.srcs?mg.srcs:[]).forEach(function(n){ if(nums.indexOf(n)<0) nums.push(n); });
+  }catch(e){}
+  nums.sort(function(a,b){ return a-b; });
+  return nums.join('+');
+}
+/* 흡수된 원래 테이블 → 지금 합쳐져 있는 대표 테이블 */
+function mergedChildMap(storeId){
+  var map={};
+  function put(host,src){
+    host=Number(host)||0; src=Number(src)||0;
+    if(!host||!src||host===src) return;
+    if(!map[src]) map[src]=host;
+  }
+  ordersArr().forEach(function(o){ if(o.storeId===storeId&&o.mergedFromTable) put(o.table,o.mergedFromTable); });
+  Object.keys(S.extras).forEach(function(k){
+    var x=S.extras[k];
+    if(x&&x.storeId===storeId&&x.mergedFromTable) put(x.table,x.mergedFromTable);
+  });
+  mergeRegList(storeId).forEach(function(m){
+    (m&&m.srcs?m.srcs:[]).forEach(function(n){ put(m.host,n); });
+  });
+  return map;
+}
+/* ═════════ v20.61 · #9477 합석 기록 (매장별 meta id='merge_<지점>') ═════════
+   list:[{host:2, srcs:[1], at:'ISO'}] — 주문이 나중에 지워져도 '언제 합쳤는지'가 남는다. */
+function mergeRegList(storeId){
+  var o=null;
+  try{ o=LS.get(K.meta+'merge_'+storeId,null); }catch(e){ o=null; }
+  if(!o||!o.list||!o.list.length){ try{ var sm=S.meta&&S.meta['merge_'+storeId]; o=(sm&&sm.list&&sm.list.length)?sm:o; }catch(e){} }
+  return (o&&o.list&&o.list.length)?o.list:[];
+}
+function mergeRegFor(storeId,host){
+  var list=mergeRegList(storeId), h=Number(host);
+  for(var i=list.length-1;i>=0;i--){ if(Number(list[i].host)===h) return list[i]; }
+  return null;
+}
+function mergeRegSave(storeId,list){
+  var rec={ id:'merge_'+storeId, storeId:storeId, list:(list||[]).slice(0,20), at:new Date().toISOString() };
+  if(!S.meta) S.meta={};
+  S.meta[rec.id]=rec;
+  try{ LS.set(K.meta+rec.id,rec); }catch(e){}
+  return rec;
+}
+function mergeRegSet(storeId,host,srcs,at){
+  var list=mergeRegList(storeId).map(function(m){ return { host:Number(m.host)||0, srcs:(m.srcs||[]).slice(), at:m.at||'' }; });
+  var rec=null;
+  list.forEach(function(m){ if(m.host===Number(host)) rec=m; });
+  if(!rec){ rec={ host:Number(host), srcs:[], at:at||new Date().toISOString() }; list.push(rec); }
+  (srcs||[]).forEach(function(n){ n=Number(n); if(n&&n!==Number(host)&&rec.srcs.indexOf(n)<0) rec.srcs.push(n); });
+  rec.srcs.sort(function(a,b){ return a-b; });
+  if(at) rec.at=at;
+  return mergeRegSave(storeId,list);
+}
+function mergeRegClear(storeId,host){
+  var list=mergeRegList(storeId).filter(function(m){ return Number(m.host)!==Number(host); });
+  return mergeRegSave(storeId,list);
+}
+/* 합석한 시각 — 기록이 있으면 그 시각, 없으면 합쳐져 들어온 항목의 최신 mergedAt */
+function mergedAtOf(storeId,table){
+  var rec=mergeRegFor(storeId,table);
+  if(rec&&rec.at) return rec.at;
+  var t=Number(table)||0, best='';
+  ordersArr().forEach(function(o){
+    if(o.storeId!==storeId||Number(o.table)!==t||!o.mergedFromTable||!o.mergedAt) return;
+    if(!best||String(o.mergedAt)>String(best)) best=o.mergedAt;
+  });
+  return best;
+}
+/* v20.61 · #9477 합석 자세히 — 합석 전 테이블별 항목·소계(주방 확인된 항목 + 카운터 추가) */
+function mergedBreakdownOf(storeId,table){
+  var t=Number(table)||0, groups={}, out=[];
+  if(!t) return out;
+  function push(orig,name,price,qty){
+    var k=Number(orig)||t;
+    var g=groups[k];
+    if(!g){ g=groups[k]={table:k,lines:[],total:0,qty:0}; }
+    var p=Number(price)||0, q=Number(qty)||0, hit=null;
+    g.lines.forEach(function(l){ if(l.name===String(name)&&l.price===p) hit=l; });
+    if(hit) hit.qty+=q; else g.lines.push({name:String(name),price:p,qty:q});
+    g.total+=p*q; g.qty+=q;
+  }
+  ordersArr().forEach(function(o){
+    if(o.storeId!==storeId||Number(o.table)!==t||!o.confirmedAt) return;
+    var orig=Number(o.origTable||o.mergedFromTable||t)||t;
+    (o.items||[]).forEach(function(it){ push(orig,it.name,it.price,it.qty); });
+  });
+  Object.keys(S.extras).forEach(function(k){
+    var x=S.extras[k];
+    if(!x||x.storeId!==storeId||Number(x.table)!==t) return;
+    var orig=Number(x.origTable||x.mergedFromTable||t)||t;
+    push(orig,x.name,x.price,x.qty);
+  });
+  Object.keys(groups).forEach(function(k){ out.push(groups[k]); });
+  out.sort(function(a,b){ return a.table-b.table; });
+  return out;
+}
+function mergeFoldHTML(storeId,table){
+  var t=Number(table)||0, mg=mergedTablesOf(storeId,t);
+  if(!t||!mg.srcs.length) return '';
+  var at=mergedAtOf(storeId,t), groups=mergedBreakdownOf(storeId,t), tl=mergedTableLabel(storeId,t);
+  var body='<div class="mgtime">🔗 <b>'+(at?ahh(at):'--:--')+'</b> 합석 · '+esc(mg.srcs.join(', '))+'번 → '+t+'번 테이블</div>';
+  /* 합석 전에 서로 다른 테이블이 각각 항목을 가지고 있을 때만 테이블별로 나누어 보여 준다 */
+  if(groups.length>1){
+    body+=groups.map(function(g){
+      return '<div class="mgtbl"><div class="mgt-head"><b>'+g.table+'번 테이블</b><span>'+g.qty+'개 · '+won(g.total)+'</span></div>'
+        +g.lines.map(function(l){ return '<div class="mgt-ln"><span class="nm">'+esc(l.name)+'</span><span class="q">×'+l.qty+'</span><span class="amt">'+num(l.price*l.qty)+'</span></div>'; }).join('')
+        +'</div>';
+    }).join('')
+    +'<p class="hint" style="margin:0">합석 전 각 테이블에서 주문한 항목과 소계입니다 · 지금은 위 합계로 한 번에 계산합니다.</p>';
+  }
+  return '<details class="mgfold" id="mgFold"><summary><b>🔗 합석 자세히</b>'
+    +'<span class="mgsum">'+esc(tl)+(at?(' · '+ahh(at)+' 합석'):'')+'</span><span class="car">▾</span></summary>'
+    +'<div class="mgbody">'+body+'</div></details>';
 }
 /* 한 번 누르면 합쳐졌던 주문·항목이 원래 테이블로 그대로 돌아간다 */
 function unmergeTable(table){
   var t=Number(table)||tsheet.table;
   var mg=mergedTablesOf(ui.ctStore,t);
-  if(!mg.count){ toast('합석으로 들어온 항목이 없습니다'); return false; }
+  if(!mg.count && !mg.srcs.length){ toast('합석으로 들어온 항목이 없습니다'); return false; }
   var moved=0;
   ordersArr().forEach(function(o){
     if(o.storeId!==ui.ctStore||Number(o.table)!==t||!o.mergedFromTable) return;
@@ -8178,6 +8408,8 @@ function unmergeTable(table){
   });
   tsheet.mergeTo=0;
   tsheet.confirm=false;
+  /* v20.61 · #9477 되돌리면 합석 기록도 지운다 */
+  mergeRegClear(ui.ctStore,t);
   renderTableSheet();
   if(ui.role==='counter') renderCounter();
   updateTabCount();
@@ -8492,6 +8724,11 @@ function doSettle(){
     prepaidUse(pp, d.total, {table:tsheet.table, settleId:s.id, memo:String(cr.memo||'').trim()});
   }
   if(sp.length){ s.staffPhone=sp[0]; if(sn) s.staffName=sn; if(sp.length>1) s.staffPhones=sp; }
+  /* v20.61 · #9465 합석한 테이블을 정산해도 계산완료 카드에 1+2 가 남게 저장한다 */
+  var mgS=mergedTablesOf(ui.ctStore,tsheet.table);
+  if(mgS.count) s.mergedFrom={ srcs:mgS.srcs.slice(), label:mergedTableLabel(ui.ctStore,tsheet.table) };
+  /* v20.61 · #9465 정산하면 합석은 끝난다 — 카드·기록이 원래대로 돌아오게 기록을 지운다 */
+  if(mgS.srcs.length) mergeRegClear(ui.ctStore,tsheet.table);
   save('settle',s); S.settles[s.id]=s;
   d.orders.forEach(function(o){ LS.del(K.order+o.id); delete S.orders[o.id]; });
   d.extras.forEach(function(x){ LS.del(K.extra+x.id); delete S.extras[x.id]; });
@@ -8499,7 +8736,7 @@ function doSettle(){
   closeSheet();
   renderCounter(); updateTabCount();
   var tail=pay==='외상'?(' · '+creditKindLabel(s.credit.kind)+' '+(crName)+' (미수)'):(pay==='선결제 차감'?(' · '+pp.name+' 잔액 '+won(s.prepaid.after)):'');
-  toast('테이블 '+s.table+' · '+won(s.total)+' '+s.method+' 정산 완료'+tail,'ok');
+  toast('테이블 '+((s.mergedFrom&&s.mergedFrom.label)||s.table)+' · '+won(s.total)+' '+s.method+' 정산 완료'+tail,'ok');
 }
 /* ═════════════════════ 정산완료 · 수정 ═════════════════════ */
 function settlesOf(storeId){
@@ -8518,7 +8755,7 @@ function settleCardHTML(s){
   var pay=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.method||'카드');
   var cls=cr?(cr.status==='paid'?'ok':'warn'):'';
   return '<button class="tbl" data-act="settleedit" data-v="'+s.id+'">'
-    +'<div class="top"><span class="no"><small>TABLE</small>'+s.table+'</span>'
+    +'<div class="top"><span class="no merge'+((s.mergedFrom&&s.mergedFrom.label&&s.mergedFrom.label.indexOf('+')>=0)?' on':'')+'"><small>TABLE</small>'+esc((s.mergedFrom&&s.mergedFrom.label)||s.table)+'</span>'
     +(s.editedAt?'<span class="badge edited">수정됨</span>':'')
     +'<span class="badge '+cls+'">'+esc(pay)+'</span></div>'
     +'<div class="rowwhen">'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+hm(d)+' 정산'
@@ -8527,7 +8764,8 @@ function settleCardHTML(s){
        +(cr.status==='paid'?'<div class="rowwhen">✅ 수금 '+ahhss(cr.collectedAt)+' · '+esc(cr.collectMethod||'카드')+'</div>':''):'')
     +(s.prepaid?'<div class="rowwhen">💳 선결제 차감 · '+esc(s.prepaid.name||'')+' · 잔액 '+won(s.prepaid.after||0)+'</div>':'')
     +(s.counterAdj&&s.counterAdj.count?'<div class="rowwhen">🔧 카운터 조정 '+s.counterAdj.count+'건 · '+(s.counterAdj.amount>=0?'+':'−')+num(Math.abs(s.counterAdj.amount))+'원 · '+ahhss((s.counterAdj.log.slice(-1)[0]||{}).at)+'</div>':'')
-    +(s.staffPhone?'<div class="rowwhen">👤 담당 직원 '+esc(staffLabelOf(s))+(s.staffPhones&&s.staffPhones.length>1?(' 외 '+(s.staffPhones.length-1)):'')+'</div>':'')
+    +(s.staffName?'<div class="rowwhen">👤 담당 직원 '+esc(String(s.staffName).slice(0,12))+(s.staffPhones&&s.staffPhones.length>1?(' 외 '+(s.staffPhones.length-1)):'')+'</div>'
+       :(s.staffPhone?'<div class="rowwhen">👤 담당 직원 '+(s.staffPhones&&s.staffPhones.length>1?('외 '+(s.staffPhones.length-1)):'등록')+'</div>':''))
     +'<div class="lines">'+show.map(function(l){
         return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+(l.at?' <i style="font-style:normal;font-family:var(--mono);font-size:9.5px;color:var(--faint)">'+ahhss(l.at)+'</i>':'')+'</span><span class="amt">'+num((l.price||0)*l.qty)+'</span></div>';
       }).join('')+(rest>0?'<div class="ln more">외 '+rest+'개 항목</div>':'')+'</div>'
@@ -11267,6 +11505,18 @@ function adminPanelHTML(){
     +'<div class="card" style="padding:12px">'+storeInfoHTML(st)+'</div>';
   var V_DEVS = '<div class="sec-title">📱 등록 기기 관리 <span class="n">닉네임 · 역할 · 최근 접속 · 강제 해제</span></div>'
     +deviceAdminHTML();
+  /* v20.61 · #9427 카운터 화면에서 빠진 '카운터 추가·조정 내역'을 최종관리자로 옮겼다 */
+  var cadj=cadjStats(st.id);
+  var V_CADJ = '<div class="sec-title">🧾 카운터 조정내역 <span class="n">'+esc(st.short)+' · 오늘 테이블 수량 조정·항목 추가</span></div>'
+    +'<div class="card" style="padding:11px 12px">'
+    +'<div class="kv"><span class="k">오늘 조정 건수</span><span class="v mono">'+cadj.count+'건</span></div>'
+    +'<div class="kv"><span class="k">오늘 조정 금액</span><span class="v mono">'+(cadj.amount>=0?'+':'−')+num(Math.abs(cadj.amount))+'원</span></div>'
+    +'<div class="kv"><span class="k">늘린·줄인 수량</span><span class="v mono">+'+cadj.addQty+' / −'+cadj.subQty+'</span></div>'
+    +'</div>'
+    +'<div class="ctlog" style="margin-top:8px"><div class="lg-head">🕒 오늘 카운터 추가·조정 내역'
+    +(cadj.count?'<span class="badge '+(cadj.amount>=0?'ok':'warn')+'">'+(cadj.amount>=0?'+':'−')+num(Math.abs(cadj.amount))+'원</span>':'')
+    +'</div>'+cadjRowsHTML(st.id, 60)+'</div>'
+    +'<p class="hint" style="margin-top:7px">카운터에서 테이블 주문 수량을 +/− 하거나 항목을 추가·삭제할 때마다 누가·언제·무엇을·얼마나 바꿌는지 남깁니다. 카운터 화면은 테이블과 합계만 보이게하고 이 내역은 여기서 봅니다.</p>';
   var V_STAFFNOTICE = '<div class="sec-title">📢 직원 공지 <span class="n">최종관리자 입력 · 직원 서빙 화면에 팝업으로 알림</span></div>'
     +'<div class="card" style="padding:11px 12px">'
     +'<div class="formrow"><label>직원 공지 문구</label>'
@@ -11297,6 +11547,7 @@ function adminPanelHTML(){
     + V_STAFFNOTICE
     + V_HQ
     + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_ORDER+V_TIER+V_PERM+V_MODE)
+    + fold('advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록', V_CADJ)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
     + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
     + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
@@ -11309,7 +11560,6 @@ function renderAdmin(){
     pan.querySelectorAll('details[id]').forEach(function(d){ admFoldOpen[d.id]=!!d.open; });
   }
   var st=storeById(ui.adminStore);
-  var dlc=$('#devLoginCard'); if(dlc) dlc.innerHTML=devLoginCardHTML();
   $('#adminStoreCount').textContent=S.stores.length+'개 지점';
   $('#adminStores').innerHTML=S.stores.map(function(x){
     return '<button class="storecard'+(x.id===ui.adminStore?' sel':'')+'" data-act="astore" data-v="'+x.id+'">'
@@ -11462,7 +11712,6 @@ function applyLocks(){
     var locked=(role==='counter'&&!counterLockOn())?false:!isUnlocked(role);
     $$('#v-'+role+' > *').forEach(function(el){
       if(el.classList&&el.classList.contains('pinwrap')) return;
-      if(el.id==='devLoginCard') return;   /* v7 · 기기 모드 버튼은 잠금 상태에서도 보인다 */
       el.hidden=locked;
     });
     var gate=$('#pinGate-'+role); if(gate) gate.hidden=!locked;
@@ -12061,7 +12310,8 @@ function paintDevice(){
   var locked=deviceLocked()&&!ui.guest;
   var nav=$('#tabbarNav');
   if(nav) nav.hidden=!!ui.guest||locked;
-  var b=$('#devBadge'), o=$('#devLogout');
+  /* v20.61 · #9427 상단 별도 로그아웃 버튼은 없앴다 — 로그아웃은 🔄 모드변경 시트 안에만 */
+  var b=$('#devBadge');
   if(b){
     b.hidden=!!ui.guest;
     if(!ui.guest){
@@ -12070,7 +12320,6 @@ function paintDevice(){
         :('<span>🔄 모드변경</span>');
     }
   }
-  if(o) o.hidden=!locked;
   var now=$('#devNowBadge');
   if(now) now.textContent=deviceModeLabel();
   if(document.body&&document.body.classList){
@@ -12088,9 +12337,9 @@ function paintDevice(){
     ctb.hidden=!showCt;
     if(showCt){
       var cst=storeById(ui.ctStore);
+      /* v20.61 · #9427 🙈/👁️(매출 가림)는 상단에서 빼고 ⚙️ 설정 안으로 — 카운터 화면은 테이블·합계만 */
       ctb.innerHTML='<b>카운터</b><small>마스터</small>'
         +'<span class="topx">'
-        +'<button class="btn tiny eye '+(ui.hideSales?'off':'on')+'" data-act="hidesales" title="'+(ui.hideSales?'매출 보이기':'매출 숨기기')+'">'+(ui.hideSales?'🙈':'👁️')+'</button>'
         +'<button class="kds-topbtn" data-act="ctsndsheet" aria-label="카운터 반영 소리 설정">'+staffSoundLabel(ctSoundId())+'</button>'
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>'
         +'</span>'
@@ -12105,14 +12354,15 @@ function paintDevice(){
       var kst=storeById(ui.kdsStore);
       var kcnt=kitchenPendingOf(ui.kdsStore).length;
       var sndNow=(kst&&kst.kdsSound)||'voice_kitchen';
+      /* v20.61 · #9427 + 주문 넣기는 ⚙️ 설정 바로 옆에 늘 보이게(설정 안에만 숨기지 않는다) */
       ktb.innerHTML='<b>주방</b>'
         +'<span class="topx">'
-        +'<button class="kds-topbtn add" data-act="kdsaddopen">+ 주문 넣기</button>'
         +'<button class="kds-topbtn'+(ui.kdsBig?' on':'')+'" data-act="kdsmode">'+(ui.kdsBig?'기본 화면':'큰 화면')+'</button>'
         +'<button class="kds-topbtn'+(kdsSoundOpen?' on':'')+'" data-act="ksoundtoggle">'+(sndNow==='off'?'🔇':'🔊')+'</button>'
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(kst?kst.short:'')+'</span>'
         +'</span>'
         +'<span class="badge hot" style="font-size:10.5px;padding:2px 7px">대기 '+kcnt+'</span>'
+        +'<button class="kds-topbtn add" data-act="kdsaddopen">+ 주문 넣기</button>'
         +'<button class="kds-topbtn kset" data-act="kitchensets" aria-label="주방 설정">⚙️ 설정</button>';
     }else{ ktb.innerHTML=''; }
   }
@@ -12164,7 +12414,7 @@ function openDeviceLogin(intent){
   if(ui.guest){ toast('QR 손님 화면에서는 기기 모드를 바꿀 수 없습니다'); return; }
   var it=(intent==='logout'||intent==='staffedit'||intent==='staff')?intent:'mode';
   devLogin={
-    step:'pin', pin:'', err:'',
+    step:'pin', pin:'', err:'', noPin:false,
     intent:it,
     mode:(it==='logout'?'all':(ui.deviceMode||'all')),
     sid:(ui.deviceMode==='counter'?ui.ctStore:ui.kdsStore)||'s1'
@@ -12261,21 +12511,26 @@ function deviceLoginHTML(){
     var exist=staffDevRec();
     /* v20.58 · 기기 자동 이름('기기 xxxx')은 등록이 아니다 — 사람이 정한 닉네임(reg)이 있을 때만 잠근다 */
     var locked=!!(exist&&!exist.revoked&&exist.reg&&exist.name);
+    var noPin=!!devLogin.noPin;
     return head
       +'<div class="devcard" style="margin:2px 0 4px"><div class="dc-ic">📱</div>'
       +'<div class="dc-txt"><b>주문자(직원) 기기 등록</b><span>'+(locked
           ?'이 기기는 이미 <b>'+esc(exist.name)+'</b> 로 등록되어 있습니다 · 닉네임은 최종관리자만 바꿀 수 있습니다.'
-          :'직원 닉네임과 비밀번호(숫자 4~16자리)를 넣으면 이 기기가 최종관리자 화면의 <b>등록 기기 관리</b>에 나타납니다.')+'</span></div></div>'
+          :(noPin
+            ? '최종관리자 확인이 끝났습니다 · 이 기기에서 표시될 <b>직원 닉네임</b>만 넣으면 주문자 화면으로 바로 넘어갑니다. 직원 비밀번호는 따로 묻지 않습니다.'
+            :'직원 닉네임과 비밀번호(숫자 4~16자리)를 넣으면 이 기기가 최종관리자 화면의 <b>등록 기기 관리</b>에 나타납니다.'))+'</span></div></div>'
       +(locked
         ? '<div class="devnameself">👤 닉네임 <b>'+esc(exist.name)+'</b><span class="lk">🔒 최종관리자만 변경</span></div>'
           +'<p class="hint" style="margin-top:8px">역할 · 등록 시각 · 최근 접속은 최종관리자의 <b>📱 등록 기기 관리</b>에서 확인할 수 있습니다. 해제되면 이 기기는 바로 잠깁니다.</p>'
         : '<div class="formrow"><label>직원 닉네임 (이 기기 이름)</label>'
           +'<input class="input" data-input="devregname" maxlength="12" placeholder="예) 홀 지수" value="'+esc(devLogin.name||'')+'"></div>'
-          +'<div class="formrow"><label>직원 비밀번호 · 숫자 4~16자리</label>'
-          +'<input class="input" data-input="devregpin" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin||'')+'"></div>'
-          +'<div class="formrow"><label>한 번 더 입력</label>'
-          +'<input class="input" data-input="devregpin2" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin2||'')+'"></div>'
-          +'<p class="hint" style="margin-top:6px">등록 뒤에는 이 기기에서 닉네임을 바꿀 수 없습니다 · 바꾸려면 최종관리자에게 요청하세요.</p>')
+          +(noPin
+            ? '<p class="hint" style="margin-top:6px">최종관리자 비밀번호로 들어와서 직원 비밀번호 입력창은 띄우지 않습니다 · 나중에 직원이 직접 다시 열 때만 비밀번호가 필요합니다.</p>'
+            : '<div class="formrow"><label>직원 비밀번호 · 숫자 4~16자리</label>'
+              +'<input class="input" data-input="devregpin" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin||'')+'"></div>'
+              +'<div class="formrow"><label>한 번 더 입력</label>'
+              +'<input class="input" data-input="devregpin2" inputmode="numeric" maxlength="16" placeholder="••••" value="'+esc(devLogin.staffPin2||'')+'"></div>'
+              +'<p class="hint" style="margin-top:6px">등록 뒤에는 이 기기에서 닉네임을 바꿀 수 없습니다 · 바꾸려면 최종관리자에게 요청하세요.</p>'))
       +'<div class="actions" style="margin-top:12px"><button class="btn primary big block" data-act="staffregok">'+(locked?'이 기기로 주문자 화면 시작':'등록하고 주문자 화면 시작')+'</button></div>'
       +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="devback">← 기기 모드 다시 고르기</button></div>';
   }
@@ -12341,10 +12596,25 @@ function devDel(){ devLogin.pin=String(devLogin.pin||'').slice(0,-1); paintDevSh
 function devClr(){ devLogin.pin=''; paintDevSheet(); }
 function devPickMode(m){ if(m==='all'||m==='kitchen'||m==='counter'||m==='staff'){ devLogin.mode=m; paintDevSheet(); } }
 function devPickStore(id){ if(storeById(id)){ devLogin.sid=id; paintDevSheet(); } }
-function devBack(){ devLogin.step='pin'; devLogin.pin=''; devLogin.err=''; paintDevSheet(); }
+function devBack(){ devLogin.step='pin'; devLogin.pin=''; devLogin.err=''; devLogin.noPin=false; paintDevSheet(); }
 function devApply(){
   if(devLogin.step!=='mode'){ toast('관리자 비밀번호를 먼저 입력해 주세요'); return; }
-  if(devLogin.mode==='staff'){ devLogin.step='staffreg'; devLogin.name=devLogin.name||staffName()||''; paintDevSheet(); return; }
+  if(devLogin.mode==='staff'){
+    /* v20.61 · #9427 최종관리자 비밀번호로 이미 통과했으니, 주문자(직원)를 고르면 직원 비밀번호를 또 묻지 않고 바로 전환한다.
+       닉네임이 아직 없는 기기만 이름을 한 번 받는다(비밀번호는 묻지 않음). */
+    var exist=staffDevRec();
+    /* 사람이 정한 닉네임(reg)만 '이름이 있는 기기' 로 본다 — 기기 자동 이름('기기 xxxx')은 이름이 아니다 */
+    var regName=(exist&&!exist.revoked&&exist.reg&&exist.name)?String(exist.name).trim().slice(0,12):'';
+    var haveName=regName||String(staffName()||'').trim().slice(0,12);
+    devLogin.noPin=true;
+    if(!haveName){ devLogin.step='staffreg'; devLogin.name=''; paintDevSheet(); return; }
+    setStaffName(haveName);
+    if(!regName) devRegister(haveName,'staff',devLogin.sid);
+    devLogin.name=''; devLogin.staffPin=''; devLogin.staffPin2='';
+    applyDeviceMode('staff',devLogin.sid);
+    return;
+  }
+  devLogin.noPin=false;
   applyDeviceMode(devLogin.mode,devLogin.sid);
 }
 /* v17 · 주문자(직원) 기기 등록 확인 — 닉네임은 등록 뒤 이 기기에서 잠긴다 */
@@ -12356,6 +12626,16 @@ function staffRegOk(){
     return;
   }
   var nm=String(devLogin.name||'').trim().slice(0,12);
+  /* v20.61 · 최종관리자 비밀번호로 들어온 경우 — 닉네임만 받고 직원 비밀번호는 묻지 않는다 */
+  if(devLogin.noPin){
+    if(!nm){ toast('직원 닉네임을 입력해 주세요'); return; }
+    setStaffName(nm);
+    devRegister(nm,'staff',devLogin.sid);
+    devLogin.name='';
+    applyDeviceMode('staff',devLogin.sid);
+    toast('📱 '+esc(nm)+' · 주문자(직원) 기기로 등록했습니다','ok');
+    return;
+  }
   var p1=String(devLogin.staffPin||''), p2=String(devLogin.staffPin2||'');
   if(!nm){ toast('직원 닉네임을 입력해 주세요'); return; }
   if(!/^[0-9]{4,16}$/.test(p1)){ toast('비밀번호는 숫자 4~16자리로 정해 주세요'); return; }
@@ -12366,22 +12646,8 @@ function staffRegOk(){
   applyDeviceMode('staff',devLogin.sid);
   toast('📱 '+nm+' · 주문자(직원) 기기로 등록했습니다','ok');
 }
-function devLoginCardHTML(){
-  return '<div class="dc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>'
-    +'<div class="dc-txt"><b>기기 모드 · 주방 / 카운터 태블릿</b>'
-    +'<span>관리자 비번으로 이 기기를 <b>주방 전용</b>·<b>카운터 전용</b>으로 잠그거나, 4개 탭 모두 쓰는 <b>관리자 전체</b>로 되돌립니다.</span></div>'
-    +'<span class="dc-now" id="devNowBadge">'+esc(deviceModeLabel())+'</span>'
-    +'<button class="btn primary big block" data-act="devlogin">기기 로그인 / 모드 선택 화면 열기</button>';
-}
-function deviceModeCardHTML(){
-  var locked=deviceLocked();
-  return '<div class="devcard">'
-    +'<div class="dc-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="19" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg></div>'
-    +'<div class="dc-txt"><b>이 기기의 화면</b><span>'+(locked?'전용 모드로 잠겨 있습니다 · 관리자 비번으로 풀고 바꿉니다':'4개 탭을 모두 쓰는 관리자 전체 모드입니다')+'</span></div>'
-    +'<span class="dc-now">'+esc(deviceModeLabel())+'</span>'
-    +'<button class="btn primary big block" data-act="devlogin">'+(locked?'기기 모드 전환 / 로그아웃 (관리자 비번)':'기기 로그인 / 모드 선택 화면 열기')+'</button>'
-    +(locked?'<button class="btn block" data-act="devlogout" style="margin-top:6px">로그아웃 · 관리자 전체로</button>':'')+'</div>';
-}
+/* v20.61 · #9427 관리자 화면의 "기기 로그인 / 모드 선택 화면 열기" 카드는 뺐다 —
+   기기 모드 변경과 로그아웃은 상단 🔄 모드변경 하나로 통일했다. */
 
 /* ═════════════════════ v7 · 주문자 화면 공지 문구 바로 수정 ═════════════════════
    주문자 화면의 공지 배너 오른쪽 '수정' 버튼 → 이 자리에서 문구를 고치고 저장한다.
@@ -13627,6 +13893,16 @@ function handleClick(e){
 
   /* v3 · 상용 고도화 */
   if(act==='hidesales'){ toggleSalesEye(); return; }
+  /* v20.61 · #9427 카운터 손님 번호 — 뒷 4자리 ↔ 전체 번호 그 자리에서 토글 */
+  if(act==='ordphone'){
+    var pid=String(v||'');
+    if(!pid) return;
+    ORD_REVEAL[pid]=!ORD_REVEAL[pid];
+    if(sheetKind==='table') renderTableSheet();
+    else if(ui.role==='counter') renderCounter();
+    else if(ui.role==='kitchen') renderKitchen();
+    return;
+  }
   if(act==='ctmode'){ setCtMode(v); return; }
   if(act==='kdsmode'){ toggleKdsMode(); return; }
   if(act==='settables'){ applyTables(Number(v)); return; }

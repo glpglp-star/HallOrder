@@ -1160,10 +1160,12 @@ def api_order():
             "memo": o.get("memo") or "",
             "createdAt": o.get("createdAt") or now_iso(),
             "confirmedAt": o.get("confirmedAt"),
-            "source": o.get("source") or "qr",
+            "source": o.get("source") or o.get("src") or "qr",
         }
         for k in ("phone", "mergedFrom", "mergedFromTable", "mergedAt", "editedAt",
-                  "counterAdjLog", "counterAdjCount", "counterAdjAmount", "counterAdjAt", "editLog"):
+                  "counterAdjLog", "counterAdjCount", "counterAdjAmount", "counterAdjAt", "editLog",
+                  # v20.61 · #9427 직원 이름·손님 기기 고유 ID 도 서버에 그대로 남긴다
+                  "staffName", "staffPhone", "devId", "guestDevTag"):
             if o.get(k) not in (None, ""):
                 rec[k] = o[k]
         unique_order_no(c, rec, rev)
