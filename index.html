@@ -1702,6 +1702,7 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .admintabs .atab .live{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
 #v-admin[data-admintab="backup"] #adminGrid,
 #v-admin[data-admintab="backup"] #adminMenuTitle,
+#v-admin[data-admintab="backup"] #adminMenuFold,
 #v-admin[data-admintab="backup"] #adminMenuBox{display:none!important}
 #v-admin:not([data-admintab="backup"]) #adminBackupPane{display:none!important}
 .bkpane{display:grid;gap:8px;min-width:0}
@@ -1750,6 +1751,7 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 /* ═════════ v12 · 본사 승인·구독(가맹점 라이선스) + 매장 잠금 게이트 ═════════ */
 #v-admin[data-admintab="tenant"] #adminGrid,
 #v-admin[data-admintab="tenant"] #adminMenuTitle,
+#v-admin[data-admintab="tenant"] #adminMenuFold,
 #v-admin[data-admintab="tenant"] #adminMenuBox{display:none!important}
 #v-admin:not([data-admintab="tenant"]) #adminTenantPane{display:none!important}
 .admintabs .atab .live.alert{background:var(--tomato)}
@@ -2372,6 +2374,7 @@ body{padding-top:0}
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
       <div class="admin-grid" id="adminGrid">
+        <div id="adminPanel"></div>
         <div>
           <div class="sec-title">지점 선택 <span class="n" id="adminStoreCount"></span></div>
           <div class="storecards" id="adminStores"></div>
@@ -2383,10 +2386,11 @@ body{padding-top:0}
             지점마다 QR·메뉴·주문·매출이 따로 쌓이고, 매장 아이디로 기기를 연결합니다.
           </p>
         </div>
-        <div id="adminPanel"></div>
       </div>
-      <div class="sec-title" id="adminMenuTitle">메뉴 관리 <span class="n">전 지점 공통 · 주문자 메뉴판</span></div>
-      <div id="adminMenuBox"></div>
+      <details class="advfold" id="adminMenuFold">
+        <summary id="adminMenuTitle"><b>📋 메뉴 관리</b><span class="n">전 지점 공통 · 주문자 메뉴판 (접고 펼치기)</span><span class="car">▾</span></summary>
+        <div class="advbody"><div id="adminMenuBox"></div></div>
+      </details>
 
       <!-- v11 · DB 백업 · 새 폰 복구 (관리자 탭을 '☁️ 구글 드라이브 백업'으로 골랐을 때만 보인다)
            피클과 바로 연결하는 prompt 링크는 스크립트가 아니라 이 파일에 그대로 적어 둔다 -->
