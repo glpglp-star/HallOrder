@@ -1235,6 +1235,9 @@ body.device-locked .servebar-bottom{bottom:calc(10px + env(safe-area-inset-botto
 .ord-topcorner .svmini.noticechip{border-color:color-mix(in srgb,var(--brass) 45%,var(--line));background:color-mix(in srgb,var(--brass) 14%,var(--card));color:color-mix(in srgb,var(--brass) 72%,var(--ink))}
 .ord-topcorner .svmini.locked{background:var(--pine-soft);color:var(--pine);border-color:color-mix(in srgb,var(--pine) 35%,transparent);cursor:default}
 /* v20.58 · 주문자 화면 ⚙️ 설정 칩 + 설정 시트 */
+/* 칩이 앱바(#ordTopBar = .ct-topbar) 안에 들어가므로 그 자리에서도 같은 모양으로 보이게 */
+.ct-topbar .svmini{height:26px;padding:0 9px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:11px;font-weight:800;display:inline-flex;align-items:center;gap:4px;box-shadow:var(--shadow)}
+.ct-topbar .svmini:active{transform:scale(.98)}
 .svmini.stgchip{font-weight:900}
 .stglist{display:grid;gap:7px;margin-top:2px}
 .stgrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:13px;background:var(--card);
@@ -1248,6 +1251,14 @@ body.device-locked .servebar-bottom{bottom:calc(10px + env(safe-area-inset-botto
 .stgrow .stgtx span{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .stgrow .stgck{flex:none;font-size:14px;font-weight:900;color:var(--faint)}
 .stgrow .stglk{flex:none;font-size:10.5px;font-weight:900;color:var(--pine);background:var(--pine-soft);border-radius:7px;padding:3px 7px}
+/* v20.59 · 직원 주문 반경 200m 안내 카드 */
+.geoblock{display:flex;gap:11px;align-items:flex-start;padding:13px 14px;border-radius:14px;
+  border:1px solid color-mix(in srgb,var(--tomato) 34%,var(--line));
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tomato) 12%,var(--card)),var(--card))}
+.geoblock .gbi{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:color-mix(in srgb,var(--tomato) 16%,transparent);font-size:17px}
+.geoblock .gbt{flex:1;min-width:0}
+.geoblock .gbt b{display:block;font-size:13px;font-weight:900;line-height:1.35;color:color-mix(in srgb,var(--tomato) 62%,var(--ink))}
+.geoblock .gbt span{display:block;font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:3px}
 .servedock .svfixbar{display:none!important}
 body.has-dock{padding-bottom:calc(74px + env(safe-area-inset-bottom,0px))}
 body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
@@ -1945,9 +1956,15 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   padding:calc(14px + env(safe-area-inset-top)) 13px calc(16px + env(safe-area-inset-bottom));
   background:linear-gradient(168deg,#0f3d2e,#0b2b21 46%,#101d18);color:#f4efe4;
   display:flex;align-items:flex-start;justify-content:center}
+/* v20.60 · 관리자 해제 안내(회사 로그인 화면 상단) */
+.clnotice{display:flex;align-items:flex-start;gap:8px;padding:12px 13px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(198,74,52,.92),rgba(150,44,28,.94));color:#fff9f4;
+  font-size:12.5px;font-weight:800;line-height:1.45;box-shadow:0 10px 26px -12px rgba(0,0,0,.6)}
 #companyLoginScreen[hidden]{display:none!important}
 #companyLoginScreen .clwrap{width:100%;max-width:430px;margin:auto;display:grid;gap:10px}
 body.hq-locked{overflow:hidden}
+/* v20.60 · 로그인 화면(특히 관리자 해제된 기기)에서는 주문자·주방·카운터 화면을 아예 감춘다 */
+body.hq-locked .appbar,body.hq-locked main,body.hq-locked #tabbarNav,body.hq-locked .cartbar,body.hq-locked .servebar-bottom,body.hq-locked .devcard{display:none!important}
 .clpromo-fold{border-radius:16px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);overflow:hidden}
 .clpromo-fold summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:12px;font-weight:800;color:#eafaf3}
 .clpromo-fold summary::-webkit-details-marker{display:none}
@@ -4721,15 +4738,55 @@ function geoRadiusOf(storeId){
   return Math.max(10,Math.min(2000,Math.round(v)));
 }
 
+/* ═════════ v20.59 · 직원 주문은 매장 반경 200m 안에서만 (손님 QR 반경 geoRadius 와 따로) ═════════
+   · 매장 좌표(st.lat/st.lng)가 없으면 막지 않는다.
+   · 위치 기능이 없는 환경(자동 검사·구형 브라우저)도 막지 않는다 — 위치를 확인한 경우에만 거리로 판단.
+   · 위치 권한을 거부한 경우(호출은 했는데 좌표가 없음)는 막고 다시 확인 버튼을 준다. */
+var STAFF_GEO_LIMIT=200;
+function staffGeoCoordsOn(){
+  var st=storeById(ui.store);
+  return !!(st && typeof st.lat==='number' && typeof st.lng==='number' && isFinite(st.lat) && isFinite(st.lng));
+}
+function staffGeoChecking(){ return !ui.guest && ui.role==='orderer' && staffGeoCoordsOn(); }
+function staffGeoBlock(){
+  if(!staffGeoChecking()) return null;
+  var d=storeDist();
+  if(d!==null && isFinite(d)){
+    var m=Math.round(d);
+    if(m>STAFF_GEO_LIMIT) return { code:'far', d:m,
+      msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 밖에서는 직원 주문을 넣을 수 없습니다 · 현재 약 '+num(m)+'m' };
+    return null;
+  }
+  /* 위치를 확인하려 했는데 권한을 거부했을 때만 막는다(초기값 state:'unknown' 은 '아직 안 물어봄'이라 막지 않음).
+     시간 초과·위치 불가(2·3)은 확인할 수 없는 환경이므로 막지 않는다. */
+  var err=String((ui.geo&&ui.geo.err)||'');
+  if(ui.geo && ui.geo.state==='unknown' && (err==='1'||err==='PERMISSION_DENIED')) return { code:'denied', d:null,
+    msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 안인지 확인해야 직원 주문을 넣을 수 있습니다 · 위치 권한을 허용해 주세요' };
+  return null;
+}
+function staffGeoBlockSheetHTML(gb){
+  gb=gb||staffGeoBlock()||{msg:'📍 매장 반경 '+STAFF_GEO_LIMIT+'m 안에서만 직원 주문을 넣을 수 있습니다'};
+  var st=storeById(ui.store);
+  return '<div class="sheet-head"><div><h3>📍 매장 밖 · 주문 보류</h3><div class="sub">'+esc(st.short)+' · 직원 주문은 매장 '+STAFF_GEO_LIMIT+'m 안에서만</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="geoblock"><div class="gbi">📍</div><div class="gbt"><b>'+esc(gb.msg)+'</b>'
+    +'<span>'+(gb.d?('현재 매장에서 약 <b>'+num(gb.d)+'m</b> 떨어져 있습니다 · '+STAFF_GEO_LIMIT+'m 안으로 들어간 뒤 다시 확인해 주세요'):'위치를 확인한 뒤 다시 주문해 주세요')+'</span></div></div>'
+    +'<div class="actions" style="margin-top:12px"><button class="btn primary big block" data-act="geocheck">📍 위치 다시 확인</button></div>'
+    +'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="closesheet">닫기</button></div>';
+}
 function orderGuard(){
   var s=sessGet();
   if(!s||!s.at) return {ok:false,code:'none',msg:'테이블 QR을 다시 스캔해 주세요'};
   if(sessExpired(s)) return {ok:false,code:'expired',msg:'이용 시간(2시간)이 만료되었습니다. 테이블 QR을 다시 스캔해 주세요'};
   if(!verifyToken(s.token,ui.store,ui.table)) return {ok:false,code:'token',msg:'QR 보안 토큰이 유효하지 않습니다. 테이블 QR을 다시 스캔해 주세요'};
-  /* v14 · QR 손님 주문은 매장 반경 100m 안(위치 확인 완료)에서만 허용 — 위치 미허용/확인 전도 차단 */
+  /* v14 · QR 손님 주문은 매장 반경(기본 100m · geoRadius) 안에서만 — 위치 미허용/확인 전도 차단 */
   if(ui.guest){
     if(insideNow()!==true) return {ok:false,code:'geofence',msg:'매장 반경 '+geoRadiusOf(ui.store)+'m 안에서만 주문할 수 있어요 · 위치 확인을 허용해 주세요'};
-  } else if(insideNow()===false) return {ok:false,code:'geofence',msg:'매장 내에서만 주문 가능합니다'};
+  } else {
+    /* v20.59 · 직원(주문자 화면) 주문은 매장 반경 200m */
+    var sg=staffGeoBlock();
+    if(sg) return {ok:false,code:'staffgeo',msg:sg.msg,d:sg.d};
+  }
   if(phoneRequired(ui.store)&&!sessPhone()) return {ok:false,code:'phone',msg:'주문자 휴대폰 번호를 입력해 주세요'};
   return {ok:true,code:'ok',msg:'주문 가능'}
 }
@@ -4770,10 +4827,10 @@ function phoneBarHTML(){
     +'<input class="input phone-mono" id="phoneInput" data-input="phone" inputmode="tel" maxlength="13" placeholder="010-1234-5678" value="'+esc(ui.phoneDraft||'')+'">'
     +'<button class="btn small primary" data-act="phonesave">저장</button></div>';
 }
-function blockBarHTML(msg){
+function blockBarHTML(msg,act,label){
   return '<div class="blockbar">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg>'
-    +'<span>'+esc(msg)+'</span><button class="btn tiny" data-act="session">확인</button></div>';
+    +'<span>'+esc(msg)+'</span><button class="btn tiny" data-act="'+(act||'session')+'"'+(act==='geocheck'?' style="flex:none"':'')+'>'+(label||'확인')+'</button></div>';
 }
 function sessionSheetHTML(){
   var s=sessGet()||{}, st=storeById(ui.store), g=guardState(), gd=orderGuard();
@@ -5488,9 +5545,18 @@ function renderOrderer(){
   if($('#sessStrip')) $('#sessStrip').innerHTML=sessionStripHTML();
   if($('#phoneBar')){
     var gd=orderGuard(), kbar='';
-    if(!gd.ok&&gd.code!=='expired'&&gd.code!=='phone') kbar=blockBarHTML(gd.msg);
+    if(gd.code==='staffgeo') kbar=blockBarHTML(gd.msg,'geocheck','📍 위치 다시 확인');
+    else if(!gd.ok&&gd.code!=='expired'&&gd.code!=='phone') kbar=blockBarHTML(gd.msg);
     $('#phoneBar').innerHTML=staffBarHTML()+phoneBarHTML()+kbar;
   }
+  /* v20.59 · 직원 화면은 매장 좌표가 있으면 위치를 한 번 확인해 둔다(지원하지 않는 환경·검사에서는 그냥 지나감) */
+  try{
+    if(!ui._staffGeoAsked && staffGeoChecking() && !(ui.geo&&typeof ui.geo.lat==='number')
+       && typeof navigator!=='undefined' && navigator && navigator.geolocation){
+      ui._staffGeoAsked=true;
+      setTimeout(function(){ if(staffGeoChecking()&&!(ui.geo&&typeof ui.geo.lat==='number')) checkGeo(); },300);
+    }
+  }catch(e){}
   if($('#staffNoticeBar')) $('#staffNoticeBar').innerHTML=staffNoticeHTML(st);
   /* #8364 · 새 직원 공지가 도착했으면 알림음 + 팝업 1회 */
   try{ staffNoticeCheck(); }catch(e){}
@@ -6377,6 +6443,10 @@ function paintRecentOrders(){
 /* 서빙 음성 → 주방 직행. 셀프 음료 지점은 음식만 주방으로, 음료는 테이블 합계에 바로 더한다 */
 function serveSend(opts){
   if(serveVoiceBlocked()){ toast('QR 손님 화면에서는 서빙 음성 주문을 쓸 수 없습니다'); return; }
+  /* v20.59 · 직원 주문(음성·직접 입력)도 매장 반경 200m 안에서만 */
+  var sgv=staffGeoBlock();
+  if(sgv){ closeSheet(); renderOrderer(); openSheet(staffGeoBlockSheetHTML(sgv),'staffgeo');
+    toast('📍 매장 반경 200m 밖에서는 직원 주문을 넣을 수 없습니다'); return; }
   /* v5 · 담당 직원 필수 설정이면 직원 번호를 먼저 받는다 */
   if(!ui.guest && staffPhoneRequired(ui.store) && !staffPhone()){ staffGateOpen(); return; }
   var p=parseServeVoice(serveVoice.text);
@@ -6608,10 +6678,10 @@ function placeOrder(){
       var pi=$('#phoneInput'); if(pi&&pi.focus) pi.focus();
       return;
     }
-    if(gd.code==='kakao'){
+    if(gd.code==='staffgeo'){
       closeSheet(); renderOrderer();
-      openSheet(kakaoAuthSheetHTML(),'kakao');
-      toast(gd.msg);
+      openSheet(staffGeoBlockSheetHTML(gd),'staffgeo');
+      toast('📍 매장 반경 200m 밖에서는 직원 주문을 넣을 수 없습니다');
       return;
     }
     closeSheet(); renderOrderer(); toast(gd.msg); return;
@@ -11023,7 +11093,27 @@ function hqPickRole(r){
 /* ── 로그인 상태 ── */
 function hqLoggedOut(){ try{ return LS.get('hos.hq.logout',false)===true; }catch(e){ return false; } }
 function hqSetLoggedOut(v){ try{ LS.set('hos.hq.logout',!!v); }catch(e){} }
+/* v20.60 · 최종관리자가 강제 해제한 기기 — 주문자 화면을 아예 보여 주지 않고 회사 첫 로그인 화면으로 보낸다 */
+var REVOKE_KICK_MSG='관리자에 의해 이 기기의 연결이 해제되었습니다 · 매장 아이디와 비밀번호로 다시 로그인해 주세요';
+function devSelfRevoked(){
+  try{ var d=devRecOf(localDevId()); return !!(d&&d.revoked); }catch(e){ return false; }
+}
+function revokeKick(){
+  if(ui._revokeKicked) return;
+  ui._revokeKicked=true;
+  ui.hqLogin=true; ui.hqIn=false;
+  ui.cart={}; ui.memo='';
+  try{ hqForm.notice=REVOKE_KICK_MSG; hqForm.err=''; }catch(e){}
+  try{ closeSheet(); }catch(e){}
+  try{ lbClose(); }catch(e){}
+  saveUI();
+  try{ paintCompanyLogin(true); }catch(e){}
+  try{ render(); }catch(e){}
+  toast('관리자에 의해 이 기기의 연결이 해제되었습니다');
+}
 function hqLoginNeeded(){
+  /* 해제된 기기는 로그인 상태였어도 먼저 회사 로그인 화면으로 */
+  if(devSelfRevoked()) return true;
   if(ui.hqIn) return false;
   if(ui.hqLogin) return true;
   var q=null;
@@ -11052,6 +11142,7 @@ function companyLoginHTML(){
     + '<details class="clpromo-fold" open><summary><b>🏢 '+esc(p.company||'홀주문 SaaS')+' · 회사 소개</b><span>눌러서 접기 / 펼치기</span></summary>'
     + hqPromoLandingHTML(p,false)
     + '</details>'
+    + (hqForm.notice?'<div class="clnotice" id="clNotice">🔒 '+esc(hqForm.notice)+'</div>':'')
     + '<div class="clcard">'
     + '<div class="clhead"><b>매장 로그인</b><span>'+esc(hqRoleDef(role).icon+' '+hqRoleDef(role).label)+' 화면으로 들어갑니다 · 매장 서버, 아이디와 비밀번호를 넣어 주세요</span></div>'
     + '<div class="clrow"><label>매장 서버 주소</label><input class="input" data-input="hqserver" type="url" autocomplete="off" autocapitalize="none" placeholder="https://hallorder.onrender.com" value="'+esc(hqForm.server||hoServerBase()||'https://hallorder.onrender.com')+'"></div>'
@@ -11119,8 +11210,15 @@ function hqLoginOk(sid,code,role){
   var st=storeById(sid);
   var r=hqRoleValid(role)?String(role):'admin';
   hqSetLoggedOut(false);
+  /* v20.60 · 최종관리자 비밀번호로 다시 로그인하면 이 기기의 해제를 풀고 다시 쓸 수 있게 한다 */
+  try{
+    var dl=devicesList(), dh=false;
+    dl.forEach(function(d){ if(String(d.devId)===localDevId()&&d.revoked){ d.revoked=false; d.revokedAt=''; d.revAt=new Date().toISOString(); dh=true; } });
+    if(dh) devSaveList(dl);
+  }catch(e){}
+  ui._revokeKicked=false;
   try{ LS.set('hos.hq.role',r); }catch(e){}
-  hqForm={ id:'', pw:'', err:'', role:r };
+  hqForm={ id:'', pw:'', err:'', notice:'', role:r };
   ui.hqLogin=false; ui.hqIn=true;
   ui.store=sid; ui.kdsStore=sid; ui.ctStore=sid; ui.adminStore=sid;
   try{ saveStoreCode(code); }catch(e){}
@@ -11327,7 +11425,8 @@ function staffDevRevoked(){
 }
 function paintStaffGate(){
   var gate=$('#staffGate'); if(!gate) return;
-  var on=staffDevRevoked();
+  /* 해제된 기기는 잠금 게이트 대신 회사 로그인 화면(#companyLoginScreen)으로 보낸다 */
+  var on=staffDevRevoked() && !devSelfRevoked();
   gate.hidden=!on;
   if(on){
     var d=staffDevRec()||{};
@@ -11337,7 +11436,8 @@ function paintStaffGate(){
   if(document.body&&document.body.classList) document.body.classList.toggle('staff-revoked',on);
 }
 function checkStaffRevoke(){
-  /* 동기화(svrApply)·주기 확인에서 불린다 — 해제되면 즉시 잠금 화면으로 */
+  /* 동기화(svrApply)·주기 확인에서 불린다 — 해제되면 주문자 화면을 감추고 회사 로그인 화면으로 보낸다 */
+  if(!ui.guest && devSelfRevoked()){ revokeKick(); return; }
   if(ui.deviceMode!=='staff'){ paintStaffGate(); return; }
   var before=staffDevRevoked();
   paintStaffGate();
@@ -12745,6 +12845,8 @@ function handleClick(e){
   if(act==='sessexpire'){ expireSession(); afterGuardChange(); toast('2시간 만료를 시뮬레이션했습니다'); return; }
   if(act==='qrrescan'){ rescanSession(); closeSheet(); return; }
   if(act==='wifitoggle'){ ui.sessWifi=!ui.sessWifi; saveUI(); afterGuardChange(); toast('매장 Wi-Fi 인증 '+(ui.sessWifi?'켜짐':'꺼짐')); return; }
+  /* v20.59 · 직원 주문 반경 200m — 위치 다시 확인 */
+  if(act==='geocheck'){ try{ closeSheet(); }catch(e){} checkGeo(); return; }
   if(act==='simoutside'){
     ui.sessSimOutside=!ui.sessSimOutside; saveUI(); afterGuardChange();
     toast(ui.sessSimOutside?'매장 밖 접속 시뮬레이션 · 주문이 막힙니다':'매장 밖 시뮬레이션 해제');
@@ -13418,6 +13520,8 @@ function boot(){
   svrBoot();
   load();
   if(!LS.get(K.seed,false)){ seedData(); load(); }
+  /* v20.60 · 서버/저장소에서 '해제됨' 기기로 확인되면 주문자 화면 없이 회사 로그인 화면으로 */
+  try{ if(!ui.guest && devSelfRevoked()) revokeKick(); }catch(e){}
   /* v14 · 이 기기 저장본 자동 보관(부팅 직후 + 1분마다) */
   try{ deviceBackupNow('boot'); }catch(e){}
   /* v20.24 · #7920 대상이 '해당 기기'면 지정 시각이 지난 뒤 1일 1회 자동으로 기기 저장본 + 파일 저장 */
