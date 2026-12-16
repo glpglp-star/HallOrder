@@ -10339,9 +10339,24 @@ function renderAdmin(){
 /* ═════════════════════ 관리자 잠금 (PIN) ═════════════════════ */
 var DEFAULT_PIN={counter:'1234',admin:'0000'};
 var pinDraft={counter:{n:'',c:''},admin:{n:'',c:''}};
-function getPin(role){ var v=LS.get(K.pin+role,null); return (typeof v==='string'&&v)?v:(DEFAULT_PIN[role]||'0000'); }
-function hasPin(role){ var v=LS.get(K.pin+role,null); return typeof v==='string'&&v.length>0; }
-function setPin(role,pin){ LS.set(K.pin+role,pin); }
+function getPin(role){
+  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null);
+  if(m&&typeof m[role]==='string'&&m[role]) return m[role];
+  var v=LS.get(K.pin+role,null); return (typeof v==='string'&&v)?v:(DEFAULT_PIN[role]||'0000');
+}
+function hasPin(role){
+  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null);
+  if(m&&typeof m[role]==='string'&&m[role].length>0) return true;
+  var v=LS.get(K.pin+role,null); return typeof v==='string'&&v.length>0;
+}
+function setPin(role,pin){
+  LS.set(K.pin+role,pin);
+  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null)||{};
+  m=Object.assign({},m); m[role]=String(pin||'');
+  if(!S.meta) S.meta={};
+  S.meta['pins']=m;
+  LS.set(K.meta+'pins',m);
+}
 /* v17 · 잠금 화면 비밀번호 힌트 — 최종관리자가 직접 쓴 문구만 표시(기본 비어 있음) · meta 로 함께 동기화 */
 function pinHintAll(){
   var o=null;
