@@ -8913,13 +8913,14 @@ function ppUseDetailHTML(pp,due,shortPay){
   }
   return h;
 }
-/* v20.70 · #10097-2 선결제 차감 — [선결제 차감]을 고르면 차감할 수 있는 고객(잔액 > 0)만 팝업으로 보여 준다.
-   잔액이 남은 고객은 눌러서 바로 차감하고, 잔액 0원은 '잔액 없음'으로 따로 내려 둔다. 없으면 빈 안내 + 닫기. */
 /* v20.70 · #10183 새 선결제 업체 바로 등록 — 팝업 안에서 입력하던 값을 그대로 들고 있는다 */
 function ppRegOf(){
   if(!tsheet.ppReg||typeof tsheet.ppReg!=='object') tsheet.ppReg={name:'',phone:'',amount:'',method:'카드'};
   return tsheet.ppReg;
 }
+/* v20.70 · #10097-2 선결제 차감 — [선결제 차감]을 고르면 차감할 수 있는 고객(잔액 > 0)만 팝업으로 보여 준다.
+   잔액이 남은 고객은 눌러서 바로 차감하고, 잔액 0원은 '잔액 없음'으로 따로 내려 둔다. 없으면 빈 안내 + 닫기.
+   v20.70 · #10183 팝업 아래에서 새 업체를 바로 등록해 그 업체로 차감할 수도 있다. */
 function ppPickModalHTML(due){
   if(!tsheet.ppOpen) return '';
   due=Math.max(0,Math.round(Number(due)||0));
