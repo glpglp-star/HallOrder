@@ -747,6 +747,53 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 @media (min-width:760px){ .stats{grid-template-columns:repeat(3,1fr)} }
 /* v20.69 · #10038 폰 모드에서도 카운터 요약 3칸(정산 대기 테이블·대기 주문·오늘 카운터 조정)을 한 줄로 */
 .stats.ctsum{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* v20.73 · #10353 계산완료 — 오늘 합계·이번 달 매출 두 칸을 눌러 '세세히 보기'로 들어간다 */
+.stats.ctsum2{grid-template-columns:1fr}
+@media (min-width:520px){ .stats.ctsum2{grid-template-columns:1fr 1fr} }
+/* 두 칸이 나란히 서도록 hero 의 한 줄 차지(grid-column:1/-1)를 이 블록에서만 풀어 준다 */
+.stats.ctsum2 .stat.hero{grid-column:auto}
+.stat.sbtn{text-align:left;display:block;width:100%;font:inherit;color:inherit;cursor:pointer;appearance:none;
+  transition:border-color .15s, transform .15s}
+.stat.sbtn:active{transform:scale(.985)}
+.stat.sbtn:hover{border-color:color-mix(in srgb,var(--pine) 35%,var(--line))}
+.stat.sbtn .foot{flex-wrap:wrap}
+.stat.sbtn .go{margin-left:auto;white-space:nowrap;font-weight:800;color:var(--pine)}
+.stat.hero.sbtn .go{color:var(--pine-ink)}
+/* v20.73 · 매출 세세히 보기 시트 */
+.sdhero{background:linear-gradient(160deg,var(--pine),color-mix(in srgb,var(--pine) 76%,#000));border-radius:16px;padding:13px 15px;color:var(--pine-ink)}
+.sdhero .lab{font-size:10.5px;font-weight:800;letter-spacing:.06em;opacity:.82;text-transform:uppercase}
+.sdhero .v{font-family:var(--mono);font-size:clamp(23px,6.6vw,30px);letter-spacing:-.04em;margin-top:2px;line-height:1.15;font-variant-numeric:tabular-nums}
+.sdhero .v small{font-family:var(--body);font-size:11px;margin-left:2px;font-weight:700;opacity:.76;letter-spacing:0}
+.sdhero .foot{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;margin-top:5px;opacity:.85}
+.sdseg{display:flex;gap:4px;background:var(--card2);border-radius:11px;padding:3px;margin:10px 0 2px}
+.sdseg button{flex:1;height:32px;border-radius:9px;font-size:12.5px;font-weight:800;color:var(--muted)}
+.sdseg button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+.sdrow{display:flex;align-items:baseline;gap:7px;padding:7px 0 4px;font-size:12.5px}
+.sdrow .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdrow .n{font-family:var(--mono);font-size:10.5px;color:var(--faint);flex:none}
+.sdrow .amt{margin-left:auto;font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:700;flex:none}
+.sdbar{height:5px;border-radius:3px;background:var(--pine-soft);overflow:hidden;margin:0 0 5px}
+.sdbar i{display:block;height:100%;background:var(--pine);border-radius:3px}
+.sdord{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 10px;margin-top:7px;font:inherit;color:inherit;box-shadow:var(--shadow)}
+.sdord:active{transform:scale(.995)}
+.sdord .h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px}
+.sdord .h .tb{font-family:var(--disp);font-size:17px;line-height:1;display:inline-flex;align-items:baseline;gap:3px}
+.sdord .h .tb small{font-family:var(--body);font-size:9px;font-weight:800;color:var(--faint);letter-spacing:.1em}
+.sdord .h .tm{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.sdord .h .pm{font-size:10px;font-weight:800;color:var(--muted);background:var(--card2);border-radius:5px;padding:1px 5px}
+.sdord .h .m{margin-left:auto;font-family:var(--mono);font-weight:700;font-variant-numeric:tabular-nums}
+.sdord .ln{display:flex;gap:6px;font-size:11.5px;color:var(--muted);line-height:1.5}
+.sdord .ln b{font-family:var(--mono);font-size:11px;color:var(--pine);font-weight:700;min-width:20px;flex:none}
+.sdord .ln .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdord .ln .amt{margin-left:auto;font-family:var(--mono);font-size:10.5px;color:var(--faint);flex:none;font-variant-numeric:tabular-nums}
+/* v20.73 · 매출 가림(🙈) 안내 — 계산완료 탭에서 한 번에 풀 수 있게 */
+.ctmaskbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;width:100%;text-align:left;font:inherit;color:inherit;
+  background:var(--brass-soft);border:1px solid color-mix(in srgb,var(--brass) 34%,transparent);border-radius:12px;
+  padding:9px 11px;margin-bottom:9px;cursor:pointer}
+.ctmaskbar:active{transform:scale(.995)}
+.ctmaskbar .t{font-size:12px;font-weight:800;color:color-mix(in srgb,var(--brass) 72%,var(--ink))}
+.ctmaskbar .d{font-size:11px;color:var(--muted);min-width:0}
+.ctmaskbar .go{margin-left:auto;font-weight:800;font-size:11.5px;color:var(--brass);white-space:nowrap}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
 .stat .lab{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 .stat .v{font-family:var(--mono);font-size:clamp(17px,4.6vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin-top:3px;line-height:1.2}
@@ -2667,7 +2714,10 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
 
 /* ═════════════════════ v20.60 · 작은 화면 상단 1줄(주방·카운터 ⚙️ 설정) · 하단 여백 최소 · 지도 선택 · 본사 계정 ═════════════════════ */
 .ct-topbar .topx{display:inline-flex;align-items:center;gap:5px;min-width:0}
-.ct-topbar .kset{display:none}
+/* v20.73 · #10353 ⚙️ 설정은 폰·태블릿·PC 어디서나 보인다 — 예전엔 768px 이상에서 숨겨져 카운터·주방에서 설정에 들어갈 길이 없었다 */
+.ct-topbar .kset{display:inline-flex;align-items:center;gap:4px;flex:none;margin-left:auto;height:26px;padding:0 10px;border-radius:999px;
+  border:1px solid var(--line2);background:var(--card);color:var(--ink);font:inherit;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap}
+.ct-topbar .kset:active{transform:scale(.98)}
 .mapbox{height:300px;border-radius:13px;overflow:hidden;border:1px solid var(--line);background:var(--card2)}
 .mapsearch{display:flex;gap:6px;margin-bottom:7px}
 .mapsearch .input{flex:1;min-width:0}
@@ -2690,9 +2740,10 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
 .tqaccrow .btns{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}
 .stgchips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
 .stgchips .chip{height:30px;padding:0 10px;border-radius:999px;font-size:11.5px;font-weight:800}
-@media (min-width:768px){
-  .ct-topbar .kset{display:none!important}
-}
+/* v20.73 · #10353 카운터 탭 줄에도 늘 보이는 ⚙️ 설정 — 옆으로 밀어도 오른쪽에 붙어 있다 */
+#ctTabs button.ctset-tab{flex:0 0 auto!important;position:sticky;right:0;z-index:2;background:var(--card);
+  border:1px solid var(--line);box-shadow:-9px 0 12px -7px rgba(0,0,0,.28);color:var(--ink);font-weight:800}
+#ctTabs button.ctset-tab:active{transform:scale(.97);background:var(--pine-soft);color:var(--pine)}
 @media (max-width:767px){
   .appbar{padding:var(--sat) 8px 2px;gap:4px;flex-wrap:nowrap!important;row-gap:0;min-height:0}
   body:not(.guest-mode) .appbar-right{width:auto!important;margin-left:auto!important;flex-wrap:nowrap!important;gap:3px}
@@ -2954,6 +3005,10 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
         <button data-ctab="menu" data-act="ctab" data-v="menu">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h7v14H4zM13 5h7v14h-7z"/><path d="M6.5 8.5h2M6.5 11.5h2M15.5 8.5h2M15.5 11.5h2"/></svg>
           메뉴
+        </button>
+        <!-- v20.73 · #10353 카운터 ⚙️ 설정 탭 — 폰·태블릿 모두에서 늘 보이고 누를 수 있다 -->
+        <button class="ctset-tab" data-act="countersets" aria-label="카운터 설정" title="카운터 설정">
+          <span aria-hidden="true">⚙️</span> 설정
         </button>
       </div>
       <div id="ctBody"></div>
@@ -5561,6 +5616,7 @@ function refreshSheet(){
   else if(sheetKind==='settle') renderSettleSheet();
   else if(sheetKind==='cadj') renderCadjSheet();
   else if(sheetKind==='servemenu') renderServeMenuSheet();
+  else if(sheetKind==='salesdetail'){ var sdc=$('#sheetContent'); if(sdc) sdc.innerHTML=salesDetailSheetHTML(salesScope); }
 }
 
 /* ═════════════════════ orderer ═════════════════════ */
@@ -8840,15 +8896,179 @@ function counterDoneHTML(){
     return '<div class="donegroup"><div class="dg-head"><span>'+lab+'</span><span class="n">'+grp.rows.length+'건</span><span class="amt">'+won(grp.total)+'</span></div>'
       +'<div class="tblgrid">'+grp.rows.map(settleCardHTML).join('')+'</div></div>';
   }).join('');
-  return '<div class="stats">'
-    +'<div class="stat hero'+quietCls()+'"><div class="lab">오늘 계산완료</div><div class="v">'+salesNum(m.today)+'<small>원</small></div>'
-    +'<div class="foot">'+m.todayCount+'건 정산 · 이번 달 '+(ui.hideSales?'•••':num(m.month)+'원')+'</div></div>'
-    +'<div class="stat'+(ui.hideSales?' quiet':'')+'"><div class="lab">이번 달</div><div class="v">'+salesNum(m.month)+'<small>원</small></div><div class="foot">'+m.monthCount+'건 정산</div></div>'
-    +'<div class="stat"><div class="lab">전체 계산완료</div><div class="v">'+list.length+'<small>건</small></div><div class="foot">누적 '+(ui.hideSales?'•••':num(sum(list,function(s){ return settleTotal(s); }))+'원')+'</div></div>'
+  /* v20.73 · #10353 오늘 계산완료 합계 · 이번 달 매출 두 칸을 누르면 매출 세세히 보기 시트가 열린다 */
+  return (ui.hideSales?'<button class="ctmaskbar" data-act="hidesales" aria-label="매출 가림을 풀고 금액 보기">'
+      +'<span class="t">🙈 매출 가림 중</span><span class="d">금액이 ••• 로 보입니다</span><span class="go">👁️ 눌러서 보기</span></button>':'')
+    +'<div class="stats ctsum2">'
+    +'<button class="stat hero sbtn'+quietCls()+'" data-act="salesdetail" data-v="today" aria-label="오늘 계산완료 합계 세세히 보기">'
+      +'<div class="lab">오늘 계산완료 합계</div><div class="v">'+salesNum(m.today)+'<small>원</small></div>'
+      +'<div class="foot"><span>'+m.todayCount+'건 정산</span><span class="go">세세히 보기 ›</span></div></button>'
+    +'<button class="stat sbtn'+(ui.hideSales?' quiet':'')+'" data-act="salesdetail" data-v="month" aria-label="이번 달 매출 세세히 보기">'
+      +'<div class="lab">이번 달 매출</div><div class="v">'+salesNum(m.month)+'<small>원</small></div>'
+      +'<div class="foot"><span>'+m.monthCount+'건 정산</span><span class="go">세세히 보기 ›</span></div></button>'
     +'</div>'
-    +'<div class="sec-title">계산완료 <span class="n">'+esc(st.short)+' · 최근 정산 순 '+list.length+'건</span></div>'
+    +'<div class="sec-title">계산완료 <span class="n">'+esc(st.short)+' · 최근 정산 순 '+list.length+'건 · 누적 '+(ui.hideSales?'•••':num(sum(list,function(s){ return settleTotal(s); }))+'원')+'</span></div>'
     +(list.length?body:'<div class="empty"><b>계산완료 기록이 없어요</b>테이블에서 계산완료하면 여기 쌓입니다</div>')
-    +'<p class="hint" style="margin-top:12px">누르면 항목·수량·단가·결제수단을 고칠 수 있고, 저장하면 매출에 바로 반영됩니다. <b>정산 취소</b>하면 그 테이블이 진행 중으로 돌아갑니다.</p>';
+    +'<p class="hint" style="margin-top:12px">위의 <b>오늘 계산완료 합계</b>·<b>이번 달 매출</b>을 누르면 결제수단별·일자별·품목별·건별 매출을 <b>세세히</b> 볼 수 있습니다. 아래 카드를 누르면 항목·수량·단가·결제수단을 고칠 수 있고, <b>정산 취소</b>하면 그 테이블이 진행 중으로 돌아갑니다.</p>';
+}
+/* ═════════════════════ v20.73 · #10353 매출 세세히 보기 (오늘 계산완료 합계 · 이번 달 매출) ═════════════════════ */
+var salesScope='today';
+function sdDayLabel(key){
+  var d=new Date(key+'T00:00:00');
+  if(isNaN(d.getTime())) return String(key);
+  return (d.getMonth()+1)+'월 '+d.getDate()+'일 ('+'일월화수목금토'.charAt(d.getDay())+')';
+}
+function salesScopeRange(scope){
+  var now=new Date(), today=dkey(now), m=now.getMonth()+1;
+  if(scope==='month'){
+    return {scope:'month', from:today.slice(0,7)+'-01', to:today, label:'이번 달 매출',
+            period:m+'월 1일 ~ '+m+'월 '+now.getDate()+'일', short:'이번 달'};
+  }
+  return {scope:'today', from:today, to:today, label:'오늘 계산완료 합계', period:sdDayLabel(today), short:'오늘'};
+}
+function salesDetailRecords(scope){
+  var r=salesScopeRange(scope), list=[];
+  Object.keys(S.settles||{}).forEach(function(k){
+    var s=S.settles[k];
+    if(!s||s.storeId!==ui.ctStore) return;
+    var d=dkey(new Date(s.at));
+    if(d>=r.from&&d<=r.to) list.push(s);
+  });
+  list.sort(function(a,b){ return new Date(b.at)-new Date(a.at); });
+  return list;
+}
+/* 결제수단 이름 — 카드 · 현금 · 이체 · 외상 · 선결제 (선결제 차감+카드 같은 합친 이름도 나눠 담는다) */
+function sdPayKind(m){
+  var s=String(m||'');
+  if(s.indexOf('현금')>=0) return '현금';
+  if(s.indexOf('이체')>=0||s.indexOf('계좌')>=0) return '이체';
+  if(s.indexOf('카드')>=0) return '카드';
+  if(s.indexOf('외상')>=0||s.indexOf('월결제')>=0) return '외상';
+  if(s.indexOf('선결제')>=0) return '선결제';
+  return s||'기타';
+}
+function settlePaySplit(s){
+  var out=[], tot=settleTotal(s);
+  if(s&&s.credit){ out.push({kind:'외상',amount:tot}); return out; }
+  if(s&&s.prepaid){
+    var used=Number(s.prepaid.used); if(!(used>=0)) used=tot;
+    if(used>0) out.push({kind:'선결제',amount:used});
+    var sh=Number((s.shortPay||{}).amount)||0;
+    if(sh>0) out.push({kind:sdPayKind((s.shortPay||{}).method||'카드'),amount:sh});
+    if(!out.length) out.push({kind:'선결제',amount:tot});
+    return out;
+  }
+  out.push({kind:sdPayKind(s&&s.method),amount:tot});
+  return out;
+}
+function sdPayRows(list){
+  var map={}, order=['카드','현금','이체','외상','선결제'], out=[];
+  list.forEach(function(s){
+    settlePaySplit(s).forEach(function(p){
+      var g=map[p.kind];
+      if(!g){ g=map[p.kind]={kind:p.kind,amount:0,count:0,unpaid:0,collected:0}; }
+      g.amount+=p.amount; g.count++;
+      if(p.kind==='외상'){
+        var cr=creditOf(s)||{};
+        if(cr.status==='paid') g.collected+=p.amount; else g.unpaid+=p.amount;
+      }
+    });
+  });
+  order.forEach(function(k){ if(map[k]) out.push(map[k]); });
+  Object.keys(map).forEach(function(k){ if(order.indexOf(k)<0) out.push(map[k]); });
+  return out;
+}
+/* 품목별 판매 — 음수 줄(앞서 나눠 결제)과 결제 줄(src:'pay')은 품목이 아니므로 뺀다 */
+function sdItemRows(list){
+  var map={}, out=[];
+  list.forEach(function(s){
+    var ls=(s&&s.lines&&s.lines.length)?s.lines:[];   /* 줄이 없는 옛 기록의 '정산 금액' 한 줄은 품목이 아니다 */
+    ls.forEach(function(l){
+      var q=Number(l&&l.qty)||0, p=Number(l&&l.price)||0;
+      if(q<=0||p<=0) return;
+      if(l.src==='pay') return;
+      var k=String(l.name||'항목');
+      if(!map[k]){ map[k]={name:k,qty:0,amount:0}; out.push(map[k]); }
+      map[k].qty+=q; map[k].amount+=p*q;
+    });
+  });
+  out.sort(function(a,b){ return b.amount-a.amount; });
+  return out;
+}
+function sdGroups(list){
+  var out=[], seen={};
+  list.forEach(function(s){
+    var k=dkey(new Date(s.at));
+    if(!seen[k]){ seen[k]={key:k,rows:[],total:0}; out.push(seen[k]); }
+    seen[k].rows.push(s); seen[k].total+=settleTotal(s);
+  });
+  return out;
+}
+function sdOrderCardHTML(s){
+  var d=new Date(s.at), cr=creditOf(s);
+  var pay=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.partial?('나눠 결제 · '+(s.method||'카드')):(s.method||'카드'));
+  var lines=settleLines(s).filter(function(l){ return (Number(l&&l.qty)||0)>0; });
+  var show=lines.slice(0,4), rest=lines.length-show.length;
+  return '<button class="sdord" data-act="settleedit" data-v="'+s.id+'" aria-label="테이블 '+esc((s.mergedFrom&&s.mergedFrom.label)||s.table)+' 정산 상세">'
+    +'<div class="h"><span class="tb">'+esc((s.mergedFrom&&s.mergedFrom.label)||s.table)+'<small>TABLE</small></span>'
+    +'<span class="tm">'+hm(d)+'</span>'
+    +'<span class="pm">'+esc(pay)+'</span><span class="m">'+sdMoney(settleTotal(s))+'</span></div>'
+    +show.map(function(l){
+        return '<div class="ln"><b>×'+l.qty+'</b><span class="nm">'+esc(l.name)+'</span><span class="amt">'+sdMoney((Number(l.price)||0)*(Number(l.qty)||0))+'</span></div>';
+      }).join('')
+    +(rest>0?'<div class="ln"><b></b><span class="nm" style="color:var(--faint)">외 '+rest+'개 항목</span></div>':'')
+    +(s.partial?'<div class="ln"><b></b><span class="nm" style="color:var(--brass)">일부만 받은 결제 · 남은 금액은 테이블에 있음</span></div>':'')
+    +'</button>';
+}
+function sdMoney(v){ return ui.hideSales?'•••':(Math.round(Number(v)||0)).toLocaleString('ko-KR')+'원'; }
+function salesDetailSheetHTML(scope){
+  scope=(scope==='month')?'month':'today';
+  salesScope=scope;
+  var st=storeById(ui.ctStore), r=salesScopeRange(scope);
+  var list=salesDetailRecords(scope);
+  var total=sum(list,function(s){ return settleTotal(s); });
+  var cnt=list.length, avg=cnt?Math.round(total/cnt):0;
+  var pays=sdPayRows(list), items=sdItemRows(list), groups=sdGroups(list);
+  var creditAll=sum(list,function(s){ return creditOf(s)?settleTotal(s):0; });
+  var creditUnpaid=sum(list,function(s){ var c=creditOf(s); return (c&&c.status!=='paid')?settleTotal(s):0; });
+  var seg='<div class="sdseg">'
+    +'<button data-act="salesdetail" data-v="today" class="'+(scope==='today'?'on':'')+'" aria-pressed="'+(scope==='today'?'true':'false')+'">오늘</button>'
+    +'<button data-act="salesdetail" data-v="month" class="'+(scope==='month'?'on':'')+'" aria-pressed="'+(scope==='month'?'true':'false')+'">이번 달</button>'
+    +'</div>';
+  var payHTML=pays.length?pays.map(function(p){
+    var pct=total?Math.round(p.amount/total*100):0;
+    var sub=(p.kind==='외상')
+      ? '<span class="n">'+p.count+'건 · 미수 '+sdMoney(p.unpaid)+(p.collected?' · 수금 '+sdMoney(p.collected):'')+'</span>'
+      : '<span class="n">'+p.count+'건'+(pct?' · '+pct+'%':'')+'</span>';
+    return '<div class="sdrow"><span class="nm">'+sdPayIcon(p.kind)+' '+esc(p.kind)+'</span>'+sub
+      +'<span class="amt">'+sdMoney(p.amount)+'</span></div>'
+      +'<div class="sdbar"><i style="width:'+Math.max(p.amount?2:0,pct)+'%"></i></div>';
+  }).join(''):'<p class="hint" style="margin:6px 0">이 기간에 계산완료 기록이 없습니다.</p>';
+  var itemHTML=items.length?items.slice(0,14).map(function(it){
+    return '<div class="sdrow"><span class="nm">'+esc(it.name)+'</span><span class="n">×'+it.qty+'</span><span class="amt">'+sdMoney(it.amount)+'</span></div>';
+  }).join('')+(items.length>14?'<p class="hint" style="margin:4px 0 0">외 '+(items.length-14)+'개 품목 더 있습니다 · 매출 탭에서 CSV로 전체를 받을 수 있습니다</p>':'')
+    :'<p class="hint" style="margin:6px 0">품목 기록이 없습니다.</p>';
+  var orderHTML=groups.length?groups.map(function(g){
+    return '<div class="donegroup"><div class="dg-head"><span>'+sdDayLabel(g.key)+'</span><span class="n">'+g.rows.length+'건</span><span class="amt">'+sdMoney(g.total)+'</span></div>'
+      +g.rows.map(sdOrderCardHTML).join('')+'</div>';
+  }).join(''):'<div class="empty"><b>이 기간에 계산완료 기록이 없어요</b>테이블에서 계산완료하면 여기 쌓입니다</div>';
+  return '<div class="sheet-head"><div><h3>📊 '+esc(r.label)+'</h3><div class="sub">'+esc(st.short)+' · '+esc(r.period)+' · '+cnt+'건</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +seg
+    +'<div class="sdhero"><div class="lab">'+esc(r.label)+'</div><div class="v">'+(ui.hideSales?'•••':num(total))+'<small>원</small></div>'
+    +'<div class="foot"><span>'+cnt+'건 정산</span><span>건당 평균 '+(ui.hideSales?'•••':num(avg))+'원</span>'
+    +(creditAll?'<span>외상 포함 '+sdMoney(creditAll)+(creditUnpaid?' (미수 '+sdMoney(creditUnpaid)+')':'')+'</span>':'')+'</div></div>'
+    +'<div class="sec-title">💳 결제수단별 <span class="n">카드 · 현금 · 이체 · 외상 · 선결제</span></div>'
+    +'<div class="card" style="padding:6px 12px 9px">'+payHTML+'</div>'
+    +'<div class="sec-title">🍽 품목별 판매 <span class="n">많이 팔린 순 '+items.length+'종</span></div>'
+    +'<div class="card" style="padding:6px 12px 9px">'+itemHTML+'</div>'
+    +'<div class="sec-title">🧾 일자별 · 건별 내역 <span class="n">시각 · 테이블 · 항목 · 결제수단 '+cnt+'건</span></div>'
+    +orderHTML
+    +'<p class="hint" style="margin-top:10px">건별 내역을 누르면 그 정산의 항목·수량·단가·결제수단을 고칠 수 있습니다. 매출 탭의 <b>매출 상세 다운로드(CSV)</b>로 같은 내용을 엑셀에서 받을 수 있습니다.</p>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
+}
+function sdPayIcon(kind){
+  return kind==='카드'?'💳':(kind==='현금'?'💵':(kind==='이체'?'🏦':(kind==='외상'?'📒':(kind==='선결제'?'🎫':'🧾'))));
 }
 
 /* ─── v5 · 카운터 추가: 펼치면 메뉴 타일(누르면 +1), 접으면 메뉴 선택 + 수량 + 추가 ─── */
@@ -15396,6 +15616,8 @@ function handleClick(e){
 
   /* counter */
   if(act==='ctab'){ ui.ctab=v; renderCounter(); return; }
+  /* v20.73 · #10353 계산완료 요약 카드 → 매출 세세히 보기 시트 */
+  if(act==='salesdetail'){ openSheet(salesDetailSheetHTML(String(v||'today')),'salesdetail'); return; }
   if(act==='tablesheet'){
     tsheet={table:Number(v),pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},
             credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
@@ -16713,7 +16935,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.72', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.73', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
