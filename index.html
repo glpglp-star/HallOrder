@@ -27,6 +27,8 @@
   --tomato-soft:#fbe6e1;
   --ok:#1c7a4e;
   --ok-soft:#dff1e6;
+  --sky:#2f6ea8;        /* v20.65 · #9731-1 수정된 오더 표시(주방 티켓) */
+  --sky-soft:#e3eef9;
   --shadow:0 1px 2px rgba(35,26,16,.06), 0 10px 26px -14px rgba(35,26,16,.28);
   --shadow-lg:0 2px 6px rgba(35,26,16,.08), 0 24px 60px -24px rgba(35,26,16,.4);
   --disp:'Do Hyeon','Pretendard',-apple-system,sans-serif;
@@ -54,6 +56,8 @@
     --tomato-soft:#3a211b;
     --ok:#4ecb90;
     --ok-soft:#16301f;
+    --sky:#7cb6e8;
+    --sky-soft:#152538;
     --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 26px -14px rgba(0,0,0,.7);
     --shadow-lg:0 2px 6px rgba(0,0,0,.5), 0 24px 60px -24px rgba(0,0,0,.9);
   }
@@ -640,6 +644,45 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .ticket .tk-when{font-family:var(--mono);font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .ticket .tk-age{margin-left:auto;font-size:17px;font-weight:900;color:#fff;background:var(--tomato);border-radius:9px;padding:3px 10px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){ .ticket .tk-age{color:#2a0f0a} }   /* 다크 모드: 밝은 빨강 배지 위 진한 글씨 */
+/* ═════════ v20.65 · #9731-2① 경과 시간 색 경고 ═════════
+   대기 티켓의 경과 시간을 3단계로 — 0~4분 진행(초록) · 5~9분 주의(호박) · 10분 이상 지연(빨강 + 티켓 전체 강조).
+   주방에서 멀리서도 "이 오더가 오래 걸렸다"가 한눈에 보이게 한다. */
+.ticket .tk-age.calm{background:var(--ok);color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.ticket .tk-age.warn{background:var(--brass);color:#fff;box-shadow:0 0 0 2px color-mix(in srgb,var(--brass) 32%,transparent),0 1px 2px rgba(0,0,0,.18);animation:tkage-warn 2.2s ease-in-out infinite}
+.ticket .tk-age.urgent{background:var(--tomato);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--tomato) 38%,transparent),0 1px 2px rgba(0,0,0,.22);animation:tkage-urgent 1.1s ease-in-out infinite}
+@keyframes tkage-warn{0%,100%{transform:scale(1)}50%{transform:scale(1.045)}}
+@keyframes tkage-urgent{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.ticket.lvl-warn{border-color:color-mix(in srgb,var(--brass) 52%,var(--line))}
+.ticket.lvl-warn .tk-top{background:color-mix(in srgb,var(--brass-soft) 70%,var(--card))}
+.ticket.lvl-urgent{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato-soft) 58%,var(--card));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--tomato) 34%,transparent),var(--shadow)}
+.ticket.lvl-urgent .tk-top{background:color-mix(in srgb,var(--tomato-soft) 82%,var(--card));border-bottom-color:color-mix(in srgb,var(--tomato) 30%,var(--line2))}
+/* v20.65 · #9731-2② 신규 / +추가 배지 · 1② ✏️ 수정됨 배지 */
+.ticket .tk-flags{display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 11px 0}
+.tk-kind{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:900;letter-spacing:.01em;white-space:nowrap}
+.tk-kind.new{background:var(--pine);color:var(--pine-ink)}
+.tk-kind.add{background:var(--brass);color:#fff;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brass) 46%,transparent)}
+@media (prefers-color-scheme: dark){ .tk-kind.add{color:#241a05} }
+.tk-editflag{display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 8px;border-radius:7px;font-size:11.5px;font-weight:900;white-space:nowrap;
+  background:var(--sky-soft);color:var(--sky);border:1px solid color-mix(in srgb,var(--sky) 44%,transparent)}
+.ticket.edited{border-color:var(--sky);box-shadow:inset 4px 0 0 var(--sky),var(--shadow)}
+.ticket.edited .tk-top{background:color-mix(in srgb,var(--sky-soft) 64%,var(--card))}
+.done-card.edited{border-color:color-mix(in srgb,var(--sky) 46%,transparent)}
+.done-card .dc-edit{margin-left:4px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--sky)}
+/* ═════════ v20.65 · #9731-2③ 방금 완료 취소(6초) 바 ═════════ */
+.kds-undo{position:fixed;left:10px;right:10px;top:calc(54px + env(safe-area-inset-top,0px));z-index:70;
+  display:flex;align-items:center;gap:9px;padding:9px 10px 9px 12px;border-radius:14px;overflow:hidden;
+  background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 52%,var(--line));box-shadow:var(--shadow-lg);
+  animation:kdsundo-in .2s cubic-bezier(.2,.9,.25,1)}
+.kds-undo[hidden]{display:none}
+@keyframes kdsundo-in{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.kds-undo .ku-tx{min-width:0;flex:1;line-height:1.25}
+.kds-undo .ku-tx b{display:block;font-size:13px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kds-undo .ku-tx span{font-size:10.5px;color:var(--muted)}
+.kds-undo .ku-btn{flex:none;height:38px;padding:0 13px;border-radius:11px;background:var(--ok);color:#fff;font-size:13.5px;font-weight:900;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.kds-undo .ku-btn:active{transform:scale(.98)}
+.kds-undo .ku-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--ok) 30%,transparent)}
+.kds-undo .ku-bar i{display:block;height:100%;background:var(--ok);animation:kdsundo-bar 6s linear forwards}
+@keyframes kdsundo-bar{from{width:100%}to{width:0}}
 .ticket .tk-body{padding:9px 11px 10px;flex:1}
 .ticket .tk-phone{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin:-1px 0 6px}
 .ticket .tk-phone svg{width:11px;height:11px;flex:none;opacity:.7}
@@ -801,6 +844,8 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .conf-hero .amt{margin-left:auto;font-family:var(--mono);font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .conf-btns{display:flex;gap:7px;margin-top:10px}
 .conf-btns .btn{flex:1}
+/* v20.65 · #9763 오더 취소 확인 블록 */
+.sec-block.oedcancel{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato-soft) 32%,var(--card))}
 /* 9) 선결제 리스트 — 눌러서 바로 차감 */
 .pplist{display:flex;flex-direction:column;gap:6px}
 .pprow{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);text-align:left;color:var(--ink);width:100%}
@@ -1377,7 +1422,8 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .rc-st{font-size:9.5px;font-weight:800;border-radius:999px;padding:1px 5px;white-space:nowrap}
 .rc-st.wait{background:#fff1d6;color:#925200}
 .rc-st.done{background:#dff3e8;color:#0b6e4f}
-.rc-edit{margin-left:auto;flex:none;border:1px solid color-mix(in srgb,var(--pine) 28%,var(--line));background:var(--pine-soft);color:var(--pine);font:inherit;font-size:10.5px;font-weight:900;border-radius:7px;padding:2px 6px;cursor:pointer}
+.rc-go{margin-left:auto;flex:none;font-size:15px;font-weight:900;line-height:1;color:var(--faint)}
+.rcard:active{transform:scale(.985);border-color:color-mix(in srgb,var(--pine) 34%,var(--line2))}
 .rc-items{margin-top:4px;font-size:11px;font-weight:700;color:var(--ink);line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .rc-amt{margin-top:3px;font-family:var(--mono);font-size:10px;color:var(--muted)}
 /* v20.4 · 최종관리자 직원 공지 · 직원 서빙 화면 상단 공지 */
@@ -2295,6 +2341,10 @@ body{padding-top:0}
 .stbl-sum .tx span{display:block;font-size:10.5px;color:var(--muted)}
 .stbl-sum .go{font-size:20px;font-weight:900;color:var(--pine);flex:none}
 .stbl-sum .tb small{font-family:var(--body)}
+/* v20.65 · #9731-1① 주문을 보낸 뒤 테이블 선택이 비워진 상태 */
+.stbl-sum.need{background:var(--card2);border-style:dashed;box-shadow:none}
+.stbl-sum.need .tb{color:var(--faint)}
+.stbl-sum.need .tx b{color:var(--muted)}
 /* v17 · 장바구니 바 바로 전송 */
 .cartbar .go2{margin-left:auto;background:var(--brass-soft);border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));
   color:color-mix(in srgb,var(--brass) 78%,var(--ink));height:42px;border-radius:12px;padding:0 13px;font-size:13px;font-weight:900;flex:none}
@@ -2702,6 +2752,9 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
       <!-- 새 주문 알림음 (Web Audio API · 외부 파일 없이 페이지 안에서 생성) -->
       <div class="sound-bar" id="kdsSoundBar"></div>
 
+      <!-- v20.65 · #9731-2③ [완료]를 잘못 눌렀을 때 6초 동안 뜨는 '방금 완료 취소' 바 -->
+      <div class="kds-undo" id="kdsUndo" role="status" aria-live="polite" hidden></div>
+
       <!-- v20.11 · 맨 위: 최근 완료 6건(나간 주문) -->
       <div class="done-strip">
         <div class="ds-head">
@@ -3014,6 +3067,37 @@ function ageLabel(iso){
   if(h<24) return h+'시간 경과';
   return Math.floor(h/24)+'일 경과';
 }
+/* ═════════ v20.65 · #9731-2① 주방 경과 시간 색 경고 ═════════
+   대기 주문이 얼마나 묵었는지 분 단위로 세어 3단계로 나눈다.
+   · 0~4분  calm   (초록 · 진행 중)
+   · 5~9분  warn   (호박 · 주의)
+   · 10분~  urgent (빨강 + 티켓 전체 강조 · 지연)
+   기준 분은 아래 두 값만 바꾸면 전체에 적용된다. */
+var TK_WARN_MIN=5, TK_URGENT_MIN=10;
+/* 주문의 기준 시각 — 앱은 createdAt 을 쓰지만 예전/외부 기록의 ts·at 도 받아 준다 */
+function orderStampOf(o){ return String((o&&(o.createdAt||o.ts||o.at))||''); }
+function ageMinsOf(iso){
+  var t=new Date(iso||0).getTime(); if(!t||isNaN(t)) return 0;
+  return Math.max(0,Math.floor((Date.now()-t)/60000));
+}
+function ageLevelOf(iso){
+  var m=ageMinsOf(iso);
+  return m>=TK_URGENT_MIN?'urgent':(m>=TK_WARN_MIN?'warn':'calm');
+}
+/* 10분 이상은 분 단위를 그대로 보여 준다(‘1시간 경과’로 뭉개면 지연 정도가 안 보인다) */
+function ageBadgeTextOf(iso,lv){
+  var m=ageMinsOf(iso);
+  if(m<1) return '방금 전';
+  if(m<60||lv==='urgent') return m+'분 경과';
+  var h=Math.floor(m/60);
+  if(h<24) return h+'시간 경과';
+  return Math.floor(h/24)+'일 경과';
+}
+function ageBadgeHTML(iso){
+  var lv=ageLevelOf(iso), m=ageMinsOf(iso);
+  var ic=(lv==='urgent')?'🔥 ':(m>=TK_WARN_MIN?'⏳ ':'');
+  return '<span class="tk-age '+lv+'">'+ic+ageBadgeTextOf(iso,lv)+'</span>';
+}
 function sum(list,fn){ return list.reduce(function(a,x){ return a+fn(x); },0); }
 
 /* ═════════════════════ storage ═════════════════════ */
@@ -3175,7 +3259,7 @@ var STORES=[
 
 /* ═════════════════════ state ═════════════════════ */
 var S={menu:[],stores:[],orders:{},extras:{},settles:{},meta:{}};
-var ui={ role:'orderer', store:'s1', table:1, kdsStore:'s1', ctStore:'s1', adminStore:'s1',
+var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', ctStore:'s1', adminStore:'s1',
          deviceMode:'all',
          cart:{}, memo:'', cat:'전체', ctab:'tables', pay:'카드', range:{from:'',to:''}, lastSource:'qr',
          geo:{state:'unknown'}, sessWifi:false, sessSimOutside:false,
@@ -5818,20 +5902,37 @@ function ordViewTabsHTML(){
   return '<button class="ordvtab'+(staffMode?' on':'')+'" data-act="ordview" data-v="staff" aria-pressed="'+(staffMode?'true':'false')+'">🎤 직원 서빙 주문</button>'
     +'<button class="ordvtab'+(!staffMode?' on':'')+'" data-act="ordview" data-v="guest" aria-pressed="'+(!staffMode?'true':'false')+'">📱 손님 화면 미리보기</button>';
 }
+/* ═════════ v20.65 · #9731-1① 서빙: 주문을 보내면 테이블 선택을 비운다 ═════════
+   앞 주문에 쓴 테이블이 그대로 선택되어 있으면 다음 주문이 엉뚱한 테이블로 들어간다.
+   주문이 접수되면 선택을 풀고(ui.tablePicked=false) 번호를 다시 고르게 한다.
+   ui.table 자체는 마지막으로 쓴 번호로 남겨 두고, 화면에서만 '선택 없음'으로 보여 준다. */
+function staffTablePicked(){ return ui.tablePicked!==false; }
+function staffClearTable(){
+  if(ui.guest) return false;
+  if(!staffTablePicked()) return false;
+  ui.tablePicked=false;
+  try{ saveUI(); }catch(e){}
+  try{ if(ui.role==='orderer') renderOrderer(); }catch(e){}
+  try{ updateTabCount(); }catch(e){}
+  return true;
+}
 function staffTableBarHTML(){
   if(ui.guest) return '';
   var tables=tableListOf(ui.store), cur=Number(ui.table)||1;
+  /* v20.65 · #9731-1① 주문을 보낸 뒤에는 테이블 선택이 비어 있다(다음 주문이 앞 테이블로 잘못 가지 않게) */
+  var picked=staffTablePicked();
   var d=tableData(ui.store,cur);
   var pend=pendingOf(ui.store).filter(function(o){ return o.table===cur; });
   var pAmt=sum(pend,function(o){ return totalOf(o.items||[]); });
   var cnt=d.orders.length+pend.length, amt=d.total+pAmt;
   return '<div class="stblbar">'
     +'<div class="stbl-chips" role="group" aria-label="테이블 선택">'+tables.map(function(t){
-        return '<button class="stbl-chip'+(t===cur?' on':'')+'" data-act="ordtable" data-v="'+t+'" aria-label="테이블 '+t+'번 선택" aria-pressed="'+(t===cur?'true':'false')+'">'+t+'</button>';
+        var on=(picked&&t===cur);
+        return '<button class="stbl-chip'+(on?' on':'')+'" data-act="ordtable" data-v="'+t+'" aria-label="테이블 '+t+'번 선택" aria-pressed="'+(on?'true':'false')+'">'+t+'</button>';
       }).join('')+'</div>'
-    +'<button class="stbl-sum" data-act="ordtableview" data-v="'+cur+'" aria-label="테이블 '+cur+'번 주문 요약 보기">'
-    +'<span class="tb">'+cur+'<small>TABLE</small></span>'
-    +'<span class="tx"><b>주문 '+cnt+'건 · '+won(amt)+'</b><span>'+(pend.length?('주방 확인 전 '+pend.length+'건 · '):'')+'눌러서 바로 확인</span></span>'
+    +'<button class="stbl-sum'+(picked?'':' need')+'" data-act="ordtableview" data-v="'+cur+'" aria-label="'+(picked?('테이블 '+cur+'번 주문 요약 보기'):'테이블을 선택해야 주문 요약을 볼 수 있습니다')+'">'
+    +'<span class="tb">'+(picked?cur:'–')+'<small>TABLE</small></span>'
+    +'<span class="tx"><b>'+(picked?('주문 '+cnt+'건 · '+won(amt)):'테이블을 선택하세요')+'</b><span>'+(picked?(pend.length?('주방 확인 전 '+pend.length+'건 · '):'')+'눌러서 바로 확인':'위 번호를 누르면 다음 주문이 그 테이블로 들어갑니다')+'</span></span>'
     +'<span class="go">›</span></button>'
     +'</div>';
 }
@@ -6722,9 +6823,11 @@ function serveVoiceBarHTML(){
   if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
   var cnt=cartCount();
   if(cnt>0){
+    /* v20.65 · #9731-1① 주문 뒤 테이블 선택이 빈 상태면 그 사실을 바로 알린다 */
+    var picked=staffTablePicked();
     return '<button class="servebtn" data-act="place" id="serveBtn" aria-label="담은 메뉴 바로 주문하기">'
       +'<span class="svmic" style="font-size:22px">🚀</span>'
-      +'<span class="svtxt"><b>'+esc(mergedTableLabel(ui.store,ui.table))+'번 테이블 · '+cnt+'개 바로 주문</b><span>눌러서 주방으로 전송 · '+won(cartTotal())+'</span></span>'
+      +'<span class="svtxt"><b>'+(picked?(esc(mergedTableLabel(ui.store,ui.table))+'번 테이블 · '):'')+cnt+'개 바로 주문</b><span>'+(picked?('눌러서 주방으로 전송 · '+won(cartTotal())):('테이블을 먼저 고르면 바로 주문 · '+won(cartTotal())))+'</span></span>'
       +'<span class="svgo">✓</span></button>';
   }
   return '<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
@@ -6749,19 +6852,19 @@ function parseServeVoice(text){
 }
 function servePreviewHTML(p){
   p=p||parseServeVoice('');
-  var table=p.table||ui.table;
+  var table=p.table||(staffTablePicked()?ui.table:0);
   var auto=!p.table;
   var total=sum(p.items,function(it){ return it.price*it.qty; });
   var lines=p.items.map(function(it){
     return '<div class="svp-line"><span class="q">×'+it.qty+'</span><span class="nm">'+esc(it.name)+'</span><span class="amt">'+num(it.price*it.qty)+'</span></div>';
   }).join('');
   if(!p.items.length && !String(p.text||'').replace(/\s+/g,'')){   /* 아직 아무 말도 없음 — 빈 카드 대신 안내 */
-    return '<div class="sv-prev"><div class="svp-head"><span class="svp-tb">'+table+'<small>TABLE</small></span>'
-      +'<span class="svp-lab">현재 테이블</span></div>'
+    return '<div class="sv-prev"><div class="svp-head"><span class="svp-tb">'+(table||'–')+'<small>TABLE</small></span>'
+      +'<span class="svp-lab">'+(table?'현재 테이블':'테이블을 고르거나 번호를 말하세요')+'</span></div>'
       +'<p class="hint">테이블 번호와 메뉴를 말하거나 위 예시를 눌러 보세요 · 담길 메뉴가 여기에 나옵니다</p></div>';
   }
-  var html='<div class="sv-prev"><div class="svp-head"><span class="svp-tb">'+table+'<small>TABLE</small></span>'
-    +'<span class="svp-lab">'+(auto?'번호 미언급 · 현재 테이블':'테이블 번호 인식됨')+'</span></div>';
+  var html='<div class="sv-prev"><div class="svp-head"><span class="svp-tb">'+(table||'–')+'<small>TABLE</small></span>'
+    +'<span class="svp-lab">'+(auto?(table?'번호 미언급 · 현재 테이블':'번호를 말해 주세요'):'테이블 번호 인식됨')+'</span></div>';
   if(!p.items.length){
     html+='<p class="hint">메뉴를 찾지 못했어요 · 예) “3번 테이블 생고기 2개”</p></div>';
     return html;
@@ -6776,7 +6879,8 @@ function servePreviewHTML(p){
 }
 function serveVoiceSheetHTML(){
   var p=parseServeVoice(serveVoice.text);
-  return '<div class="sheet-head"><div><h3>서빙 음성 주문</h3><div class="sub">테이블 번호와 메뉴를 말하면 주방으로 바로 · 기본 테이블 <b id="svCurTable">'+ui.table+'</b>번</div></div>'
+  var tb=p.table||(staffTablePicked()?ui.table:0);
+  return '<div class="sheet-head"><div><h3>서빙 음성 주문</h3><div class="sub">테이블 번호와 메뉴를 말하면 주방으로 바로 · '+(tb?('기본 테이블 <b id="svCurTable">'+tb+'</b>번'):'테이블 번호를 말해 주세요')+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +staffLineHTML()
     +'<div class="sv-listen"><button class="sv-mic'+(serveVoice.listening?' listening':'')+'" id="svMic" data-act="svmic" aria-label="꾹 눌러서 말하기 · 누르고 있는 동안만 듣고 손을 떼면 바로 주방으로 전송">'+ICONS.mic+'</button>'
@@ -6798,7 +6902,7 @@ function renderServePreview(){
 }
 function openServeVoice(){
   if(serveVoiceBlocked()){ toast('QR 손님 화면에서는 서빙 음성 주문을 쓸 수 없습니다 · 카운터에서 주문해 주세요'); return; }
-  serveVoice.text=''; serveVoice.parsed=null; serveVoice.table=ui.table; serveVoice.listening=false;
+  serveVoice.text=''; serveVoice.parsed=null; serveVoice.table=staffTablePicked()?ui.table:0; serveVoice.listening=false;
   openSheet(serveVoiceSheetHTML(),'servevoice');
   renderServePreview();
 }
@@ -7051,12 +7155,13 @@ function recentCardHTML(o){
   var items=o.items||[];
   var txt=items.slice(0,2).map(function(it){ return esc(it.name)+' ×'+it.qty; }).join(', ')+(items.length>2?' 외 '+(items.length-2):'');
   var done=!!o.confirmedAt;
-  return '<div class="rcard" data-id="'+esc(o.id)+'" data-table="'+o.table+'">'
+  /* v20.65 · #9780 별도 [수정] 버튼 없이 카드 자체를 누르면 오더 수정 시트가 열린다 */
+  return '<button class="rcard" data-act="svfix" data-v="'+esc(o.id)+'" data-id="'+esc(o.id)+'" data-table="'+o.table+'" aria-label="'+o.table+'번 테이블 주문 수정 · 오더 #'+pad(o.no)+'">'
     +'<div class="rc-top"><span class="rc-tb">'+o.table+'번</span>'
     +'<span class="rc-st '+(done?'done':'wait')+'">'+(done?'완료':'접수대기')+'</span>'
-    +'<button class="rc-edit" data-act="svfix" data-v="'+esc(o.id)+'" aria-label="'+o.table+'번 테이블 주문 수정">수정</button></div>'
+    +'<span class="rc-go" aria-hidden="true">›</span></div>'
     +'<div class="rc-items">'+txt+'</div>'
-    +'<div class="rc-amt">#'+pad(o.no)+' · '+won(totalOf(items))+'</div></div>';
+    +'<div class="rc-amt">#'+pad(o.no)+' · '+won(totalOf(items))+'</div></button>';
 }
 function recentOrdersHTML(){
   if(ui.guest||serveVoiceBlocked()) return '';
@@ -7083,6 +7188,8 @@ function serveSend(opts){
   if(!ui.guest && staffPhoneRequired(ui.store) && !staffPhone()){ staffGateOpen(); return; }
   var p=parseServeVoice(serveVoice.text);
   if(!p.items.length){ toast('메뉴를 찾지 못했어요 · 예) “3번 테이블 생고기 2개”'); return; }
+  /* v20.65 · #9731-1① 주문을 보낸 뒤에는 선택이 비어 있다 — 번호를 말하지 않았으면 먼저 고르게 한다 */
+  if(!p.table&&!staffTablePicked()){ toast('테이블 번호를 말하거나(“3번 테이블 …”) 위에서 번호를 먼저 선택해 주세요'); return; }
   var table=p.table||ui.table, st=storeById(ui.store), self=drinkSelfOn(st.id);
   var food=self?foodItemsOf(p.items):p.items.slice();
   var drinks=self?drinkItemsOf(p.items):[];
@@ -7102,6 +7209,7 @@ function serveSend(opts){
     drinks:drinks.length?sum(drinks,function(x){ return x.qty; }):0, at:at.toISOString() };
   notifyNewOrders(st.id);            /* 주방 새 주문 알림음(설정된 경우) */
   updateTabCount();
+  staffClearTable();                 /* v20.65 · #9731-1① 음성 주문도 보낸 뒤 테이블 선택을 비운다 */
   if(ui.role==='kitchen') renderKitchen();
   else if(ui.role==='counter') renderCounter();
   var noSheet=!!(opts&&opts.noSheet);
@@ -7320,11 +7428,14 @@ function placeOrder(){
   }
   /* v5 · 담당 직원 필수 설정이면 주문 전에 직원 번호를 먼저 받는다(손님 QR 주문은 해당 없음) */
   if(!ui.guest && staffPhoneRequired(ui.store) && !staffPhone()){ staffGateOpen(); return; }
+  /* v20.65 · #9731-1① 앞 주문 뒤 테이블 선택이 비워졌으면 먼저 번호를 고르게 한다(엉뚱한 테이블 방지) */
+  if(!ui.guest && !staffTablePicked()){ toast('테이블을 먼저 선택해 주세요 · 위 번호를 누르면 바로 주문됩니다'); return; }
   var store=storeById(ui.store);
   closeSheet();
   var res=commitOrder(items);
   if(!ui.guest){
     playStaffSound();
+    staffClearTable();          /* v20.65 · #9731-1① 주문을 보냈으니 테이블 선택을 비운다 */
     openStaffOrderDone(res.o);
     return;
   }
@@ -7385,18 +7496,68 @@ function commitOrder(items){
 }
 
 /* ═════════════════════ kitchen ═════════════════════ */
+/* v20.65 · #9731-2② 이 티켓이 '신규'인지 '＋추가'인지 —
+   같은 테이블에 이번 손님(마지막 (전액) 정산 이후)의 앞 주문·카운터 추가가 이미 있으면 '+추가'로 본다. */
+function tableLastSettleMs(storeId,table){
+  var t=0;
+  Object.keys(S.settles||{}).forEach(function(k){
+    var s=S.settles[k];
+    if(!s||s.storeId!==storeId||Number(s.table)!==Number(table)||s.partial) return;
+    var at=new Date(s.at||0).getTime()||0;
+    if(at>t) t=at;
+  });
+  return t;
+}
+function kdsAddOf(o){
+  if(!o) return false;
+  var mine=new Date(orderStampOf(o)||0).getTime()||0;
+  if(!mine) return false;
+  var since=tableLastSettleMs(o.storeId,o.table), hit=false;
+  function before(at){ at=Number(at)||0; return !!at&&at<=mine&&at>since; }
+  ordersArr().forEach(function(x){
+    if(hit||!x||x.storeId!==o.storeId||Number(x.table)!==Number(o.table)||String(x.id)===String(o.id)) return;
+    if(before(new Date(orderStampOf(x)||0).getTime())) hit=true;
+  });
+  if(!hit){
+    Object.keys(S.extras||{}).forEach(function(k){
+      var x=S.extras[k];
+      if(hit||!x||x.storeId!==o.storeId||Number(x.table)!==Number(o.table)) return;
+      if(before(new Date(x.addedAt||x.at||0).getTime())) hit=true;
+    });
+  }
+  return hit;
+}
+/* 신규 / ＋추가 + ✏️ 수정됨 배지 줄 — 주방이 한눈에 '새 주문인지 이어진 추가인지', '고친 오더인지'를 안다 */
+function tkFlagsHTML(o){
+  if(!o) return '';
+  var add=kdsAddOf(o);
+  var h='<div class="tk-flags">'
+    +(add?'<span class="tk-kind add" title="이 테이블에 이미 주문이 있어 이어진 추가 주문">＋추가</span>'
+         :'<span class="tk-kind new" title="이 테이블의 새 주문(이번 손님 첫 주문)">신규</span>');
+  if(o.edited||o.editedAt){
+    var by=String(o.editedBy||'').slice(0,12);
+    h+='<span class="tk-editflag" title="'+(by?esc(by)+' 님이 ':'')+'수정한 주문">✏️ 수정됨 '+esc(ahh(o.editedAt||''))+(by?' · '+esc(by):'')+'</span>';
+  }
+  h+='</div>';
+  return h;
+}
 function ticketHTML(o){
-  var fresh=(Date.now()-new Date(o.createdAt).getTime())<90000;
+  var stamp=orderStampOf(o);
+  var at=new Date(stamp||Date.now());
+  var fresh=(Date.now()-at.getTime())<90000;
+  var lv=ageLevelOf(stamp);
+  var edited=!!(o.edited||o.editedAt);
   var kItems=byMenuOrder(kitchenItems(o.storeId,o.items),function(it){ return it.name; });
   var drop=drinkSelfOn(o.storeId)?drinkItemsOf(o.items):[];
   var hallFood=byMenuOrder(hallItemsOf(o.storeId,o.items).filter(function(it){ return !(drop.indexOf(it)>=0); }),function(it){ return it.name; });
   var items=kItems.map(function(it){
     return '<div class="tkl"><span class="nm">'+esc(it.name)+'</span><span class="q">×'+it.qty+'</span></div>';
   }).join('');
-  return '<article class="ticket'+(fresh?' fresh':'')+'" data-id="'+o.id+'">'
+  return '<article class="ticket'+(fresh?' fresh':'')+(lv==='warn'?' lvl-warn':(lv==='urgent'?' lvl-urgent':''))+(edited?' edited':'')+'" data-id="'+o.id+'" data-lv="'+lv+'" data-at="'+esc(stamp)+'">'
     +'<div class="tk-top"><span class="tk-no">#'+pad(o.no)+'</span>'
-    +'<span class="tk-when" title="접수 '+hhmmss(new Date(o.createdAt))+' · '+dkey(new Date(o.createdAt))+'">'+hm(new Date(o.createdAt))+'</span>'
-    +'<span class="tk-age">'+ageLabel(o.createdAt)+'</span></div>'
+    +'<span class="tk-when" title="접수 '+hhmmss(at)+' · '+dkey(at)+'">'+hm(at)+'</span>'
+    +ageBadgeHTML(stamp)+'</div>'
+    +tkFlagsHTML(o)
     +'<div class="tk-body"><div class="tk-table"><span class="big'+(mergedTableLabel(o.storeId,o.table).indexOf('+')>=0?' merge':'')+'">'+esc(mergedTableLabel(o.storeId,o.table))+'</span><span class="lab">TABLE</span>'
     +ordSrcHTML(o,'tk-src')+staffTicketHTML(o)+'</div>'
     +(o.phone&&!isStaffOrder(o)?'<div class="tk-phone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3.5 4.5 6c0 7 6 13 13 13l2.5-2.5-3.6-2.6-2.2 2.2a14 14 0 0 1-4.8-4.8l2.2-2.2L7 3.5Z"/></svg>'+maskPhone(o.phone)+'</div>':'')
@@ -7410,6 +7571,35 @@ function ticketHTML(o){
     +'<button class="confirm" data-act="confirm" data-v="'+o.id+'">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 7"/></svg>확인 · 나감</button></div>'
     +'</article>';
+}
+/* v20.65 · #9731-2① 화면을 다시 그리지 않고 경과 시간 배지·티켓 색만 갱신(깜박임 없이 분이 바뀔 때 바로)
+   주방 화면을 보고 있을 때만 돈다(다른 탭에서는 비용 없음). */
+function refreshTicketAges(){
+  if(ui.role!=='kitchen'||ui.guest) return 0;
+  var box=$('#tickets'); if(!box) return 0;
+  var cards=$$('#tickets .ticket'), n=0, i;
+  for(i=0;i<cards.length;i++){
+    var c=cards[i], stamp=(c.getAttribute&&c.getAttribute('data-at'))||'';
+    if(!stamp) continue;
+    var lv=ageLevelOf(stamp), txt=ageBadgeTextOf(stamp,lv);
+    var prevLv=(c.getAttribute&&c.getAttribute('data-lv'))||'';
+    var prevTx=(c.getAttribute&&c.getAttribute('data-aged'))||'';
+    if(prevLv===lv&&prevTx===txt) continue;
+    n++;
+    try{
+      c.setAttribute('data-lv',lv); c.setAttribute('data-aged',txt);
+      if(c.classList){ c.classList.toggle('lvl-warn',lv==='warn'); c.classList.toggle('lvl-urgent',lv==='urgent'); }
+      var all=c.querySelectorAll?c.querySelectorAll('.tk-age'):[];
+      for(var j=0;j<all.length;j++){
+        var b=all[j];
+        if(!b||!b.classList) continue;
+        b.classList.toggle('calm',lv==='calm'); b.classList.toggle('warn',lv==='warn'); b.classList.toggle('urgent',lv==='urgent');
+        b.textContent=(lv==='urgent'?'🔥 ':(ageMinsOf(stamp)>=TK_WARN_MIN?'⏳ ':''))+txt;
+        break;
+      }
+    }catch(e){}
+  }
+  return n;
 }
 /* 주방이 볼 대기주문: 셀프 지점은 음료만 있는 주문을 빼고 보여준다 */
 function kitchenPendingOf(storeId){
@@ -7429,11 +7619,13 @@ function doneCardHTML(o,fresh){
   var drop=drinkSelfOn(o.storeId)?drinkItemsOf(o.items):[];
   var list=its.map(function(it){ return it.name+' ×'+it.qty; });
   var line=list.slice(0,2).join(' · ')+(list.length>2?' 외 '+(list.length-2):'');
-  return '<button class="done-card'+(fresh?' fresh':'')+'" data-act="donecard" data-v="'+o.id+'" aria-label="'+o.table+'번 테이블 주문 상세 보기">'
+  return '<button class="done-card'+(fresh?' fresh':'')+((o.edited||o.editedAt)?' edited':'')+'" data-act="donecard" data-v="'+o.id+'" aria-label="'+o.table+'번 테이블 주문 상세 보기">'
     +'<div class="dc-top"><span class="dc-t'+(mergedTableLabel(o.storeId,o.table).indexOf('+')>=0?' on':'')+'">'+esc(mergedTableLabel(o.storeId,o.table))+'<small>TABLE</small></span>'
     +'<span class="dc-time">'+hhmmss(new Date(o.confirmedAt))+'</span></div>'
     +'<div class="dc-items">'+esc(line)+'</div>'
-    +'<div class="dc-foot"><span class="dc-no">#'+pad(o.no)+' · '+ago(o.confirmedAt)+(drop.length?' · 음료 '+sum(drop,function(x){ return x.qty; }):'')+staffBadgeHTML(o)+'</span>'
+    +'<div class="dc-foot"><span class="dc-no">#'+pad(o.no)+' · '+ago(o.confirmedAt)+(drop.length?' · 음료 '+sum(drop,function(x){ return x.qty; }):'')+staffBadgeHTML(o)
+    +((o.edited||o.editedAt)?'<span class="dc-edit" title="수정된 오더">✏️ '+ahh(o.editedAt)+'</span>':'')
+    +'</span>'
     +'<span class="dc-amt">'+num(totalOf(o.items))+'</span></div>'
     +'</button>';
 }
@@ -7478,6 +7670,7 @@ function doneDetailHTML(id){
     +'<div class="kv"><span class="k">완료 시각</span><span class="v mono">'+(cd?hhmmss(cd):'-')+'</span></div>'
     +(isStaffOrder(o)?'':'<div class="kv"><span class="k">주문자 번호</span><span class="v mono">'+(o.phone?maskPhone(o.phone):'번호 미입력')+'</span></div>')
     +((o.staffName||o.staffPhone)?'<div class="kv"><span class="k">담당 직원</span><span class="v mono">👤 '+esc(ordStaffName(o)||'직원')+'</span></div>':'')
+    +(o.editedAt?'<div class="kv"><span class="k">수정</span><span class="v mono">✏️ '+ahhss(o.editedAt)+(o.editedBy?' · '+esc(String(o.editedBy).slice(0,12)):'')+'</span></div>':'')
     +'</div>'
 
     +'<div class="ddnav">'
@@ -7781,12 +7974,68 @@ function renderKitchen(){
 }
 /* v6 · 주방 화면이 지점별로 마지막에 보여 준 '나간 주문' id — 새 카드에만 표시를 주기 위해 */
 var kitchenDoneSeen={};
+/* ═════════════════════ v20.65 · #9731-2③ 방금 완료 취소(Undo Done) ═════════════════════
+   [완료 · 나감]을 잘못 눌렀을 때 6초 동안 화면 위에 '↩ 방금 완료 취소 (N번)' 바를 띄운다.
+   완료 탭까지 찾아 들어가지 않고 그 자리에서 한 번에 되돌린다. 6초 안에 여러 건을 완료하면
+   가장 최근 것부터 하나씩(최대 5건) 되돌릴 수 있다. */
+var KDS_UNDO_MS=6000, KDS_UNDO_MAX=5;
+var kdsUndo={ list:[], timer:null };
+function kdsUndoPush(o){
+  if(!o||!o.id) return;
+  kdsUndo.list.push({ id:o.id, no:Number(o.no)||0, table:o.table, at:new Date().toISOString() });
+  if(kdsUndo.list.length>KDS_UNDO_MAX) kdsUndo.list=kdsUndo.list.slice(-KDS_UNDO_MAX);
+  kdsUndoShow();
+}
+function kdsUndoHide(){
+  if(kdsUndo.timer){ clearTimeout(kdsUndo.timer); kdsUndo.timer=null; }
+  var box=$('#kdsUndo');
+  if(box){ box.hidden=true; box.innerHTML=''; }
+}
+function kdsUndoClear(){ kdsUndo.list=[]; kdsUndoHide(); }
+function kdsUndoRestartTimer(){
+  if(kdsUndo.timer){ clearTimeout(kdsUndo.timer); kdsUndo.timer=null; }
+  kdsUndo.timer=setTimeout(function(){ kdsUndo.timer=null; kdsUndoClear(); },KDS_UNDO_MS);
+}
+function kdsUndoShow(){
+  var box=$('#kdsUndo'); if(!box) return;
+  var last=kdsUndo.list[kdsUndo.list.length-1];
+  if(!last){ kdsUndoHide(); return; }
+  var more=kdsUndo.list.length-1;
+  box.innerHTML='<div class="ku-tx">'
+    +'<b>↩ 방금 완료 취소 ('+esc(String(last.table))+'번)</b>'
+    +'<span>테이블 '+esc(String(last.table))+' · 오더 #'+pad(last.no)+' · '+hhmmss(new Date(last.at))+' 완료'
+    +(more?' · 겹친 완료 '+kdsUndo.list.length+'건':'')
+    +' · 6초 안에 누르면 되돌려요</span></div>'
+    +'<button class="ku-btn" data-act="kddundo" aria-label="방금 완료한 테이블 '+esc(String(last.table))+'번 주문 되돌리기">↩ 취소'+(!more?'':' <span style="font-family:var(--mono)">'+kdsUndo.list.length+'</span>')+'</button>'
+    +'<div class="ku-bar"><i></i></div>';
+  box.hidden=false;
+  kdsUndoRestartTimer();
+}
+/* 되돌리기 실행 — 완료를 풀어 다시 '대기'로 돌린다(주방·카운터·다른 폰에 바로) */
+function kdsUndoRun(){
+  var last=kdsUndo.list.pop();
+  if(!last){ kdsUndoHide(); return null; }
+  var o=S.orders&&S.orders[last.id];
+  if(o&&o.confirmedAt){
+    o.confirmedAt=null;
+    save('order',o); S.orders[o.id]=o;
+    try{ svrNow(); }catch(e){}
+    toast('테이블 '+o.table+' · 오더 #'+pad(o.no)+' 완료 취소 · 다시 대기로 돌아왔습니다','ok');
+  }else{
+    toast('이미 되돌릴 수 없는 오더입니다 · 완료 내역에서 확인해 주세요');
+  }
+  try{ renderKitchen(); }catch(e){}
+  try{ updateTabCount(); }catch(e){}
+  if(kdsUndo.list.length) kdsUndoShow(); else kdsUndoHide();
+  return o||null;
+}
 function confirmOrder(id){
   var o=S.orders[id];
   if(!o||o.confirmedAt) return;
   o.confirmedAt=new Date().toISOString();
   save('order',o);
   svrNow();            /* v4 · 다른 폰이 다음 폴링(2.5초)을 기다리지 않고 바로 '확인 · 나감' 을 본다 */
+  kdsUndoPush(o);      /* v20.65 · #9731-2③ 잘못 눌렀을 때 6초 안에 한 번에 되돌리기 */
   var card=$('.ticket[data-id="'+id+'"]');
   if(card){
     card.classList.add('done');
@@ -8522,6 +8771,32 @@ function tableSheetHTML(){
           : '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">확인</button>'
             +'<button class="btn primary" data-act="ask" data-v="'+t+'" style="flex:2 1 66%;min-width:0"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
         +'</div>');
+}
+/* v20.65 · #9731-3-1 [계산]을 누르면 새로 열린 '정산 확인' 패널이 바로 보이도록 시트를 아래로 내린다.
+   부드러운 스크롤에 기대지 않고 곧바로 위치를 계산해 내린다(주방·카운터에서 한 번에 보여야 한다). */
+function scrollSettleIntoView(){
+  tsheet.autoScrollAt=Date.now();
+  function go(){
+    try{
+      var sc=$('#sheet'); if(!sc) return;
+      var box=null;
+      try{ box=document.querySelector('#sheet .sec-block.settle-confirm'); }catch(e0){ box=null; }
+      if(box&&box.getBoundingClientRect&&sc.getBoundingClientRect){
+        var r=box.getBoundingClientRect(), rs=sc.getBoundingClientRect(), h=Number(sc.clientHeight)||0;
+        if(h){
+          var want=Number(sc.scrollTop||0)+(r.bottom-rs.top)-h+14;
+          var max=Math.max(0,(Number(sc.scrollHeight)||0)-h);
+          sc.scrollTop=Math.max(0,Math.min(max,want>0?want:0));
+          return;
+        }
+      }
+      var mx=Math.max(0,(Number(sc.scrollHeight)||0)-(Number(sc.clientHeight)||0));
+      if(mx>0) sc.scrollTop=mx;
+    }catch(e){}
+  }
+  go();
+  try{ if(typeof requestAnimationFrame==='function') requestAnimationFrame(go); }catch(e){}
+  try{ setTimeout(go,120); }catch(e){}
 }
 function renderTableSheet(){
   if(sheetKind!=='table') return;
@@ -9483,9 +9758,12 @@ function settleSheetHTML(){
     +'<button data-act="spay" data-v="현금" class="'+(ssheet.pay==='현금'?'on':'')+'">현금</button>'
     +'</span><span class="val" id="ssTotal">'+won(ssTotal())+'</span></div>'
     +(ssheet.confirm
-      ? '<div class="confirmbar">정산을 취소하고 테이블 '+s.table+'로 되돌릴까요?'
-        +'<button class="btn tiny" data-act="scancelno">취소</button>'
-        +'<button class="btn tiny" data-act="scancelok" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">정산 취소</button></div>'
+      ? /* v20.65 · #9731-3-2 [정산 취소] 확인도 [계산] 정산 확인과 같은 크기·같은 모양(전폭 큰 버튼)으로 */
+        '<div class="sec-block settle-confirm" style="margin-top:10px"><div class="sb-head"><b>정산 취소 확인</b><span class="badge hot" style="margin-left:auto">테이블 '+esc(String(s.table))+'로 되돌림</span></div>'
+        +'<div class="conf-hero"><span class="lab">정산을 취소할 금액</span><span class="amt">'+won(settleTotal(s))+'</span></div>'
+        +'<p class="hint" style="margin:0">이 정산 기록이 지워지고 테이블 '+esc(String(s.table))+'번이 주문 상태로 돌아갑니다.</p>'
+        +'<div class="conf-btns"><button class="btn" data-act="scancelno">취소</button>'
+        +'<button class="btn primary" data-act="scancelok" style="background:var(--tomato);border-color:var(--tomato);color:#fff">정산 취소</button></div></div>'
       : (s.partial
         ? '<div class="btns"><button class="btn" data-act="closesheet">닫기</button>'
           +'<button class="btn primary" data-act="ssave">수정 저장</button></div>'
@@ -10168,13 +10446,13 @@ function ctOrderSend(){
 }
 
 /* ═════════════════════ 대기 주문 수정 (주방 · 카운터) ═════════════════════ */
-var koed={ id:null, lines:[], memo:'', cat:'전체', open:false, pick:'', qty:1 };
+var koed={ id:null, lines:[], memo:'', cat:'전체', open:false, pick:'', qty:1, cancelArm:false };
 function oedOpen(id){
   var o=S.orders[id];
   if(!o){ toast('주문을 찾지 못했습니다'); return; }
   koed={ id:o.id,
          lines:(o.items||[]).map(function(it){ return {mid:it.mid,name:it.name,price:Number(it.price)||0,qty:Number(it.qty)||1}; }),
-         memo:o.memo||'', cat:'전체', open:false, pick:'', qty:1 };
+         memo:o.memo||'', cat:'전체', open:false, pick:'', qty:1, cancelArm:false };
   openSheet(ordEditHTML(),'ordedit');
 }
 function oedTotal(){ return sum(koed.lines,function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
@@ -10351,7 +10629,15 @@ function ordEditHTML(){
     +'</div>'
     +'<div class="sec-block"><div class="sb-head"><b>주방 메모</b></div>'
     +'<input class="input" data-input="koememo" maxlength="80" placeholder="예) 덜 맵게 · 소스 따로" value="'+esc(koed.memo)+'"></div>'
-    +((!o.confirmedAt && o.source==='serve')?'<div class="actions" style="margin-top:8px"><button class="btn small tomato" data-act="svcancel" data-v="'+esc(o.id)+'">이 전송 주문 취소</button></div>':'')
+    /* v20.65 · #9763 서빙 오더 수정에서 이 주문을 통째로 취소 — 주방·카운터에 바로 반영하고 카운터 조정 기록에 남김.
+       (v20.65 에서 예전의 '이 전송 주문 취소' 빨간 버튼은 이 하나로 합쳤다 — 확인 단계·기록·동기화까지 같이 한다) */
+    +(koed.cancelArm
+      ? '<div class="sec-block oedcancel"><div class="sb-head"><b>이 오더를 취소할까요?</b><span class="badge hot" style="margin-left:auto">오더 #'+pad(o.no)+'</span></div>'
+        +'<p class="hint" style="margin:0">테이블 '+esc(String(o.table))+' · '+won(oedTotal())+' · 취소하면 주방·카운터에서 바로 빠지고, 카운터 조정 기록에 <b>−수량/−금액</b>으로 남습니다.'
+        +(o.confirmedAt?'<br><b>이미 주방에서 확인(나감)한 오더입니다</b> · 테이블 합계·매출에서도 빠집니다.':'')+'</p>'
+        +'<div class="conf-btns"><button class="btn" data-act="koecancelno">닫기</button>'
+        +'<button class="btn primary" data-act="koecancelok" style="background:var(--tomato);border-color:var(--tomato);color:#fff">정말 오더 취소</button></div></div>'
+      : '<div class="actions" style="margin-top:8px"><button class="btn small tomato block" data-act="koecancel">오더 취소 · 주문 전체 삭제</button></div>')
     +'<div class="settlebar"><div class="row"><span class="lab">합계</span><span class="val">'+won(oedTotal())+'</span></div>'
     +'<div class="btns"><button class="btn" data-act="closesheet">취소</button>'
     +'<button class="btn primary" data-act="koesave"'+(koed.lines.length?'':' disabled')+'>수정 저장</button></div></div>';
@@ -10393,14 +10679,49 @@ function oedSave(){
   })();
   o.items=newItems;
   o.memo=String(koed.memo||'').trim();
+  /* v20.65 · #9731-1② 직원이 고친 오더는 주방 티켓에 '✏️ 수정됨 HH:MM' 배지 + 푸른 테두리로 바로 보이게 */
+  o.edited=true;
   o.editedAt=editedAt;
+  o.editedBy=staffNickname()||staffName()||'';
   if(!o.editLog) o.editLog=[];
-  o.editLog.push({ at:editedAt, by:(ui.role||'kitchen'), table:o.table, note:'수정 저장' });
+  o.editLog.push({ at:editedAt, by:(o.editedBy||ui.role||'kitchen'), role:(ui.role||''), table:o.table, note:'수정 저장' });
   save('order',o);
   S.orders[o.id]=o;
   closeSheet();
   render();
-  toast('테이블 '+o.table+' · 오더 #'+pad(o.no)+' 수정 저장 · '+won(totalOf(o.items))+' · '+ahhss(o.editedAt),'ok');
+  toast('테이블 '+o.table+' · 오더 #'+pad(o.no)+' 수정 저장 · '+won(totalOf(o.items))+' · ✏️ '+ahhss(o.editedAt),'ok');
+}
+/* ═════════ v20.65 · #9763 오더 취소 — 서빙(직원) 오더 수정에서 이 주문을 통째로 취소
+   · 주문을 지우면 주방 대기·카운터 합계에서 바로 빠지고(다른 폰도 즉시 동기화)
+   · 돈의 흔적은 남긴다 — 카운터 조정 기록(cadj)에 항목별 −수량/−금액을 '오더 취소' 로 남긴다. */
+function oedCancel(){
+  var o=S.orders[koed.id];
+  if(!o){ toast('주문을 찾지 못했습니다'); closeSheet(); return null; }
+  var at=new Date().toISOString(), org=orderOriginLabel(o), sid=o.storeId||ui.store;
+  var n=0, amt=0;
+  (o.items||[]).forEach(function(it){
+    var nm=String((it&&it.name)||''), pr=Number(it&&it.price)||0, q=Number(it&&it.qty)||0;
+    if(!nm||!q) return;
+    cadjRecord(sid,{ type:'order_del', origin:org, table:Number(o.table)||0, name:nm, price:pr,
+      deltaQty:-q, deltaAmount:-pr*q, qty:0, orderId:o.id, orderNo:o.no, at:at, note:'오더 취소' });
+    n+=q; amt+=pr*q;
+  });
+  var table=o.table, no=o.no;
+  if(o.editLog){ o.editLog.push({ at:at, by:(staffNickname()||staffName()||ui.role||''), table:table, note:'오더 취소' }); }
+  LS.del(K.order+o.id);
+  delete S.orders[o.id];
+  koed.cancelArm=false;
+  closeSheet();
+  try{ render(); }catch(e){}
+  try{ updateTabCount(); }catch(e){}
+  try{ svrNow(); }catch(e){}
+  if(ui.role==='kitchen'){ try{ renderKitchen(); }catch(e){} }
+  else if(ui.role==='counter'){ try{ renderCounter(); }catch(e){} }
+  var rids=recentOrderIds().filter(function(x){ return String(x)!==String(o.id); });
+  recentOrderSave(rids);
+  try{ paintRecentOrders(); }catch(e){}
+  toast('테이블 '+table+' · 오더 #'+pad(no)+' 취소 · '+n+'개 '+won(amt)+' 정리 · 카운터 조정 기록에 남김','ok');
+  return true;
 }
 
 /* ═════════════════════ admin ═════════════════════ */
@@ -13934,13 +14255,14 @@ function handleClick(e){
     if(ui.guest){ toast('손님 화면에서는 테이블을 바꿀 수 없습니다'); return; }
     var ot=Number(v)||1;
     if(ot<1||ot>MAX_TABLES) return;
-    ui.table=ot; saveUI();
+    ui.table=ot; ui.tablePicked=true; saveUI();
     renderOrderer();
     toast('테이블 '+ot+'번 선택','ok');
     return;
   }
   if(act==='ordtableview'){
     if(ui.guest) return;
+    if(!staffTablePicked()){ toast('테이블을 먼저 선택해 주세요 · 위 번호를 눌러 주세요'); return; }
     openSheet(staffOrderSummaryHTML(Number(v)||ui.table),'stafftable'); return;
   }
   if(act==='exitguest'){
@@ -14205,6 +14527,8 @@ function handleClick(e){
 
   /* kitchen */
   if(act==='confirm'){ confirmOrder(v); return; }
+  /* v20.65 · #9731-2③ 방금 완료 취소(6초) */
+  if(act==='kddundo'){ kdsUndoRun(); return; }
   if(act==='more'){ openSheet(moreHTML(),'more'); return; }
   if(act==='moresort'){ moreAsc=(v==='asc'); openSheet(moreHTML(),'more'); return; }
   if(act==='morescope'){ moreScope=(v==='all')?'all':'today'; openSheet(moreHTML(),'more'); return; }
@@ -14343,13 +14667,13 @@ function handleClick(e){
       if(!String(c0.customer||'').trim()){ toast('외상 · 월결제 거래처/손님명을 입력해 주세요'); return; }
     }
     /* v20.63 · #9643-6 선결제는 여기서 막지 않는다 — 패널 안에서 고객 목록·차액 결제·닫기를 모두 보여 준다 */
-    tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); return;
+    tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); scrollSettleIntoView(); return;
   }
   /* v20.62 · #9529-9 선결제 리스트에서 눌러 고르기 (v20.63 · #9643-6 고른 뒤에도 패널을 닫지 않는다) */
   if(act==='ppselect'){ tsheet.prepaid=String(v||''); renderTableSheet(); return; }
   if(act==='shortpay'){ tsheet.shortPay=v; renderTableSheet(); return; }
   /* v20.63 · #9643-1 [계산] → 금액 나누기 */
-  if(act==='splitopen'){ tsheet.confirm=true; tsheet.splitOn=true; tsheet.splitAmt=''; renderTableSheet(); return; }
+  if(act==='splitopen'){ tsheet.confirm=true; tsheet.splitOn=true; tsheet.splitAmt=''; renderTableSheet(); scrollSettleIntoView(); return; }
   if(act==='splitoff'){ tsheet.splitOn=false; tsheet.splitAmt=''; renderTableSheet(); return; }
   if(act==='splitpay'){ tsheet.splitPay=v; renderTableSheet(); return; }
   if(act==='splitquick'){ tsheet.splitAmt=String(Number(v)||0); renderTableSheet(); return; }
@@ -14422,7 +14746,7 @@ function handleClick(e){
   }
   if(act==='spay'){ ssheet.pay=v; renderSettleSheet(); return; }
   if(act==='ssave'){ saveSettle(); return; }
-  if(act==='scancel'){ ssheet.confirm=true; renderSettleSheet(); return; }
+  if(act==='scancel'){ ssheet.confirm=true; renderSettleSheet(); scrollSettleIntoView(); return; }
   if(act==='scancelno'){ ssheet.confirm=false; renderSettleSheet(); return; }
   if(act==='scancelok'){ cancelSettle(); return; }
   if(act==='pay'){ tsheet.pay=v; tsheet.confirm=false; renderTableSheet(); return; }
@@ -14830,6 +15154,10 @@ function handleClick(e){
   if(act==='koesub'){ oedSub(v); renderOrdEditSheet(); return; }
   if(act==='koecat'){ koed.cat=v||'전체'; renderOrdEditSheet(); return; }
   if(act==='koesave'){ oedSave(); return; }
+  /* v20.65 · #9763 오더 취소 — 인라인 확인(앱의 다른 삭제 동작과 같은 2단계) 뒤에 통째로 취소 */
+  if(act==='koecancel'){ koed.cancelArm=true; renderOrdEditSheet(); return; }
+  if(act==='koecancelno'){ koed.cancelArm=false; renderOrdEditSheet(); return; }
+  if(act==='koecancelok'){ oedCancel(); return; }
   /* v14 · 주방 주문 추가 — 손님 화면과 같은 메뉴 선택/수량 +/− */
   if(act==='kdsadd'||act==='kdsaddopen'){ kdsNewReset(ui.table||1); openSheet(kdsNewSheetHTML(),'kdsnew'); return; }
   if(act==='kdsnewtable'){ kdsNew.table=Number(v)||1; renderKdsNewSheet(); return; }
@@ -15368,7 +15696,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.64', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.65', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -15459,9 +15787,12 @@ function tickSession(){
   var bw=$('#sessBarWrap'); if(bw&&bw.classList) bw.classList.toggle('warn',left<10*60*1000);
   var sl=$('#sheetLeft'); if(sl) sl.textContent=leftLabel(left);
 }
+var ageTickN=0;
 function tickClock(){
   var el=$('#clock'); if(el) el.textContent=hhmmss(new Date());
   tickSession();
+  /* v20.65 · #9731-2① 주방 티켓의 경과 시간 배지·지연 색을 5초마다 조용히 갱신(화면 다시 그리지 않음) */
+  try{ ageTickN=(ageTickN+1)%5; if(!ageTickN) refreshTicketAges(); }catch(e){}
   /* v17 · 주문자(직원) 기기가 최종관리자에게 해제되면 주기적으로도 바로 잠근다 */
   try{ if(typeof checkStaffRevoke==='function'&&(ui.deviceMode==='staff'||ui._staffGateSaid)) checkStaffRevoke(); }catch(e){}
 }
