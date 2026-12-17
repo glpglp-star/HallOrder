@@ -681,20 +681,23 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .ticket.edited .tk-top{background:color-mix(in srgb,var(--sky-soft) 64%,var(--card))}
 .done-card.edited{border-color:color-mix(in srgb,var(--sky) 46%,transparent)}
 .done-card .dc-edit{margin-left:4px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--sky)}
-/* ═════════ v20.65 · #9731-2③ 방금 완료 취소(6초) 바 ═════════ */
-.kds-undo{position:fixed;left:10px;right:10px;top:calc(54px + var(--sat));z-index:70;
-  display:flex;align-items:center;gap:9px;padding:9px 10px 9px 12px;border-radius:14px;overflow:hidden;
-  background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 52%,var(--line));box-shadow:var(--shadow-lg);
-  animation:kdsundo-in .2s cubic-bezier(.2,.9,.25,1)}
+/* ═════════ v20.65 · #9731-2③ 방금 완료 취소 바
+   v20.76 · #10787 화면 최상단(상단 바 바로 아래)에 슬림하게 — '나간 주문'·대기 카드를 가리지 않는다 · 표시 3초(3000ms)
+   · position:fixed 로 떠 있으면 그 아래 '나간 주문' 첫 줄을 덮으므로, 흐름 안에 두고(sticky) 상단 바 아래에 붙인다
+   · 높이는 34px 남짓(예전 56px) — 카드 한 장을 가리지 않을 만큼만 차지하고, 3초 뒤 스스로 사라진다 ═════════ */
+.kds-undo{position:sticky;top:calc(var(--sat) + 30px);z-index:39;margin:0 0 6px;
+  display:flex;align-items:center;gap:7px;padding:4px 6px 4px 9px;border-radius:10px;overflow:hidden;
+  background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 48%,var(--line));box-shadow:var(--shadow);
+  animation:kdsundo-in .18s cubic-bezier(.2,.9,.25,1)}
 .kds-undo[hidden]{display:none}
-@keyframes kdsundo-in{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
-.kds-undo .ku-tx{min-width:0;flex:1;line-height:1.25}
-.kds-undo .ku-tx b{display:block;font-size:13px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.kds-undo .ku-tx span{font-size:10.5px;color:var(--muted)}
-.kds-undo .ku-btn{flex:none;height:38px;padding:0 13px;border-radius:11px;background:var(--ok);color:#fff;font-size:13.5px;font-weight:900;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+@keyframes kdsundo-in{from{transform:translateY(-10px);opacity:0}to{transform:none;opacity:1}}
+.kds-undo .ku-tx{min-width:0;flex:1;line-height:1.15}
+.kds-undo .ku-tx b{display:block;font-size:11.5px;font-weight:900;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kds-undo .ku-tx span{display:block;font-size:9.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kds-undo .ku-btn{flex:none;height:27px;padding:0 9px;border-radius:8px;background:var(--ok);color:#fff;font-size:11.5px;font-weight:900;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
 .kds-undo .ku-btn:active{transform:scale(.98)}
-.kds-undo .ku-bar{position:absolute;left:0;right:0;bottom:0;height:3px;background:color-mix(in srgb,var(--ok) 30%,transparent)}
-.kds-undo .ku-bar i{display:block;height:100%;background:var(--ok);animation:kdsundo-bar 6s linear forwards}
+.kds-undo .ku-bar{position:absolute;left:0;right:0;bottom:0;height:2px;background:color-mix(in srgb,var(--ok) 30%,transparent)}
+.kds-undo .ku-bar i{display:block;height:100%;background:var(--ok);animation:kdsundo-bar 3s linear forwards}
 @keyframes kdsundo-bar{from{width:100%}to{width:0}}
 .ticket .tk-body{padding:9px 11px 10px;flex:1}
 .ticket .tk-phone{display:flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10.5px;color:var(--muted);margin:-1px 0 6px}
@@ -880,8 +883,20 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .settlebar.tblbar .sb-btns{display:flex;gap:6px}
 .settlebar.tblbar .sb-btns .btn{min-width:0;white-space:nowrap;height:44px}
 .settlebar.tblbar .sb-btns .sb-split{flex:0 0 auto;padding:0 11px;font-size:12.5px}
-.settlebar.tblbar .sb-btns .sb-ok{flex:0 1 24%}
+.settlebar.tblbar .sb-btns .sb-ok{flex:0 1 22%}
 .settlebar.tblbar .sb-btns .sb-pay{flex:1 1 auto}
+/* ═════════ v20.76 · #10787 [계산] 빨간색 강조 + 한 번 더 확인 ═════════
+   계산은 왼쪽·빨강(결제로 이어지는 일), 확인은 오른쪽(그냥 닫기).
+   잘못 누를까 봐 [계산]을 누르면 이 바 안에서 한 번 더 확인한다 — 새 창(alert) 없이. */
+.settlebar.tblbar .sb-btns .sb-pay{background:var(--tomato);border-color:var(--tomato);color:#fff;font-weight:900;font-size:15.5px}
+.settlebar.tblbar .sb-btns .sb-pay:disabled{opacity:.45}
+.settlebar.tblbar .sbc-bar{display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:11px;
+  background:var(--tomato-soft);border:1px solid color-mix(in srgb,var(--tomato) 36%,transparent)}
+.settlebar.tblbar .sbc-bar .sbc-tx{min-width:0;flex:1;line-height:1.2}
+.settlebar.tblbar .sbc-bar .sbc-tx b{display:block;font-size:12.5px;font-weight:900;color:color-mix(in srgb,var(--tomato) 82%,var(--ink));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settlebar.tblbar .sbc-bar .sbc-tx span{display:block;font-size:10.5px;font-weight:700;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settlebar.tblbar .sbc-bar .btn{flex:none;height:40px;padding:0 12px;font-size:13px;white-space:nowrap}
+.settlebar.tblbar .sbc-bar .sbc-go{font-weight:900}
 @media (max-width:360px){
   .settlebar.tblbar .paychips button{font-size:10px}
   .settlebar.tblbar .sb-btns .sb-split{padding:0 8px;font-size:12px}
@@ -2620,6 +2635,15 @@ body{padding-top:0}
 .mgfold.mergefold>summary .mgmeta{flex:none;font-size:9.5px;font-weight:800;color:var(--pine);background:color-mix(in srgb,var(--pine) 13%,transparent);border:1px solid color-mix(in srgb,var(--pine) 26%,transparent);border-radius:6px;padding:1px 5px;white-space:nowrap}
 .mgfold.mergefold .mgbody .unmergebar{margin-top:0;margin-bottom:8px}
 @media (max-width:400px){ .mgfold.mergefold>summary{padding:9px 10px} .mgfold.mergefold>summary b{font-size:11px} }
+/* ═════════ v20.76 · #10768 카운터 테이블 상세 — '📋 주방 주문 상세' 접이식(기본 접힘) ═════════
+   합산 목록 바로 아래 '카운터 추가'가 먼저 보이게 하고, 주문 건별 항목·−/+는 필요할 때만 편다. */
+.mgfold.kdsfold{margin:0 0 8px;border-color:var(--line2);background:var(--card2)}
+.mgfold.kdsfold>summary{padding:8px 10px;min-height:34px}
+.mgfold.kdsfold>summary b{color:var(--ink);font-size:11.5px}
+.mgfold.kdsfold>summary:focus-visible{outline:2px solid color-mix(in srgb,var(--ink) 40%,transparent);outline-offset:-2px}
+.mgfold.kdsfold>summary .car{transition:transform .15s ease}
+.mgfold.kdsfold[open]>summary .car{transform:rotate(180deg)}
+@media (max-width:400px){ .mgfold.kdsfold>summary{padding:7px 9px} .mgfold.kdsfold>summary b{font-size:11px} }
 .mgtime{font-size:11.5px;font-weight:800;color:var(--pine);margin-bottom:7px}
 .mgtime b{font-family:var(--mono)}
 .mgtbl{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 9px;margin-bottom:6px}
@@ -3494,7 +3518,7 @@ var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', c
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
          closeDay:'',
          unlocked:{counter:false,admin:false} };
-var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
+var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,kdsOpen:false,payConfirm:false,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
 var xtra={open:false,pick:'',qty:1,sess:{}};   /* v20.62 · #9576 sess = 이번 카운터 추가에서 담은 수량(앞 추가분과 섞이지 않게) */
 /* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
@@ -8492,10 +8516,10 @@ function renderKitchen(){
 /* v6 · 주방 화면이 지점별로 마지막에 보여 준 '나간 주문' id — 새 카드에만 표시를 주기 위해 */
 var kitchenDoneSeen={};
 /* ═════════════════════ v20.65 · #9731-2③ 방금 완료 취소(Undo Done) ═════════════════════
-   [완료 · 나감]을 잘못 눌렀을 때 6초 동안 화면 위에 '↩ 방금 완료 취소 (N번)' 바를 띄운다.
-   완료 탭까지 찾아 들어가지 않고 그 자리에서 한 번에 되돌린다. 6초 안에 여러 건을 완료하면
+   [완료 · 나감]을 잘못 눌렀을 때 3초 동안 화면 맨 위(상단 바 바로 아래)에 작은 '↩ 방금 완료 취소 (N번)' 바를 띄운다(작은 슬림 바).
+   완료 탭까지 찾아 들어가지 않고 그 자리에서 한 번에 되돌린다. 3초 안에 여러 건을 완료하면
    가장 최근 것부터 하나씩(최대 5건) 되돌릴 수 있다. */
-var KDS_UNDO_MS=6000, KDS_UNDO_MAX=5;
+var KDS_UNDO_MS=3000, KDS_UNDO_MAX=5;
 var kdsUndo={ list:[], timer:null };
 function kdsUndoPush(o){
   if(!o||!o.id) return;
@@ -8522,10 +8546,18 @@ function kdsUndoShow(){
     +'<b>↩ 방금 완료 취소 ('+esc(String(last.table))+'번)</b>'
     +'<span>테이블 '+esc(String(last.table))+' · 오더 #'+pad(last.no)+' · '+hhmmss(new Date(last.at))+' 완료'
     +(more?' · 겹친 완료 '+kdsUndo.list.length+'건':'')
-    +' · 6초 안에 누르면 되돌려요</span></div>'
+    +' · 3초 안에 누르면 되돌려요</span></div>'
     +'<button class="ku-btn" data-act="kddundo" aria-label="방금 완료한 테이블 '+esc(String(last.table))+'번 주문 되돌리기">↩ 취소'+(!more?'':' <span style="font-family:var(--mono)">'+kdsUndo.list.length+'</span>')+'</button>'
     +'<div class="ku-bar"><i></i></div>';
   box.hidden=false;
+  /* v20.76 · #10787 상단 바(스티키 appbar) 바로 아래에 딱 붙인다 — 화면·모드마다 바 높이가 달라 실제 높이를 잰다 */
+  try{
+    var ab=document.querySelector('.appbar');
+    if(ab&&ab.getBoundingClientRect){
+      var abh=Math.round(ab.getBoundingClientRect().height)||0;
+      if(abh>0) box.style.top=abh+'px';
+    }
+  }catch(e){}
   kdsUndoRestartTimer();
 }
 /* 되돌리기 실행 — 완료를 풀어 다시 '대기'로 돌린다(주방·카운터·다른 폰에 바로) */
@@ -8552,7 +8584,7 @@ function confirmOrder(id){
   o.confirmedAt=new Date().toISOString();
   save('order',o);
   svrNow();            /* v4 · 다른 폰이 다음 폴링(2.5초)을 기다리지 않고 바로 '확인 · 나감' 을 본다 */
-  kdsUndoPush(o);      /* v20.65 · #9731-2③ 잘못 눌렀을 때 6초 안에 한 번에 되돌리기 */
+  kdsUndoPush(o);      /* v20.65 · #9731-2③ 잘못 눌렀을 때 한 번에 되돌리기 (v20.76 · #10787 6초 → 3초) */
   var card=$('.ticket[data-id="'+id+'"]');
   if(card){
     card.classList.add('done');
@@ -9421,11 +9453,10 @@ function tableSheetHTML(){
     +mgSumBlock
 
     +(pend.length?'<div class="sec-block"><div class="sb-head"><b>주방 대기 · 접수 전</b><span class="badge warn">'+pend.length+'건</span></div>'
-      +pBlocks+'<p class="hint">주방에서 확인하면 아래 주방 주문과 합계에 합산됩니다.</p></div>':'')
-    +'<div class="sec-block"><div class="sb-head"><b>주방 주문</b><span class="badge ok">확인 '+d.orders.length+'건</span></div>'
-    +(kBlocks||'<p class="hint">주방에서 확인된 주문이 없습니다. 카운터에서 직접 추가할 수 있어요.</p>')
-    +(d.orders.length?'<p class="hint" style="margin-top:5px">주방 주문의 <b>− / +</b> 로 수량을 줄이거나 늘리면 <b>카운터 조정</b>으로 시각과 함께 기록됩니다. 0개가 되면 그 항목이 빠지고, 주문 전체가 0개가 되면 주문이 정리됩니다.</p>':'')
-    +'</div>'
+      +pBlocks+'<p class="hint">주방에서 확인하면 위 <b>주문 항목 합산</b>과 합계에 더해집니다.</p></div>':'')
+    /* v20.76 · #10768 [주방 주문]은 카운터가 주문을 추가할 때 방해가 됐다(주문별 항목이 길게 늘어서 '카운터 추가'를 아래로 밀어냄).
+       기본은 접어 두고, '주문 항목 합산'(메인 목록) → '카운터 추가'가 바로 이어지게 한다.
+       주문 건별 항목·메모·−/+ 조정이 필요할 때만 맨 아래 '📋 주방 주문 상세'를 펼친다(펼침 상태는 폴링에도 유지). */
 
     +'<div class="sec-block"><div class="sb-head"><b>카운터 추가</b><span class="badge '+(d.extras.length?'warn':'')+'">'+d.extras.length+'건</span>'
     +'<button class="btn tiny'+(xtra.open?' primary':'')+'" data-act="xtoggle" aria-expanded="'+(xtra.open?'true':'false')+'">'+(xtra.open?'메뉴 전체 접기':'메뉴 전체 펼치기')+'</button></div>'
@@ -9452,6 +9483,18 @@ function tableSheetHTML(){
     +'</div>'
     +(!xtra.open?dblock:'')
 
+    /* v20.76 · #10768 주방 주문 상세 — 기본 접힘. 합산 목록의 항목명을 눌렀을 때 시간순 내역으로도 볼 수 있고,
+       주문 건별 항목·메모·개별 −/+ 조정(카운터 조정 기록)은 여기를 펼쳐야 나온다. */
+    +(d.orders.length
+      ? '<details class="mgfold kdsfold" id="mgFoldKitchen"'+(tsheet.kdsOpen?' open':'')+'>'
+        +'<summary><b>📋 주방 주문 상세</b>'
+        +'<span class="mgsum">확인 '+d.orders.length+'건 · 주문별 항목·메모·−/+ 조정</span>'
+        +'<span class="car">▾</span></summary>'
+        +'<div class="mgbody">'
+        +kBlocks
+        +'<p class="hint" style="margin-top:5px">주방 주문의 <b>− / +</b> 로 수량을 줄이거나 늘리면 <b>카운터 조정</b>으로 시각과 함께 기록됩니다. 0개가 되면 그 항목이 빠지고, 주문 전체가 0개가 되면 주문이 정리됩니다.</p>'
+        +'</div></details>'
+      : '<p class="hint" style="margin:2px 0 0">주방에서 확인된 주문이 없습니다. 위 <b>카운터 추가</b>에서 바로 추가할 수 있어요.</p>')
     /* v20.75 · #10606 테이블 합치기 — 카운터가 평소에 쓰지 않는 영역이라 기본은 접혀 있고,
        요약 줄(합석 상태 · 합칠 수 있는 테이블 수)만 보인다. 누르면 기존 타일 선택·합치기·되돌리기가 나온다.
        타일을 누르거나 폴링으로 다시 그려도 펼쳐 둔 상태(tsheet.mergeOpen)는 그대로 유지된다. */
@@ -9531,9 +9574,17 @@ function tableSheetHTML(){
            v20.72 · #10293 [계산]은 카드·현금·계좌이체면 그 자리에서 바로 정산한다(중간 확인 화면 없음) */
         +(emptyTbl
           ? '<div class="sb-btns"><button class="btn primary" data-act="closesheet" style="flex:1 1 100%;min-width:0">확인</button></div>'
-          : '<div class="sb-btns"><button class="btn sb-split" data-act="splitopen">금액 나누기</button>'
-            +'<button class="btn sb-ok" data-act="closesheet">확인</button>'
-            +'<button class="btn primary sb-pay" data-act="paygo" data-v="'+t+'"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
+          : (tsheet.payConfirm
+            /* v20.76 · #10787 [계산]을 잘못 누르는 일을 막는 한 번 더 확인 — 새 창(alert/confirm) 없이 이 바 안에서 받는다. */
+            ? '<div class="sbc-bar" role="group" aria-label="계산 확인">'
+              +'<span class="sbc-tx"><b>계산 화면으로 이동할까요?</b>'
+              +'<span>'+won(due)+' · '+esc(pay)+' · 한 번 더 눌러야 넘어갑니다</span></span>'
+              +'<button class="btn small" data-act="paycancel">취소</button>'
+              +'<button class="btn tomato small sbc-go" data-act="payconfirm">계산 진행</button></div>'
+            /* v20.76 · #10787 [계산]은 왼쪽·빨간색으로 강조하고, [확인]은 오른쪽으로 — 오른손이 잘못 미끄러져도 결제로 바로 가지 않게 */
+            : '<div class="sb-btns"><button class="btn sb-split" data-act="splitopen">금액 나누기</button>'
+              +'<button class="btn tomato sb-pay" data-act="paygo" data-v="'+t+'"'+(due>0||dpaid>0?'':' disabled')+'>계산</button>'
+              +'<button class="btn sb-ok" data-act="closesheet">확인</button></div>'))
         +'</div>');
   /* v20.70 · #10097-2 선결제 차감 고객 팝업 — 테이블 상세·정산 화면 위에 겹쳐 보인다 */
   var ppModal=ppPickModalHTML(due);
@@ -9583,6 +9634,11 @@ function renderTableSheet(){
     var mfold=document.querySelector('#sheetContent details#mgFoldMerge');
     if(mfold&&typeof mfold.open==='boolean') tsheet.mergeOpen=!!mfold.open;
   }catch(eMf){}
+  /* v20.76 · #10768 '📋 주방 주문 상세' 접기/펼치기 — 타일·수량 변경·폴링으로 다시 그려도 펼친 상태가 닫히지 않는다 */
+  try{
+    var kfold=document.querySelector('#sheetContent details#mgFoldKitchen');
+    if(kfold&&typeof kfold.open==='boolean') tsheet.kdsOpen=!!kfold.open;
+  }catch(eKf){}
   /* #8385 · 실제 스크롤은 #sheet 가 갖고 있다 — 두 곳 모두 읽고 되돌린다(맨 위로 튀는 것 방지) */
   var sc=$('#sheet'), top=(sc&&sc.scrollTop)||0;
   if(!top) top=el.scrollTop||0;
@@ -15691,6 +15747,7 @@ function handleClick(e){
   if(act==='salesdetail'){ openSheet(salesDetailSheetHTML(String(v||'today')),'salesdetail'); return; }
   if(act==='tablesheet'){
     tsheet={table:Number(v),pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,
+            kdsOpen:false,payConfirm:false,
             credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
             splitOn:false,splitAmt:'',splitPay:'카드',shortPay:'카드'};
     xtraReset();   /* v20.62 · #9576 새 테이블/새 추가는 0에서 시작 */
@@ -15803,9 +15860,14 @@ function handleClick(e){
     }
     renderTableSheet(); return;
   }
-  if(act==='paygo'){
-    /* v20.72 · #10293·#10296 [계산] 원터치 — 보통은 바로 결제하므로 중간 확인 화면 없이 끝낸다.
-       카드·현금·계좌이체는 누르는 순간 정산하고, 외상/월결제·선결제 차감은 거래처·고객을 골라야 하므로 팝업을 연다. */
+  /* v20.76 · #10787 [계산]은 잘못 누르기 쉬운 버튼이라 왼쪽·빨간색으로 두고, 누르면 이 바 안에서
+     한 번 더 확인(취소 / 계산 진행)을 받는다. 실제 정산은 payconfirm 에서만 일어난다. */
+  if(act==='paygo'){ tsheet.payConfirm=true; renderTableSheet(); return; }
+  if(act==='paycancel'){ tsheet.payConfirm=false; renderTableSheet(); return; }
+  if(act==='payconfirm'){
+    tsheet.payConfirm=false;
+    /* v20.72 · #10293·#10296 확인 뒤 동작은 그대로 — 카드·현금·계좌이체는 바로 정산하고,
+       외상/월결제·선결제 차감은 거래처·고객을 고를 수 있도록 정산 확인 패널을 연다. */
     var pgPay=(tsheet.pay||'카드');
     if(pgPay==='외상'||pgPay==='선결제 차감'){
       tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); scrollSettleIntoView(); return;
@@ -15865,7 +15927,7 @@ function handleClick(e){
   if(act==='splitapply'){ payPartAmount(); return; }
   /* v20.62 · #9529-3 카운터 조정 전체 내역(시각순) */
   if(act==='cadjsheet'){ openSheet(cadjSheetHTML(),'cadj'); return; }
-  if(act==='settlecancel'){ tsheet.confirm=false; renderTableSheet(); return; }
+  if(act==='settlecancel'){ tsheet.confirm=false; tsheet.payConfirm=false; renderTableSheet(); return; }
   if(act==='settle'){ doSettle(); return; }
 
   /* 정산완료 수정 */
@@ -15936,7 +15998,7 @@ function handleClick(e){
   if(act==='scancelok'){ cancelSettle(); return; }
   if(act==='pay'){
     var prevPay=tsheet.pay;
-    tsheet.pay=v; tsheet.confirm=false;
+    tsheet.pay=v; tsheet.confirm=false; tsheet.payConfirm=false;
     /* v20.70 · #10183 · #10192 결제수단을 새로 고르면 고객·거래처는 '선택 없음'에서 시작한다(저절로 골라 두지 않음) */
     if(v!==prevPay){
       if(v==='선결제 차감'){ tsheet.prepaid=''; tsheet.shortPay='카드'; }
@@ -17012,7 +17074,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.75', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.76', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
