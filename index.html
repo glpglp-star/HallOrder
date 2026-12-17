@@ -647,9 +647,15 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
   border-bottom:1px dashed var(--line2);background:color-mix(in srgb,var(--card2) 40%,var(--card));
 }
 .ticket .tk-no{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--muted)}
+/* ═════════════ v20.74 · #10526 주방 오더 순서 배지 — '몇 번째로 들어온 오더인지'를 카드 맨 앞에
+   테이블 번호(3번)·주문번호(#12)와 헷갈리지 않게 '순번' 글자를 항상 붙이고 색을 다르게 준다. */
+.ticket .tk-seq{flex:none;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 7px;border-radius:7px;
+  background:var(--ink);color:var(--card);font-size:10.5px;font-weight:900;letter-spacing:.01em;white-space:nowrap;
+  font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,.16)}
+.ticket .tk-seq b{font-family:var(--mono);font-size:12.5px;font-weight:900;line-height:1}
 /* v8 · 새 주문 접수 시각·경과 시간을 크게 — 주방에서 멀리서도 바로 보이게 */
 .ticket .tk-when{font-family:var(--mono);font-size:19px;font-weight:800;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.ticket .tk-age{margin-left:auto;font-size:17px;font-weight:900;color:#fff;background:var(--tomato);border-radius:9px;padding:3px 10px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.ticket .tk-age{margin-left:auto;font-size:17px;font-weight:900;color:#fff;background:var(--tomato);border-radius:9px;padding:3px 10px;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.18)}
 @media (prefers-color-scheme: dark){ .ticket .tk-age{color:#2a0f0a} }   /* 다크 모드: 밝은 빨강 배지 위 진한 글씨 */
 /* ═════════ v20.65 · #9731-2① 경과 시간 색 경고 ═════════
    대기 티켓의 경과 시간을 3단계로 — 0~4분 진행(초록) · 5~9분 주의(호박) · 10분 이상 지연(빨강 + 티켓 전체 강조).
@@ -1855,6 +1861,8 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .kds-big .ticket .tk-table .big{font-size:62px;padding:8px 18px}
 .kds-big .ticket .tk-table .lab{font-size:13px}
 .kds-big .ticket .tk-no{font-size:16px}
+.kds-big .ticket .tk-seq{height:27px;padding:0 10px;border-radius:9px;font-size:13px;gap:4px}
+.kds-big .ticket .tk-seq b{font-size:16px}
 .kds-big .ticket .tk-when{font-size:24px}
 .kds-big .ticket .tk-age{font-size:23px;padding:5px 13px;border-radius:11px}
 .kds-big .ticket .tk-phone{font-size:14px}
@@ -2671,9 +2679,13 @@ body{padding-top:0}
   #v-kitchen .sec-title{margin:8px 0 6px}
   #v-kitchen .tickets{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:0;align-items:stretch}
   #v-kitchen .ticket{border-radius:12px}
-  #v-kitchen .ticket .tk-top{padding:4px 10px}
-  #v-kitchen .ticket .tk-when{font-size:21px}
-  #v-kitchen .ticket .tk-age{font-size:18px;padding:2px 10px}
+  /* v20.74 · #10526 4열(1024px+)은 카드가 좌으니 tk-top 한 줄에 순번·주문번호·시각·경과가 다 들어가게 줄인다
+     (자리가 모자란 아주 긴 경과 시간은 줄을 넘겨 배지 통째로 내려간다 — 글자가 잘리지 않게) */
+  #v-kitchen .ticket .tk-top{padding:4px 9px;gap:4px;flex-wrap:wrap;row-gap:2px}
+  #v-kitchen .ticket .tk-seq{height:19px;padding:0 6px;font-size:10px;gap:2px}
+  #v-kitchen .ticket .tk-seq b{font-size:11.5px}
+  #v-kitchen .ticket .tk-when{font-size:18px}
+  #v-kitchen .ticket .tk-age{font-size:15px;padding:2px 7px}
   #v-kitchen .ticket .tk-body{padding:7px 10px 7px}
   #v-kitchen .ticket .tk-table{margin-bottom:5px}
   #v-kitchen .ticket .tk-table .big{font-size:38px;padding:3px 12px 4px;border-radius:11px}
@@ -7979,7 +7991,36 @@ function tkFlagsHTML(o){
   h+='</div>';
   return h;
 }
-function ticketHTML(o){
+/* ═════════════════════ v20.74 · #10526 주방 오더 순서 표기 ═════════════════════
+   주방(KDS)에 '몇 번째로 들어온 오더인지'를 카드 맨 앞에 '순번 1·2·3…' 으로 보여 준다.
+   · 기준: 지금 대기 중인 오더(주방 조리 항목이 있는 주문)를 접수 시각(createdAt) 오름차순으로 1번부터.
+   · 접수 시각이 같으면 주문번호(o.no) → id 순서로 안정 정렬(새로 그릴 때마다 번호가 흔들리지 않게).
+   · 앞선 오더를 [확인 · 나감]으로 내보내면 남은 오더가 1번부터 다시 매겨진다(대기 큐 기준).
+   · 테이블 번호(3번)·주문번호(#12)와 헷갈리지 않게 항상 '순번' 글자를 붙인다. */
+function kdsQueueCmp(a,b){
+  var ta=new Date(orderStampOf(a)||0).getTime()||0, tb=new Date(orderStampOf(b)||0).getTime()||0;
+  if(ta!==tb) return ta-tb;
+  var na=Number(a&&a.no)||0, nb=Number(b&&b.no)||0;
+  if(na!==nb) return na-nb;
+  var ia=String((a&&a.id)||''), ib=String((b&&b.id)||'');
+  return ia<ib?-1:(ia>ib?1:0);
+}
+/* 주방 대기 큐 — 먼저 들어온 오더부터. 화면에 그리는 순서와 순번이 언제나 같도록 한 곳에서 정렬한다. */
+function kdsQueueOf(storeId){
+  return kitchenPendingOf(storeId).slice().sort(kdsQueueCmp);
+}
+/* 대기 큐 → { 오더 id: 순번(1부터) } */
+function kdsSeqMapOf(list){
+  var map={};
+  (list||[]).forEach(function(o,i){ if(o&&o.id!=null) map[String(o.id)]=i+1; });
+  return map;
+}
+function kdsSeqBadgeHTML(seq){
+  var n=Number(seq)||0;
+  if(!n) return '';
+  return '<span class="tk-seq" title="주방에 '+n+'번째로 들어온 대기 오더 · 먼저 들어온 오더부터 나갑니다">순번 <b>'+n+'</b></span>';
+}
+function ticketHTML(o,seq){
   var stamp=orderStampOf(o);
   var at=new Date(stamp||Date.now());
   var fresh=(Date.now()-at.getTime())<90000;
@@ -7992,7 +8033,7 @@ function ticketHTML(o){
     return '<div class="tkl"><span class="nm">'+esc(it.name)+'</span><span class="q">×'+it.qty+'</span></div>';
   }).join('');
   return '<article class="ticket'+(fresh?' fresh':'')+(lv==='warn'?' lvl-warn':(lv==='urgent'?' lvl-urgent':''))+(edited?' edited':'')+'" data-id="'+o.id+'" data-lv="'+lv+'" data-at="'+esc(stamp)+'">'
-    +'<div class="tk-top"><span class="tk-no">#'+pad(o.no)+'</span>'
+    +'<div class="tk-top">'+kdsSeqBadgeHTML(seq)+'<span class="tk-no">#'+pad(o.no)+'</span>'
     +'<span class="tk-when" title="접수 '+hhmmss(at)+' · '+dkey(at)+'">'+hm(at)+'</span>'
     +ageBadgeHTML(stamp)+'</div>'
     +tkFlagsHTML(o)
@@ -8405,7 +8446,8 @@ function renderKitchen(){
   if(kdsEl) kdsEl.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h18M3 9l2-5h14l2 5M5 9v11h14V9"/></svg>'+esc(st.short)+'<span class="lksm">고정</span>';
   paintKdsMode();
   paintSoundBar();
-  var pend=kitchenPendingOf(storeId), conf=confirmedOf(storeId);
+  var pend=kdsQueueOf(storeId), conf=confirmedOf(storeId);
+  var seqMap=kdsSeqMapOf(pend);   /* v20.74 · #10526 대기 순번 — 그리는 순서와 같은 목록에서 매긴다 */
   $('#kdsPendingBadge').textContent='대기 '+pend.length;
   $('#pendingCount').textContent=pend.length+'건';
   if($('#kdsMenuSum')){
@@ -8433,7 +8475,7 @@ function renderKitchen(){
   if($('#moreCount')){
     $('#moreCount').textContent = todayN>6 ? ('외 '+(todayN-6)) : (todayN?('('+todayN+')'):'');
   }
-  var tickHTML=pend.length?pend.map(ticketHTML).join('')
+  var tickHTML=pend.length?pend.map(function(o){ return ticketHTML(o,seqMap[String(o.id)]); }).join('')
     :'<div class="empty" style="grid-column:1/-1"><b>대기 주문이 없어요</b>주문자 탭에서 주문하면 여기로 들어옵니다</div>';
   /* v6 · 같으면 다시 그리지 않는다 — 대기 카드도 폴링마다 새로 만들어지지 않게 */
   if($('#tickets').innerHTML!==tickHTML) $('#tickets').innerHTML=tickHTML;
@@ -16935,7 +16977,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.73', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.74', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
