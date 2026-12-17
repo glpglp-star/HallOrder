@@ -2611,6 +2611,15 @@ body{padding-top:0}
 .mgfold>summary .car{flex:none;font-size:10px;color:var(--faint)}
 .mgfold[open]>summary{border-bottom:1px dashed var(--line)}
 .mgfold .mgbody{padding:9px 11px 10px}
+/* ═════════ v20.75 · #10606 카운터 테이블 합치기 — 평소엔 접어 두고 필요할 때만 펼친다(자리 차지 없음) ═════════ */
+.mgfold.mergefold{margin:10px 0 0}
+.mgfold.mergefold>summary{padding:10px 11px;min-height:38px}
+.mgfold.mergefold>summary:focus-visible{outline:2px solid color-mix(in srgb,var(--pine) 58%,transparent);outline-offset:-2px}
+.mgfold.mergefold>summary .car{transition:transform .15s ease}
+.mgfold.mergefold[open]>summary .car{transform:rotate(180deg)}
+.mgfold.mergefold>summary .mgmeta{flex:none;font-size:9.5px;font-weight:800;color:var(--pine);background:color-mix(in srgb,var(--pine) 13%,transparent);border:1px solid color-mix(in srgb,var(--pine) 26%,transparent);border-radius:6px;padding:1px 5px;white-space:nowrap}
+.mgfold.mergefold .mgbody .unmergebar{margin-top:0;margin-bottom:8px}
+@media (max-width:400px){ .mgfold.mergefold>summary{padding:9px 10px} .mgfold.mergefold>summary b{font-size:11px} }
 .mgtime{font-size:11.5px;font-weight:800;color:var(--pine);margin-bottom:7px}
 .mgtime b{font-family:var(--mono)}
 .mgtbl{border:1px solid var(--line);border-radius:10px;background:var(--card);padding:7px 9px;margin-bottom:6px}
@@ -3485,7 +3494,7 @@ var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', c
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
          closeDay:'',
          unlocked:{counter:false,admin:false} };
-var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
+var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
 var xtra={open:false,pick:'',qty:1,sess:{}};   /* v20.62 · #9576 sess = 이번 카운터 추가에서 담은 수량(앞 추가분과 섞이지 않게) */
 /* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
@@ -9354,6 +9363,11 @@ function tableSheetHTML(){
   var mergeCand=tableListOf(ui.ctStore).filter(function(n){ return n!==t && !(childOfM[n]&&childOfM[n]!==n); });
   var mergeSelTabs=mergeCand.filter(function(n){ return !!mergeSel[String(n)]; });
   var mergeSelTotal=sum(mergeSelTabs,function(n){ var r=liveBy[n]; return r?r.d.total:0; });
+  /* v20.75 · #10606 접힌 요약 줄 한 줄 — 합석 중이면 합친 번호·건수를 먼저, 아니면 합칠 수 있는 테이블 수 */
+  var mergeFoldText=(mg.srcs.length
+      ? ('합석 '+esc(mergedTableLabel(ui.ctStore,t))+(mg.count?(' · '+mg.count+'건'):'')+' · 눌러서 되돌리기')
+      : (mergeCand.length?('테이블 '+mergeCand.length+'개 중 골라 합치기'):'합칠 다른 테이블이 없습니다'))
+    +(mergeSelTabs.length?(' · 선택 '+mergeSelTabs.length+'개 '+num(mergeSelTotal)+'원'):'');
   var mergeTiles=mergeCand.map(function(n){
     var r=liveBy[n], on=!!mergeSel[String(n)];
     var sub=r?((esc(((r.d.lines[0])||{name:'주문'}).name))+(r.d.lines.length>1?' 외 '+(r.d.lines.length-1):'')):'빈 테이블 · 눌러서 합치기';
@@ -9438,7 +9452,15 @@ function tableSheetHTML(){
     +'</div>'
     +(!xtra.open?dblock:'')
 
-    +'<div class="sec-block"><div class="sb-head"><b>테이블 합치기 · 합석</b><span class="badge">테이블 '+t+'</span></div>'
+    /* v20.75 · #10606 테이블 합치기 — 카운터가 평소에 쓰지 않는 영역이라 기본은 접혀 있고,
+       요약 줄(합석 상태 · 합칠 수 있는 테이블 수)만 보인다. 누르면 기존 타일 선택·합치기·되돌리기가 나온다.
+       타일을 누르거나 폴링으로 다시 그려도 펼쳐 둔 상태(tsheet.mergeOpen)는 그대로 유지된다. */
+    +'<details class="mgfold mergefold" id="mgFoldMerge"'+(tsheet.mergeOpen?' open':'')+'>'
+    +'<summary><b>🔗 테이블 합치기</b>'
+      +'<span class="mgsum">'+mergeFoldText+'</span>'
+      +(mg.srcs.length?'<span class="mgmeta">합석 중</span>':'')
+      +'<span class="car">▾</span></summary>'
+    +'<div class="mgbody">'
     +(mg.srcs.length?'<div class="unmergebar"><div class="um-txt"><b>합석 되돌리기 (원래 테이블로 나누기)</b>'
       +'<span>'+esc(mg.srcs.join(', '))+'번에서 합쳐진 주문·항목 '+mg.count+'건을 원래 테이블로 그대로 되돌립니다</span></div>'
       +'<button class="btn small primary" data-act="unmerge">합석 되돌리기</button></div>':'')
@@ -9447,10 +9469,11 @@ function tableSheetHTML(){
         +'<div class="mbar"><span class="hint" style="margin:0">'+(mergeSelTabs.length?('선택 '+mergeSelTabs.length+'개 · '+num(mergeSelTotal)+'원 → 테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'로'):'합칠 테이블을 눌러 고르세요 · 여러 개를 한 번에 고를 수 있습니다')+'</span>'
         +'<button class="btn small primary" data-act="mergeall"'+(mergeSelTabs.length?'':' disabled')+'>선택한 테이블 합치기</button></div>'
         +'<p class="hint" style="margin-top:6px">합친 테이블의 주방 주문·카운터 항목이 이 테이블로 모여 한 번에 계산됩니다 · 되돌리기는 위 <b>합석 되돌리기</b>.</p>'
-      : '<p class="hint">합칠 다른 테이블이 없습니다.</p>')
-    /* v20.63 · #9643-1 나눠 계산(부분 정산)은 [계산] 안 '금액 나누기'로 옮겼다 — 여기는 항목을 다른 테이블로 옮기는 기능만 남긴다 */
+      : '<p class="hint" style="margin:0">합칠 다른 테이블이 없습니다.</p>')
+    +'</div></details>'
+    /* v20.63 · #9643-1 나눠 계산(부분 정산)은 [계산] 안 '금액 나누기'로 옮겼다 — 여기는 항목을 다른 테이블로 옮기는 기능만 남긴다
+       v20.75 · #10606 합치기 영역을 접어도 이 버튼은 늘 보이게 접이식 바깥에 둔다(따로 쓰는 기능) */
     +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="splitsheet" style="flex:1">↔ 다른 테이블로 옮기기</button></div>'
-    +'</div>'
 
     +crBlock+ppBlock
     /* 5) v20.62 · #9529-5 빌지 미리보기도 [나눠 계산 · 다른 테이블로 옮기기]와 같은 크기(전폭 small) */
@@ -9554,6 +9577,12 @@ function scrollSettleIntoView(){
 function renderTableSheet(){
   if(sheetKind!=='table') return;
   var el=$('#sheetContent'); if(!el) return;
+  /* v20.75 · #10606 테이블 합치기 접기/펼치기 — 다시 그리기 전에 지금 펼쳐 있는지 먼저 읽어 둔다
+     (타일 선택·수량 변경·폴링으로 innerHTML 이 새로 만들어져도 사용자가 펼친 상태가 닫히지 않는다) */
+  try{
+    var mfold=document.querySelector('#sheetContent details#mgFoldMerge');
+    if(mfold&&typeof mfold.open==='boolean') tsheet.mergeOpen=!!mfold.open;
+  }catch(eMf){}
   /* #8385 · 실제 스크롤은 #sheet 가 갖고 있다 — 두 곳 모두 읽고 되돌린다(맨 위로 튀는 것 방지) */
   var sc=$('#sheet'), top=(sc&&sc.scrollTop)||0;
   if(!top) top=el.scrollTop||0;
@@ -15661,7 +15690,7 @@ function handleClick(e){
   /* v20.73 · #10353 계산완료 요약 카드 → 매출 세세히 보기 시트 */
   if(act==='salesdetail'){ openSheet(salesDetailSheetHTML(String(v||'today')),'salesdetail'); return; }
   if(act==='tablesheet'){
-    tsheet={table:Number(v),pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},
+    tsheet={table:Number(v),pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,
             credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
             splitOn:false,splitAmt:'',splitPay:'카드',shortPay:'카드'};
     xtraReset();   /* v20.62 · #9576 새 테이블/새 추가는 0에서 시작 */
@@ -16945,6 +16974,12 @@ document.addEventListener('input',handleInput);
 
 /* close sheet / ad */
 $('#sheetBack').addEventListener('click',closeSheet);
+/* v20.75 · #10606 카운터 테이블 합치기 접힘 상태 기억 — 사용자가 펼쳐 둔 그대로 서버 폴링·타일 선택 뒤에도 남는다.
+   <details> 의 toggle 은 버블되지 않아 캡처 단계에서 듣는다. */
+document.addEventListener('toggle',function(e){
+  var el=e&&e.target;
+  if(el&&el.id==='mgFoldMerge'){ try{ tsheet.mergeOpen=!!el.open; }catch(e2){} }
+},true);
 /* 브라우저는 사용자 조작 뒤에만 소리를 열어 준다 — 첫 탭에서 오디오를 미리 연다 */
 document.addEventListener('click',function(){ if(!actx&&canAudio()) audioCtx(); },{once:true});
 $('#adClose').addEventListener('click',function(){ if(!$('#adClose').disabled) endAd(); });
@@ -16977,7 +17012,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.74', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.75', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
