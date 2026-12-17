@@ -1506,6 +1506,11 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 
 /* ════════ v2 · 카운터 → 주방 오더 ════════ */
 .cto-table{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+/* v20.63 · #9643-5 담은 항목 상자가 커져 메뉴 타일이 아래로 밀리면 엉뚱한 메뉴를 누르게 된다 —
+   높이를 고정하고 안에서만 스크롤한다(주방 오더 넣기 · 주방 주문 추가 · 오더 수정 공통) */
+.addlines{height:104px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-right:2px}
+.addlines .hint{margin:2px 0 0}
+.tbl .payline{font-size:10.5px;font-weight:800;color:var(--pine);display:flex;gap:4px;align-items:baseline;line-height:1.35}
 .cto-line{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed var(--line)}
 .cto-line:last-of-type{border-bottom:0}
 .cto-line .nm{flex:1;min-width:0;font-size:13px;font-weight:600}
@@ -4543,6 +4548,43 @@ function ordersArr(){ return Object.keys(S.orders).map(function(k){ return S.ord
 function pendingOf(storeId){ return ordersArr().filter(function(o){ return o.storeId===storeId&&!o.confirmedAt; }).sort(function(a,b){ return new Date(a.createdAt)-new Date(b.createdAt); }); }
 function confirmedOf(storeId){ return ordersArr().filter(function(o){ return o.storeId===storeId&&o.confirmedAt; }).sort(function(a,b){ return new Date(b.confirmedAt)-new Date(a.confirmedAt); }); }
 function totalOf(items){ return sum(items,function(it){ return it.price*it.qty; }); }
+/* ═════════════════════ v20.63 · #9643-1 나눠 결제(금액 분할 정산) ═════════════════════
+   테이블을 비우지 않고 받은 금액만 먼저 정산한다. 받은 돈은 settle 한 건(partial:true)으로 남겨
+   매출·CSV·계산완료에 그대로 잡히고, 테이블에는 남은 금액(due)만 남는다.
+   · partial 정산은 그 테이블의 '지금 손님'(가장 최근 정산 이후 들어온 주문·추가) 것만 센다.
+   · 다 받아서 마지막 정산을 하면 그 settle 이 기준이 되어 partial 은 자동으로 0이 된다(다음 손님에게 이월 없음). */
+function tableLiveSince(storeId,table){
+  var since=0;
+  ordersArr().forEach(function(o){
+    if(o.storeId!==storeId||Number(o.table)!==Number(table)||!o.confirmedAt) return;
+    var t=new Date(o.confirmedAt||o.createdAt||0).getTime()||0;
+    if(t&&(!since||t<since)) since=t;
+  });
+  Object.keys(S.extras).forEach(function(k){
+    var x=S.extras[k];
+    if(!x||x.storeId!==storeId||Number(x.table)!==Number(table)) return;
+    var t=new Date(x.addedAt||x.at||0).getTime()||0;
+    if(t&&(!since||t<since)) since=t;
+  });
+  return since;
+}
+function tablePartialPays(storeId,table){
+  var lastFull=0, list=[];
+  Object.keys(S.settles).forEach(function(k){
+    var s=S.settles[k];
+    if(!s||s.storeId!==storeId||Number(s.table)!==Number(table)) return;
+    var t=new Date(s.at).getTime()||0;
+    if(!s.partial){ if(t>lastFull) lastFull=t; return; }
+    if(s.consumedBy) return;              /* 이미 마지막 정산으로 소진된 나눠 결제 */
+    list.push({ s:s, t:t });
+  });
+  var from=Math.max(tableLiveSince(storeId,table),lastFull);
+  return list.filter(function(e){ return e.t>=from; }).map(function(e){ return e.s; })
+    .sort(function(a,b){ return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0); });
+}
+function tablePaidOf(storeId,table){
+  return sum(tablePartialPays(storeId,table),function(s){ return settleTotal(s); });
+}
 function tableData(storeId,table){
   var orders=ordersArr().filter(function(o){ return o.storeId===storeId&&o.table===table&&o.confirmedAt; }).sort(function(a,b){ return new Date(a.confirmedAt)-new Date(b.confirmedAt); });
   var extras=Object.keys(S.extras).map(function(k){ return S.extras[k]; }).filter(function(x){ return x.storeId===storeId&&x.table===table; });
@@ -4550,7 +4592,23 @@ function tableData(storeId,table){
   orders.forEach(function(o){ o.items.forEach(function(it){ lines.push({name:it.name,qty:it.qty,price:it.price,src:'k',no:o.no,at:o.confirmedAt||o.createdAt||''}); }); });
   extras.forEach(function(x){ lines.push({name:x.name,qty:x.qty,price:x.price,src:'c',id:x.id,at:x.at||x.addedAt||''}); });
   lines.forEach(function(l){ total+=l.price*l.qty; count+=l.qty; });
-  return {orders:orders,extras:extras,lines:lines,total:total,count:count};
+  /* v20.63 · #9643-1·6 이미 받은 나눠 결제 금액(paid)과 남은 금액(due) */
+  var pays=tablePartialPays(storeId,table);
+  /* 합석한 테이블에서 먼저 나눠 결제한 금액도 지금 테이블 계산에 포함한다 */
+  try{
+    var mgPay=mergedTablesOf(storeId,table), seenPay={};
+    pays.forEach(function(ps){ if(ps&&ps.id) seenPay[ps.id]=1; });
+    (mgPay&&mgPay.srcs?mgPay.srcs:[]).forEach(function(src){
+      tablePartialPays(storeId,src).forEach(function(ps){
+        if(!ps||!ps.id||seenPay[ps.id]) return;
+        seenPay[ps.id]=1; pays.push(ps);
+      });
+    });
+    pays=pays.slice().sort(function(a,b){ return (new Date(a.at).getTime()||0)-(new Date(b.at).getTime()||0); });
+  }catch(e){}
+  var paid=Math.max(0,Math.round(sum(pays,function(s){ return settleTotal(s); })||0));
+  var due=Math.max(0,total-paid);
+  return {orders:orders,extras:extras,lines:lines,total:total,count:count,paid:paid,due:due,pays:pays};
 }
 /* v16 · 같은 메뉴명+단가(주주문+카운터 추가 포함) 줄을 하나로 합산 — 카드·상세 공용 */
 function mergedLinesOf(lines){
@@ -5176,10 +5234,21 @@ function rescanSession(){
 }
 
 /* ═════════════════════ toast / sheet ═════════════════════ */
+/* v20.63 · #9643-4 팝업(토스트)은 한 번에 최대 3개 — 4번째가 뜨면 가장 오래된 것부터 걷어낸다(앱 전체 공통) */
+var TOAST_MAX=3;
 function toast(msg,kind){
-  var w=$('#toasts'), el=document.createElement('div');
+  var w=$('#toasts'); if(!w) return;
+  var el=document.createElement('div');
   el.className='toast'+(kind==='ok'?' ok':'');
   el.innerHTML=msg;
+  try{
+    var kids=w.children||[];
+    while(kids.length>=TOAST_MAX){
+      var first=(w.children&&w.children.length)?w.children[0]:(w.firstElementChild||w.firstChild); if(!first) break;
+      w.removeChild(first);
+      kids=w.children||[];
+    }
+  }catch(e){}
   w.appendChild(el);
   setTimeout(function(){ el.remove(); },2700);
 }
@@ -7759,7 +7828,8 @@ function counterTablesHTML(){
       +'<div class="lines">'+show.map(function(l){
           return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+l.parts.length+'건</span>':'')+'<b>×'+l.qty+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
         }).join('')+(rest>0?'<div class="ln more">외 '+rest+'개 항목</div>':'')+'</div>'
-      +'<div class="sum"><span class="c">'+d.count+'개 · 주문 '+d.orders.length+'건</span><span class="a">'+won(d.total)+'</span></div>'
+      +'<div class="sum"><span class="c">'+d.count+'개 · 주문 '+d.orders.length+'건</span><span class="a">'+won(d.due!=null?d.due:d.total)+'</span></div>'
+      +(d.paid>0?'<div class="payline">💳 나눠 결제 '+won(d.paid)+' 받음 · 남은 '+won(d.due)+'</div>':'')
       +(pd?'<div class="pendline">대기 +<b>'+won(pd.amount)+'</b> · 주방 확인 전 '+pd.orders.length+'건</div>':'')
       +'</button>';
   };
@@ -7786,7 +7856,7 @@ function counterTablesHTML(){
   /* v20.61 · #9427 테이블 화면 모형(폰/태블릿)은 ⚙️ 설정 안으로 옮겼다 */
   var modelHTML = '';
   var hintHTML = simple ? '' :
-    '<p class="hint" style="margin-top:12px">테이블을 누르면 주방 주문과 연동된 상세가 열리고, <b>합석·나눠 계산·카운터 항목</b>을 그 자리에서 다룰 수 있습니다. 계산을 마치면 <b>계산완료</b> 탭에서 다시 고칠 수 있습니다.</p>';
+    '<p class="hint" style="margin-top:12px">테이블을 누르면 주방 주문과 연동된 상세가 열리고, <b>합석·카운터 항목·계산(금액 나누기)</b>을 그 자리에서 다룰 수 있습니다. 계산을 마치면 <b>계산완료</b> 탭에서 다시 고칠 수 있습니다.</p>';
   return toolsHTML
     +statsHTML
     +'<div class="sec-title">테이블 합계 <span class="n">'+esc(st.short)+' · '+tableTotal+'개 테이블 · '+active+'개 사용 중</span></div>'
@@ -7906,13 +7976,52 @@ function payItemsOf(items){ return (items||[]).filter(payItemOn); }
 function payItemsIdxOf(items){ var o=[]; (items||[]).forEach(function(it,i){ if(payItemOn(it)) o.push({it:it,i:i}); }); return o; }
 /* 합산 목록도 같은 규칙으로 — mgline(내역 펼치기)은 원래 인덱스를 쓴다 */
 function payMergedOf(lines){ var o=[]; mergedLinesOf(lines).forEach(function(m,i){ if(payItemOn(m)) o.push({m:m,i:i}); }); return o; }
+/* v20.63 · #9643-6 선결제 고객 목록 — 잔액이 모자라면 '부족' 표시, 고르면 차감·차액 결제를 보여 준다 */
+function ppListHTML(pps,sel,due){
+  if(!pps||!pps.length) return '<p class="hint">등록된 선결제 고객이 없습니다 · <b>📒 외상·선결제</b> 탭에서 먼저 등록해 주세요.</p>';
+  return '<div class="pplist">'+pps.map(function(p){
+    var bal=Number(p.balance)||0, on=(String(sel||'')===String(p.id)), short=(bal<due);
+    return '<button class="pprow'+(on?' on':'')+(short?' short':'')+'" data-act="ppselect" data-v="'+p.id+'" aria-pressed="'+(on?'true':'false')+'">'
+      +'<span class="pn">'+esc(p.name)+'</span>'
+      +(p.phone?'<span class="pp">'+esc(p.phone)+'</span>':'')
+      +'<span class="pb">'+won(bal)+'</span>'
+      +(short?'<span class="ps">부족</span>':'')
+      +(on?'<span class="chk">✓</span>':'')
+      +'</button>';
+  }).join('')+'</div>';
+}
+function ppUseDetailHTML(pp,due,shortPay){
+  if(!pp) return '';
+  var bal=Number(pp.balance)||0, use=Math.min(bal,due), short=Math.max(0,due-use), after=bal-use;
+  var h='<div class="kv" style="margin-top:6px"><span class="k">현재 잔액</span><span class="v mono">'+won(bal)+'</span></div>'
+    +'<div class="kv"><span class="k">이번 차감</span><span class="v mono">−'+won(use)+'</span></div>'
+    +'<div class="kv"><span class="k">이번 정산 후 잔액</span><span class="v mono">'+won(after)+'</span></div>';
+  if(short>0){
+    h+='<div class="settle-note" style="margin-top:6px;background:var(--tomato-soft);color:var(--tomato)"><span>⚠ 잔액이 모자랍니다 · 잔액 '+won(bal)+'은 모두 차감하고 <b>차액 '+won(short)+'</b>만 따로 결제합니다</span></div>'
+      +'<div class="sb-head" style="margin-top:8px"><b>차액 결제 수단</b><span class="badge warn" style="margin-left:auto">'+won(short)+'</span></div>'
+      +'<div class="paychips"><button data-act="shortpay" data-v="카드" class="'+((shortPay||'카드')==='카드'?'on':'')+'">카드</button>'
+      +'<button data-act="shortpay" data-v="현금" class="'+((shortPay||'카드')==='현금'?'on':'')+'">현금</button>'
+      +'<button data-act="shortpay" data-v="이체" class="'+((shortPay||'카드')==='이체'?'on':'')+'">계좌이체</button></div>'
+      +'<p class="hint" style="margin-top:4px">선결제는 잔액 전부를 차감하고 0원이 되며, 모자란 <b>'+won(short)+'</b>만 위 수단으로 받습니다.</p>';
+  }else{
+    h+='<div class="kv"><span class="k">남는 잔액(킵)</span><span class="v mono">'+won(after)+'</span></div>'
+      +'<p class="hint" style="margin-top:4px">선결제 잔액이 결제 금액보다 많아, <b>이번 결제 금액만 차감하고 나머지 '+won(after)+'는 그대로 남겨 둡니다</b>.</p>';
+  }
+  return h;
+}
 function tableSheetHTML(){
   var st=storeById(ui.ctStore), t=tsheet.table, d=tableData(ui.ctStore,t);
   var pay=tsheet.pay||'카드';
   var cr=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
   var pps=prepaidsOf(ui.ctStore);
   var pp=(tsheet.prepaid?prepaidById(tsheet.prepaid):null);
-  var ppshort=(pp&&d.total>(Number(pp.balance)||0))?(d.total-(Number(pp.balance)||0)):0;
+  /* v20.63 · #9643-1·6 나눠 결제로 이미 받은 금액을 빼고, 남은 금액(due)으로 계산한다 */
+  var dpaid=Math.max(0,Number(d.paid)||0);
+  var due=Math.max(0,Math.round(d.due!=null?d.due:(d.total-dpaid)));
+  var ppshort=(pp&&due>(Number(pp.balance)||0))?(due-(Number(pp.balance)||0)):0;
+  var splitAmt=Math.round(Number(String(tsheet.splitAmt||'').replace(/[^0-9]/g,''))||0);
+  if(splitAmt>due) splitAmt=due;
+  var quickAmts=[10000,20000,30000,50000].filter(function(a){ return a>0&&a<due; });
   var crOpts=creditCustomers(ui.ctStore).map(function(c){
     return '<option value="'+creditCustomerKey(c.customer,c.phone)+'"'+(cr.customer===c.customer&&(cr.phone||'')===c.phone?' selected':'')+'>'+esc(c.customer)+(c.phone?' · '+esc(c.phone):'')+'</option>';
   }).join('');
@@ -7928,20 +8037,9 @@ function tableSheetHTML(){
     : '';
   var ppBlock=(pay==='선결제 차감')
     ? '<div class="sec-block payextra"><div class="sb-head"><b>선결제 리스트</b><span class="badge" style="margin-left:auto">눌러서 바로 차감</span></div>'
-      +(!pps.length?'<p class="hint">등록된 선결제 고객이 없습니다 · <b>📒 외상·선결제</b> 탭에서 먼저 등록해 주세요.</p>'
-        :'<div class="pplist">'+pps.map(function(p){
-            var bal=Number(p.balance)||0, on=(tsheet.prepaid===p.id), short=(bal<d.total);
-            return '<button class="pprow'+(on?' on':'')+(short?' short':'')+'" data-act="ppselect" data-v="'+p.id+'" aria-pressed="'+(on?'true':'false')+'">'
-              +'<span class="pn">'+esc(p.name)+'</span>'
-              +(p.phone?'<span class="pp">'+esc(p.phone)+'</span>':'')
-              +'<span class="pb">'+won(bal)+'</span>'
-              +(short?'<span class="ps">부족</span>':'')
-              +(on?'<span class="chk">✓</span>':'')
-              +'</button>';
-          }).join('')+'</div>'
-          +(pp?('<div class="kv" style="margin-top:6px"><span class="k">현재 잔액</span><span class="v mono">'+won(pp.balance)+'</span></div>'
-            +'<div class="kv"><span class="k">이번 정산 후 잔액</span><span class="v mono">'+won((Number(pp.balance)||0)-d.total)+'</span></div>'
-            +(ppshort>0?'<div class="settle-note" style="margin-top:6px;background:var(--tomato-soft);color:var(--tomato)"><span>⚠ 잔액이 부족합니다 · 부족액 '+won(ppshort)+' · 충전하거나 다른 결제수단을 골라 주세요</span></div>':'')):''))
+      +ppListHTML(pps,tsheet.prepaid,due)
+      +(!pps.length?'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="closesheet">닫기</button></div>'
+        :(pp?ppUseDetailHTML(pp,due,tsheet.shortPay):'<p class="hint" style="margin-top:6px">차감할 고객을 눌러 고르면 잔액·차감액이 여기 나옵니다.</p>'))
       +'</div>'
     : '';
   var pend=ordersArr().filter(function(o){ return o.storeId===ui.ctStore&&o.table===t&&!o.confirmedAt; })
@@ -8056,7 +8154,7 @@ function tableSheetHTML(){
       +'<div class="mglist">'+mgBlockHTML+'</div>'
       +'<p class="hint" style="margin-top:6px">여러 번 들어간 메뉴는 한 줄로 합쳐 보입니다 · <b>항목명</b>을 누르면 <b>주주문 #번호 · 주방 추가 · 카운터 추가 · 주주문 ±조정</b>이 시각(HH:MM:SS)과 함께 시간순으로 펼쳐지고, <b>− / ＋</b>로 수량을 바로 바꿀 수 있습니다(+는 카운터 추가, −는 최근 추가분부터)</p></div>'
     : '';
-  return '<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+won(d.total)
+  return '<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+(dpaid>0?('합계 '+won(d.total)+' · 남은 <b>'+won(due)+'</b>'):won(due))
     +(mg.count?(' · <b>합석 '+esc(mergedTableLabel(ui.ctStore,t))+'</b>'):'')+'</div></div>'
     +'<button class="x" data-act="closesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>'
     +mergeFoldHTML(ui.ctStore,t)
@@ -8094,7 +8192,7 @@ function tableSheetHTML(){
     +'</div>'
     +(!xtra.open?dblock:'')
 
-    +'<div class="sec-block"><div class="sb-head"><b>테이블 합치기 · 합석 · 나눠 계산</b><span class="badge">테이블 '+t+'</span></div>'
+    +'<div class="sec-block"><div class="sb-head"><b>테이블 합치기 · 합석</b><span class="badge">테이블 '+t+'</span></div>'
     +(mg.srcs.length?'<div class="unmergebar"><div class="um-txt"><b>합석 되돌리기 (원래 테이블로 나누기)</b>'
       +'<span>'+esc(mg.srcs.join(', '))+'번에서 합쳐진 주문·항목 '+mg.count+'건을 원래 테이블로 그대로 되돌립니다</span></div>'
       +'<button class="btn small primary" data-act="unmerge">합석 되돌리기</button></div>':'')
@@ -8104,7 +8202,8 @@ function tableSheetHTML(){
         +'<button class="btn small primary" data-act="mergeall"'+(mergeSelTabs.length?'':' disabled')+'>선택한 테이블 합치기</button></div>'
         +'<p class="hint" style="margin-top:6px">합친 테이블의 주방 주문·카운터 항목이 이 테이블로 모여 한 번에 계산됩니다 · 되돌리기는 위 <b>합석 되돌리기</b>.</p>'
       : '<p class="hint">합칠 다른 테이블이 없습니다.</p>')
-    +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="splitsheet" style="flex:1">나눠 계산 · 다른 테이블로 옮기기</button></div>'
+    /* v20.63 · #9643-1 나눠 계산(부분 정산)은 [계산] 안 '금액 나누기'로 옮겼다 — 여기는 항목을 다른 테이블로 옮기는 기능만 남긴다 */
+    +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="splitsheet" style="flex:1">↔ 다른 테이블로 옮기기</button></div>'
     +'</div>'
 
     +crBlock+ppBlock
@@ -8112,30 +8211,50 @@ function tableSheetHTML(){
     +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="bill" data-v="'+t+'" style="flex:1">🧾 빌지 미리보기</button></div>'
     /* 4) v20.62 · #9529-4 [계산] → 정산 확인은 테이블 상세와 같은 크기의 패널로 */
     +(tsheet.confirm
-      ? '<div class="sec-block settle-confirm"><div class="sb-head"><b>정산 확인</b><span class="badge ok" style="margin-left:auto">'+esc(pay==='외상'?creditKindLabel(cr.kind):pay)+'</span></div>'
+      ? '<div class="sec-block settle-confirm"><div class="sb-head"><b>정산 확인</b><span class="badge ok" style="margin-left:auto">'+esc(pay==='외상'?creditKindLabel(cr.kind):(pay==='선결제 차감'&&ppshort>0?('선결제+'+((tsheet.shortPay)||'카드')):pay))+'</span></div>'
         +'<div class="kv"><span class="k">테이블</span><span class="v">'+esc(mergedTableLabel(ui.ctStore,t))+'</span></div>'
         +'<div class="kv"><span class="k">항목</span><span class="v mono">'+mergedSheet.length+'종 '+payCount+'개</span></div>'
+        +(dpaid>0?('<div class="kv"><span class="k">이미 나눠 결제</span><span class="v mono">'+won(dpaid)+'</span></div>'):'')
         +(pay==='외상'?('<div class="kv"><span class="k">거래처/손님</span><span class="v">'+esc(cr.customer||'거래처')+(cr.phone?' · '+esc(cr.phone):'')+' · '+esc(creditKindLabel(cr.kind))+'</span></div>'):'')
-        +(pay==='선결제 차감'?('<div class="kv"><span class="k">선결제</span><span class="v">'+esc(pp?pp.name:'')+' · 차감 후 잔액 '+won(pp?((Number(pp.balance)||0)-d.total):0)+'</span></div>'):'')
-        +'<div class="conf-hero"><span class="lab">결제 금액</span><span class="amt">'+won(d.total)+'</span></div>'
-        +'<div class="conf-btns"><button class="btn" data-act="settlecancel">취소</button>'
-        +'<button class="btn primary" data-act="settle" data-v="1">정산하기</button></div>'
+        /* v20.63 · #9643-6 선결제는 이 패널 안에서 고객을 고른다 — 목록이 없으면 닫기 버튼이 항상 있다 */
+        +(pay==='선결제 차감'
+          ? '<div class="sb-head" style="margin-top:8px"><b>선결제 고객 선택</b><span class="badge" style="margin-left:auto">'+(pps.length?'눌러서 고르기':'등록 없음')+'</span></div>'
+            +ppListHTML(pps,tsheet.prepaid,due)
+            +ppUseDetailHTML(pp,due,tsheet.shortPay)
+          : '')
+        +'<div class="conf-hero"><span class="lab">'+(dpaid>0?'남은 결제 금액':'결제 금액')+'</span><span class="amt">'+won(due)+'</span></div>'
+        /* v20.63 · #9643-1 [금액 나누기] — 입력한 금액만 먼저 정산하고 나머지는 테이블에 남긴다 */
+        +(tsheet.splitOn
+          ? '<div class="sec-block" style="margin:0 0 8px;border-color:color-mix(in srgb,var(--pine) 40%,var(--line))"><div class="sb-head"><b>금액 나누기</b><span class="badge ok" style="margin-left:auto">남은 '+won(due)+'까지</span></div>'
+            +'<div class="add-row" style="gap:6px;margin-top:2px"><input class="input" data-input="splitamt" inputmode="numeric" placeholder="나눠서 받을 금액 (예: 30000)" value="'+esc(tsheet.splitAmt||'')+'" style="flex:1">'
+            +'<button class="btn small primary" data-act="splitapply"'+(splitAmt>0?'':' disabled')+'>'+(splitAmt>0?(won(splitAmt)+' 결제'):'결제')+'</button></div>'
+            +(due>0?'<div class="xq-chips" style="margin-top:5px"><span class="xq-lab">빠른 금액</span>'
+              +quickAmts.map(function(a){ return '<button class="chip" data-act="splitquick" data-v="'+a+'">'+num(a)+'</button>'; }).join('')
+              +'<button class="chip" data-act="splitquick" data-v="'+due+'">전액</button></div>':'')
+            +'<div class="paychips" style="margin-top:5px">'
+            +'<button data-act="splitpay" data-v="카드" class="'+(((tsheet.splitPay)||'카드')==='카드'?'on':'')+'">카드</button>'
+            +'<button data-act="splitpay" data-v="현금" class="'+(((tsheet.splitPay)||'카드')==='현금'?'on':'')+'">현금</button>'
+            +'<button data-act="splitpay" data-v="이체" class="'+(((tsheet.splitPay)||'카드')==='이체'?'on':'')+'">계좌이체</button></div>'
+            +'<p class="hint" style="margin-top:6px">입력한 금액만 지금 받고, <b>나머지는 테이블에 그대로</b> 남깁니다. 다 받으면 <b>정산하기</b>로 테이블을 비웁니다.</p></div>'
+          : '<div class="actions" style="margin:0 0 8px"><button class="btn small block" data-act="splitopen">＋ 금액 나누기 · 일부만 먼저 결제</button></div>')
+        +'<div class="conf-btns"><button class="btn" data-act="settlecancel">닫기</button>'
+        +'<button class="btn primary" data-act="settle" data-v="1"'+(((due>0||dpaid>0)&&!(pay==='선결제 차감'&&!pp))?'':' disabled')+'>정산하기</button></div>'
         +'<p class="hint" style="margin-top:8px">정산하면 이 테이블이 비고 <b>계산완료</b> 탭에 기록됩니다.</p></div>'
       : '<div class="settlebar">'
-        +'<div class="row"><span class="lab">합계</span>'
+        +(dpaid>0?'<div class="row" style="margin:-2px 0 6px"><span class="hint" style="margin:0">💳 나눠 결제 '+won(dpaid)+' 받음 · 남은 금액</span></div>':'')
+        +'<div class="row"><span class="lab">'+(dpaid>0?'남은 금액':'합계')+'</span>'
         +(emptyTbl?'':'<span class="paychips">'
           +'<button data-act="pay" data-v="카드" class="'+(pay==='카드'?'on':'')+'">카드</button>'
           +'<button data-act="pay" data-v="현금" class="'+(pay==='현금'?'on':'')+'">현금</button>'
           +'<button data-act="pay" data-v="외상" class="'+(pay==='외상'?'on':'')+'">외상/월결제</button>'
           +'<button data-act="pay" data-v="선결제 차감" class="'+(pay==='선결제 차감'?'on':'')+'">선결제 차감</button>'
           +'</span>')
-        +'<span class="val">'+won(d.total)+'</span></div>'
-        /* #8390/#8395 · 맨 아래는 [닫기](왼쪽 1/3) + [계산](오른쪽 2/3 · 초록 primary) · 빈 테이블은 [확인] */
+        +'<span class="val">'+won(due)+'</span></div>'
+        /* v20.63 · #9643-2·3 빈 테이블은 [확인] 하나만, 계산할 테이블은 [확인](닫기) + [계산] */
         +(emptyTbl
-          ? '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">닫기</button>'
-            +'<button class="btn primary" data-act="closesheet" style="flex:2 1 66%;min-width:0">확인</button></div>'
-          : '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">닫기</button>'
-            +'<button class="btn primary" data-act="ask" data-v="'+t+'" style="flex:2 1 66%;min-width:0"'+(d.total>0?'':' disabled')+'>계산</button></div>')
+          ? '<div class="btns paybtns"><button class="btn primary" data-act="closesheet" style="flex:1 1 100%;min-width:0">확인</button></div>'
+          : '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">확인</button>'
+            +'<button class="btn primary" data-act="ask" data-v="'+t+'" style="flex:2 1 66%;min-width:0"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
         +'</div>');
 }
 function renderTableSheet(){
@@ -8611,7 +8730,7 @@ function unmergeTable(table){
   return true;
 }
 
-/* ═════════════════════ v3 · 나눠 계산(부분 정산·분리 이동) ═════════════════════ */
+/* ═════════════════════ v3 · 항목 분리 이동 (부분 정산은 v20.63 부터 [계산] → 금액 나누기) ═════════════════════ */
 var split={ table:0, sel:{}, moveTo:0, pay:'카드' };
 var XCHK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5.5 5.5L20 7"/></svg>';
 function splitReset(table){ split={ table:Number(table)||0, sel:{}, moveTo:0, pay:'카드' }; }
@@ -8695,18 +8814,12 @@ function splitSheetHTML(){
   var targets=tableListOf(ui.ctStore).filter(function(x){ return x!==t; }).map(function(x){
     return '<option value="'+x+'"'+(Number(split.moveTo)===x?' selected':'')+'>'+x+'번 테이블</option>';
   }).join('');
-  return '<div class="sheet-head"><div><h3>나눠 계산 · 테이블 '+t+'</h3>'
+  return '<div class="sheet-head"><div><h3>다른 테이블로 옮기기 · 테이블 '+t+'</h3>'
     +'<div class="sub">'+esc(st.short)+' · '+d.count+'개 항목 · 합계 '+won(d.total)+'</div></div>'
     +'<button class="x" data-act="splitshut">'+XMARK+'</button></div>'
     +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>항목 고르기</b><span class="badge">누르면 선택</span></div>'
-    +(rows||'<p class="hint">계산할 항목이 없습니다.</p>')
+    +(rows||'<p class="hint">옮길 항목이 없습니다.</p>')
     +'<div class="splfoot"><b>선택</b> '+pk.count+'개<span class="v">'+won(pk.total)+'</span></div></div>'
-    +'<div class="sec-block"><div class="sb-head"><b>선택분 계산완료</b><span class="badge ok">먼저 정산</span></div>'
-    +'<div class="paychips" style="margin-top:2px">'
-    +'<button data-act="splpay" data-v="카드" class="'+(split.pay==='카드'?'on':'')+'">카드</button>'
-    +'<button data-act="splpay" data-v="현금" class="'+(split.pay==='현금'?'on':'')+'">현금</button></div>'
-    +'<div class="actions" style="margin-top:9px"><button class="btn primary" data-act="splitpay"'+(pk.total?'':' disabled')+'>선택분 '+won(pk.total)+' '+split.pay+' 정산</button></div>'
-    +'<p class="hint" style="margin-top:7px">고른 만큼만 먼저 계산되고, 나머지는 테이블에 그대로 남습니다.</p></div>'
     +'<div class="sec-block"><div class="sb-head"><b>다른 테이블로 분리</b><span class="badge">옮기기</span></div>'
     +(targets?'<div class="mergebar"><select class="input" data-act="splitpick"><option value="">옮길 테이블…</option>'+targets+'</select>'
       +'<button class="btn small" data-act="splitmove"'+(pk.total?'':' disabled')+'>선택분 옮기기</button></div>'
@@ -8720,21 +8833,6 @@ function renderSplitSheet(){
   var top=el.scrollTop||0;
   el.innerHTML=splitSheetHTML();
   el.scrollTop=top;
-}
-function splitPay(){
-  var pk=splitPickLines();
-  if(!pk.total){ toast('나눌 항목을 먼저 골라 주세요'); return; }
-  var d=tableData(ui.ctStore,split.table), ph='';
-  d.orders.forEach(function(o){ if(!ph&&o.phone) ph=o.phone; });
-  var s={ id:uid('stl'), storeId:ui.ctStore, table:split.table, total:pk.total, count:pk.count,
-          lines:pk.lines, at:new Date().toISOString(), method:split.pay, phone:ph, split:true };
-  save('settle',s); S.settles[s.id]=s;
-  splitConsumeAll();
-  var table=split.table;
-  splitReset(table);
-  closeSheet();
-  renderCounter(); updateTabCount();
-  toast('테이블 '+table+' · '+won(s.total)+' '+s.method+' 나눚 정산 완료','ok');
 }
 function splitMove(){
   var to=Number(split.moveTo);
@@ -8861,16 +8959,22 @@ function prepaidUse(pp, amount, info){
 }
 function doSettle(){
   var d=tableData(ui.ctStore,tsheet.table);
-  if(d.total<=0){ toast('정산할 금액이 없습니다'); return; }
+  var paid=Math.max(0,Number(d.paid)||0);
+  var due=Math.max(0,Math.round(d.due!=null?d.due:(d.total-paid)));
+  if(due<=0 && paid<=0){ toast('정산할 금액이 없습니다'); return; }
   var pay=tsheet.pay||'카드';
   var cr=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
   var crName=String(cr.customer||'').trim();
   if(pay==='외상' && !crName){ toast('외상 · 월결제 거래처/손님명을 입력해 주세요'); return; }
-  var pp=null;
+  /* v20.63 · #9643-6 선결제 — 잔액이 많으면 결제 금액만 차감(나머지 킵), 모자라면 잔액 전부 차감 + 차액만 다른 수단으로 */
+  var pp=null, ppUse=0, ppShort=0;
   if(pay==='선결제 차감'){
     pp=prepaidById(tsheet.prepaid);
     if(!pp){ toast('선결제 고객을 먼저 선택해 주세요'); return; }
-    if((Number(pp.balance)||0)<d.total){ toast('선결제 잔액이 부족합니다 · 부족액 '+won(d.total-(Number(pp.balance)||0))); return; }
+    var ppBal=Number(pp.balance)||0;
+    ppUse=Math.min(ppBal,due);
+    ppShort=Math.max(0,due-ppUse);
+    if(ppUse<=0){ toast('선결제 잔액이 모자랍니다 · 다른 결제수단을 골라 주세요'); return; }
   }
   var ph='';
   d.orders.forEach(function(o){ if(!ph&&o.phone) ph=o.phone; });
@@ -8897,9 +9001,12 @@ function doSettle(){
     adjLog.push({at:e.at,name:e.name,price:Number(e.price)||0,deltaQty:e.deltaQty,deltaAmount:Number(e.deltaAmount)||0});
   }); });
   adjLog.sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
+  /* v20.63 · #9643-1 이미 나눠 받은 금액은 음수 줄로 넣어 이번 정산 합계가 '남은 금액'과 같아지게 한다 */
+  if(paid>0) grouped.push({name:'앞서 나눠 결제',qty:1,price:-paid,src:'pay',at:new Date().toISOString()});
   var at=new Date().toISOString();
-  var s={ id:uid('stl'), storeId:ui.ctStore, table:tsheet.table, total:d.total, count:d.count,
+  var s={ id:uid('stl'), storeId:ui.ctStore, table:tsheet.table, total:due, count:d.count,
           lines:grouped, at:at, method:pay, phone:ph };
+  if(paid>0) s.partialPaid=paid;
   if(adjLog.length){
     s.counterAdj={ count:adjLog.length,
       addQty:sum(adjLog,function(l){ return l.deltaQty>0?l.deltaQty:0; }),
@@ -8912,10 +9019,18 @@ function doSettle(){
     s.credit={ customer:crName, phone:String(cr.phone||'').trim(), memo:String(cr.memo||'').trim(),
                kind:(cr.kind==='monthly'?'monthly':'credit'), status:'unpaid', collectedAt:'', collectMethod:'', createdAt:at };
   } else if(pay==='선결제 차감'){
-    var ppBefore=Number(pp.balance)||0, ppAfter=ppBefore-d.total;
+    var ppBefore=Number(pp.balance)||0, ppAfter=ppBefore-ppUse;
     s.method='선결제 차감';
-    s.prepaid={ id:pp.id, name:pp.name, phone:pp.phone||'', before:ppBefore, after:ppAfter, at:at };
-    prepaidUse(pp, d.total, {table:tsheet.table, settleId:s.id, memo:String(cr.memo||'').trim()});
+    s.total=due;
+    s.prepaid={ id:pp.id, name:pp.name, phone:pp.phone||'', before:ppBefore, after:ppAfter, at:at,
+                used:ppUse, due:due };
+    if(ppShort>0){
+      var sm=(tsheet.shortPay==='현금'||tsheet.shortPay==='이체')?tsheet.shortPay:'카드';
+      s.shortPay={ method:sm, amount:ppShort };
+      s.method='선결제 차감+'+sm;
+      s.prepaid.short=ppShort;
+    }
+    prepaidUse(pp, ppUse, {table:tsheet.table, settleId:s.id, memo:String(cr.memo||'').trim()});
   }
   if(sp.length){ s.staffPhone=sp[0]; if(sn) s.staffName=sn; if(sp.length>1) s.staffPhones=sp; }
   /* v20.61 · #9465 합석한 테이블을 정산해도 계산완료 카드에 1+2 가 남게 저장한다 */
@@ -8924,13 +9039,41 @@ function doSettle(){
   /* v20.61 · #9465 정산하면 합석은 끝난다 — 카드·기록이 원래대로 돌아오게 기록을 지운다 */
   if(mgS.srcs.length) mergeRegClear(ui.ctStore,tsheet.table);
   save('settle',s); S.settles[s.id]=s;
+  /* v20.63 · #9643-1 이 정산으로 나눠 결제분을 소진 처리 — 다음 손님에게 이월되지 않는다(합석 포함) */
+  (d.pays||[]).forEach(function(ps){
+    var px=S.settles[ps&&ps.id];
+    if(px&&!px.consumedBy){ px.consumedBy=s.id; save('settle',px); }
+  });
   d.orders.forEach(function(o){ LS.del(K.order+o.id); delete S.orders[o.id]; });
   d.extras.forEach(function(x){ LS.del(K.extra+x.id); delete S.extras[x.id]; });
   svrNow();            /* v4 · 정산완료·테이블 비움을 다른 폰에 바로 알린다 */
   closeSheet();
   renderCounter(); updateTabCount();
-  var tail=pay==='외상'?(' · '+creditKindLabel(s.credit.kind)+' '+(crName)+' (미수)'):(pay==='선결제 차감'?(' · '+pp.name+' 잔액 '+won(s.prepaid.after)):'');
+  var tail=pay==='외상'?(' · '+creditKindLabel(s.credit.kind)+' '+(crName)+' (미수)')
+    :(pay==='선결제 차감'?(' · '+pp.name+' 차감 '+won(ppUse)+' · 잔액 '+won(s.prepaid.after)+(ppShort>0?(' · 차액 '+won(ppShort)+' '+((s.shortPay||{}).method||'카드')):'')):'');
   toast('테이블 '+((s.mergedFrom&&s.mergedFrom.label)||s.table)+' · '+won(s.total)+' '+s.method+' 정산 완료'+tail,'ok');
+}
+/* ═════════════════════ v20.63 · #9643-1 나눠 결제(금액 분할) 실행 ═════════════════════ */
+function payPartAmount(){
+  var d=tableData(ui.ctStore,tsheet.table);
+  var due=Math.max(0,Math.round(d.due!=null?d.due:(d.total-(d.paid||0))));
+  var amt=Math.round(Number(String(tsheet.splitAmt||'').replace(/[^0-9]/g,''))||0);
+  if(!amt){ toast('나눠서 받을 금액을 입력해 주세요'); return; }
+  if(amt>due){ toast('남은 금액 '+won(due)+'보다 클 수 없습니다'); return; }
+  var method=(tsheet.splitPay==='현금'||tsheet.splitPay==='이체')?tsheet.splitPay:'카드';
+  var at=new Date().toISOString(), ph='';
+  d.orders.forEach(function(o){ if(!ph&&o.phone) ph=o.phone; });
+  var t=tsheet.table;
+  var s={ id:uid('stl'), storeId:ui.ctStore, table:t, total:amt, count:1,
+          lines:[{name:'나눠 결제',qty:1,price:amt,src:'pay',at:at}],
+          at:at, method:method, phone:ph, partial:true };
+  save('settle',s); S.settles[s.id]=s;
+  try{ svrNow(); }catch(e){}
+  tsheet.splitOn=false; tsheet.splitAmt='';
+  renderTableSheet();
+  if(ui.role==='counter'){ try{ renderCounter(); }catch(e){} }
+  updateTabCount();
+  toast('테이블 '+t+' · '+won(amt)+' '+method+' 나눠 결제 · 남은 '+won(due-amt),'ok');
 }
 /* ═════════════════════ 정산완료 · 수정 ═════════════════════ */
 function settlesOf(storeId){
@@ -8946,7 +9089,7 @@ function settleTotal(s){ return sum(settleLines(s),function(l){ return (Number(l
 function settleCardHTML(s){
   var lines=byMenuOrder(settleLines(s),function(l){ return l.name; }), show=lines.slice(0,3), rest=lines.length-3;
   var d=new Date(s.at), cr=creditOf(s);
-  var pay=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.method||'카드');
+  var pay=cr?(creditKindLabel(cr.kind)+(cr.status==='paid'?' 수금완료':' 미수')):(s.partial?('나눠 결제 · '+(s.method||'카드')):(s.method||'카드'));
   var cls=cr?(cr.status==='paid'?'ok':'warn'):'';
   return '<button class="tbl" data-act="settleedit" data-v="'+s.id+'">'
     +'<div class="top"><span class="no merge'+((s.mergedFrom&&s.mergedFrom.label&&s.mergedFrom.label.indexOf('+')>=0)?' on':'')+'"><small>TABLE</small>'+esc((s.mergedFrom&&s.mergedFrom.label)||s.table)+'</span>'
@@ -9050,8 +9193,11 @@ function settleSheetHTML(){
       ? '<div class="confirmbar">정산을 취소하고 테이블 '+s.table+'로 되돌릴까요?'
         +'<button class="btn tiny" data-act="scancelno">취소</button>'
         +'<button class="btn tiny" data-act="scancelok" style="background:var(--tomato);color:#fff;border-color:var(--tomato)">정산 취소</button></div>'
-      : '<div class="btns"><button class="btn" data-act="scancel">정산 취소</button>'
-        +'<button class="btn primary" data-act="ssave">수정 저장</button></div>')
+      : (s.partial
+        ? '<div class="btns"><button class="btn" data-act="closesheet">닫기</button>'
+          +'<button class="btn primary" data-act="ssave">수정 저장</button></div>'
+        : '<div class="btns"><button class="btn" data-act="scancel">정산 취소</button>'
+          +'<button class="btn primary" data-act="ssave">수정 저장</button></div>'))
     +'</div>'
     +'<p class="hint" style="margin-top:8px">저장하면 이 정산 기록이 바로 갱신되고, 정산 취소하면 테이블이 주문 상태로 돌아갑니다.</p>';
 }
@@ -9097,7 +9243,7 @@ function saveSettle(){
   var lines=ssheet.lines.map(function(l){
     var o={ name:String(l.name||'').trim()||'항목',
              qty:Math.max(1,Math.round(Number(l.qty)||1)),
-             price:Math.max(0,Math.round(Number(l.price)||0)) };
+             price:(l.src==='pay')?Math.round(Number(l.price)||0):Math.max(0,Math.round(Number(l.price)||0)) };
     if(l.src) o.src=l.src;
     if(l.at) o.at=l.at;
     return o;
@@ -9117,7 +9263,16 @@ function saveSettle(){
 function cancelSettle(){
   var s=S.settles[ssheet.id];
   if(!s){ toast('정산 기록을 찾지 못했습니다'); return; }
-  var lines=settleLines(s);
+  var lines=settleLines(s).filter(function(l){ return !(Number(l.price)<0); });  /* 나눠 결제(음수) 줄은 손님 몫이 아니다 */
+  /* 이 정산으로 소진 처리했던 나눠 결제는 되살린다(테이블을 되돌리면 그 금액만큼 다시 남은 금액이 된다) */
+  Object.keys(S.settles).forEach(function(k){
+    var px=S.settles[k];
+    if(px&&px.consumedBy===s.id){ delete px.consumedBy; save('settle',px); }
+  });
+  /* 합석해서 정산한 기록을 되돌리면 합석 상태도 함께 되살린다(합석 테이블의 나눠 결제가 다시 계산에 들어오게) */
+  if(s.mergedFrom&&s.mergedFrom.srcs&&s.mergedFrom.srcs.length){
+    try{ mergeRegSet(s.storeId, s.table, s.mergedFrom.srcs, s.at||new Date().toISOString()); }catch(e){}
+  }
   var o={ id:uid('ord'), storeId:s.storeId, table:s.table, no:nextNo(s.storeId),
           items:lines.map(function(l){ return {mid:'',name:l.name,price:l.price,qty:l.qty}; }),
           memo:'정산 취소로 되돌림', source:'restore',
@@ -9612,7 +9767,7 @@ function ctOrderSheetHTML(){
     +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>테이블</b><span class="badge">'+ctOrder.table+'번</span></div>'
     +'<div class="cto-table">'+tbls+'</div></div>'
     +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+ctOrder.lines.length+'종 '+qty+'개</span></div>'
-    +(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')
+    +'<div class="addlines" id="ctoLines">'+(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')+'</div>'
     +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(ctOrderTotal())+'</b>'
     +(ctOrder.lines.length?'<button class="btn tiny" data-act="ctoreset" style="margin-left:auto">비우기</button>':'')+'</div></div>'
     +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">터치해서 담기</span></div>'
@@ -9633,6 +9788,7 @@ function renderCtOrderSheet(){
   var top=el.scrollTop||0;
   el.innerHTML=ctOrderSheetHTML();
   el.scrollTop=top;
+  var lb=$('#ctoLines'); if(lb) lb.scrollTop=lb.scrollHeight;   /* v20.63 · #9643-5 방금 담은 항목이 보이게 */
 }
 function addCtLine(m,qty){
   if(!m) return;
@@ -9782,7 +9938,7 @@ function kdsNewSheetHTML(){
     +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>테이블</b><span class="badge">'+kdsNew.table+'번</span></div>'
     +'<div class="cto-table">'+chips+'</div></div>'
     +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+kdsNew.lines.length+'종 '+qty+'개</span></div>'
-    +(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')
+    +'<div class="addlines" id="kdsLines">'+(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')+'</div>'
     +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(kdsNewTotal())+'</b>'
     +(kdsNew.lines.length?'<button class="btn tiny" data-act="kdsnewreset" style="margin-left:auto">비우기</button>':'')+'</div></div>'
     +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">손님 화면과 같은 ＋/−</span></div>'
@@ -9800,6 +9956,7 @@ function renderKdsNewSheet(){
   var top=el.scrollTop||0;
   el.innerHTML=kdsNewSheetHTML();
   el.scrollTop=top;
+  var lb=$('#kdsLines'); if(lb) lb.scrollTop=lb.scrollHeight;   /* v20.63 · #9643-5 */
 }
 function kdsNewSend(){
   var st=storeById(ui.kdsStore);
@@ -9844,7 +10001,7 @@ function ordEditHTML(){
     +'<span>접수 '+hhmmss(new Date(o.createdAt))+' · '+ago(o.createdAt)+'</span></span>'
     +'<span class="badge '+(o.confirmedAt?'ok':'warn')+'">'+(o.confirmedAt?'확인':'대기')+'</span></div>'
     +'<div class="sec-block"><div class="sb-head"><b>항목 · 수량</b><span class="badge">'+koed.lines.length+'종 '+qty+'개</span></div>'
-    +(lines||'<p class="hint">항목이 모두 빠졌습니다. 아래에서 메뉴를 담아 주세요.</p>')
+    +'<div class="addlines" id="koedLines">'+(lines||'<p class="hint">항목이 모두 빠졌습니다. 아래에서 메뉴를 담아 주세요.</p>')+'</div>'
     +'<div class="kline" style="margin-top:6px;padding-top:8px;border-top:1px dashed var(--line);border-bottom:0">'
     +'<div class="nm" style="font-weight:800">합계</div><div class="amt" style="font-weight:700">'+won(oedTotal())+'</div></div>'
     +'<p class="hint" style="margin-top:6px">− 로 0개가 되면 그 항목은 오더에서 빠집니다. 저장하면 카운터 테이블 합계·정산에 바로 반영됩니다.</p></div>'
@@ -13720,7 +13877,8 @@ function handleClick(e){
   if(act==='ctab'){ ui.ctab=v; renderCounter(); return; }
   if(act==='tablesheet'){
     tsheet={table:Number(v),pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},
-            credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:''};
+            credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
+            splitOn:false,splitAmt:'',splitPay:'카드',shortPay:'카드'};
     xtraReset();   /* v20.62 · #9576 새 테이블/새 추가는 0에서 시작 */
     splitReset(Number(v));
     openSheet(tableSheetHTML(),'table'); return;
@@ -13822,20 +13980,22 @@ function handleClick(e){
     tsheet.credit.kind=(v==='monthly')?'monthly':'credit'; tsheet.confirm=false; renderTableSheet(); return;
   }
   if(act==='ask'){
-    var dd0=tableData(ui.ctStore,tsheet.table);
     if((tsheet.pay||'카드')==='외상'){
       var c0=tsheet.credit||{};
       if(!String(c0.customer||'').trim()){ toast('외상 · 월결제 거래처/손님명을 입력해 주세요'); return; }
     }
-    if((tsheet.pay||'카드')==='선결제 차감'){
-      var p0=tsheet.prepaid?prepaidById(tsheet.prepaid):null;
-      if(!p0){ toast('선결제 고객을 먼저 골라 주세요'); return; }
-      if((Number(p0.balance)||0)<dd0.total){ toast('선결제 잔액이 부족합니다 · 부족액 '+won(dd0.total-(Number(p0.balance)||0))); return; }
-    }
-    tsheet.confirm=true; renderTableSheet(); return;
+    /* v20.63 · #9643-6 선결제는 여기서 막지 않는다 — 패널 안에서 고객 목록·차액 결제·닫기를 모두 보여 준다 */
+    tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); return;
   }
-  /* v20.62 · #9529-9 선결제 리스트에서 눌러 고르기 */
-  if(act==='ppselect'){ tsheet.prepaid=String(v||''); tsheet.confirm=false; renderTableSheet(); return; }
+  /* v20.62 · #9529-9 선결제 리스트에서 눌러 고르기 (v20.63 · #9643-6 고른 뒤에도 패널을 닫지 않는다) */
+  if(act==='ppselect'){ tsheet.prepaid=String(v||''); renderTableSheet(); return; }
+  if(act==='shortpay'){ tsheet.shortPay=v; renderTableSheet(); return; }
+  /* v20.63 · #9643-1 [계산] → 금액 나누기 */
+  if(act==='splitopen'){ tsheet.confirm=true; tsheet.splitOn=true; tsheet.splitAmt=''; renderTableSheet(); return; }
+  if(act==='splitoff'){ tsheet.splitOn=false; tsheet.splitAmt=''; renderTableSheet(); return; }
+  if(act==='splitpay'){ tsheet.splitPay=v; renderTableSheet(); return; }
+  if(act==='splitquick'){ tsheet.splitAmt=String(Number(v)||0); renderTableSheet(); return; }
+  if(act==='splitapply'){ payPartAmount(); return; }
   /* v20.62 · #9529-3 카운터 조정 전체 내역(시각순) */
   if(act==='cadjsheet'){ openSheet(cadjSheetHTML(),'cadj'); return; }
   if(act==='settlecancel'){ tsheet.confirm=false; renderTableSheet(); return; }
@@ -14259,8 +14419,6 @@ function handleClick(e){
   if(act==='spltoggle'){ splitToggle(v); renderSplitSheet(); return; }
   if(act==='spladd'){ splitStep(v,1); renderSplitSheet(); return; }
   if(act==='splsub'){ splitStep(v,-1); renderSplitSheet(); return; }
-  if(act==='splpay'){ split.pay=v; renderSplitSheet(); return; }
-  if(act==='splitpay'){ splitPay(); return; }
   if(act==='splitmove'){ splitMove(); return; }
   if(act==='splitshut'){ openSheet(tableSheetHTML(),'table'); return; }
   if(act==='qrguest'){ openGuest(Number(v)); return; }
@@ -14611,6 +14769,7 @@ function handleInput(e){
     saveSoon(function(){ save('store',st2s); });
     return;
   }
+  if(kind==='splitamt'){ tsheet.splitAmt=el.value; return; }
   if(kind==='ctomemo'){ ctOrder.memo=el.value; return; }
   if(kind==='koememo'){ koed.memo=el.value; return; }
   if(kind==='kdsnewmemo'){ kdsNew.memo=el.value; return; }
@@ -14823,7 +14982,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.62', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.63', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
