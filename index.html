@@ -1324,6 +1324,20 @@ button.tlock .tgo{margin-left:auto;flex:none;font-size:10px;font-weight:900;colo
 .menu-grid.staff-compact .sm-sec.smc5:before{background:#0d9488}
 .menu-grid.staff-compact .menu-row .sm-star-on{font-style:normal;color:var(--brass);margin-right:2px}
 .sm-row{display:flex;align-items:center;gap:6px;padding:7px 8px;border:1px solid var(--line);border-radius:11px;background:var(--card);margin-bottom:5px}
+/* v20.66 · #9853 표시/숨김 — 내 메뉴에만 적용되는 직원 개인 토글 */
+.sm-hide{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--pine);font-size:14px;flex:none;padding:0;line-height:1}
+.sm-hide.off{background:var(--tomato-soft);color:var(--tomato);border-color:color-mix(in srgb,var(--tomato) 40%,transparent);opacity:.85}
+.sm-row.hid{background:color-mix(in srgb,var(--card2) 70%,var(--card));border-style:dashed;opacity:.82}
+.sm-row.hid .sm-label{text-decoration:line-through;text-decoration-thickness:1px}
+.sm-hidtag{font-size:10px;font-weight:800;color:var(--tomato);background:var(--tomato-soft);border-radius:999px;padding:1px 6px;flex:none}
+.sm-hidbox{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 9px;padding:9px 11px;border:1px solid var(--line2);border-radius:12px;background:var(--card2)}
+.sm-hidbox b{font-size:12px}
+.sm-hidbox span{font-size:11px;color:var(--muted);flex:1 1 150px;min-width:0;line-height:1.45}
+.sm-hidbox .btn{height:28px;font-size:11px;padding:0 10px;flex:none}
+.ord-topcorner .svmini.svallbtn{border-color:color-mix(in srgb,var(--pine) 30%,var(--line))}
+.ord-topcorner .svmini.svallbtn.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.ct-topbar .svmini.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.ord-topcorner .svmini.svordchip.on{background:var(--brass);color:#fff;border-color:var(--brass)}
 .sm-star{width:30px;height:30px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--faint);font-size:15px;flex:none;padding:0;line-height:1}
 .sm-star.on{background:var(--brass-soft);color:var(--brass);border-color:var(--brass)}
 .sm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
@@ -2246,6 +2260,65 @@ html,body{overflow-x:clip;max-width:100%}
   #v-admin .tqrow .btns{grid-template-columns:1fr}
   .adminutils{justify-content:stretch}
   .adminutils .btn{flex:1 1 auto;justify-content:center}
+}
+
+/* ════════════ v20.66 · #9823 오늘 마감 1장 요약 (최종관리자 맨 위 한 장) ════════════ */
+.closecard{background:var(--card);border:1px solid var(--line);border-radius:16px;
+  padding:12px 13px 11px;box-shadow:var(--shadow);margin-bottom:9px;min-width:0;max-width:100%}
+.closecard .cc-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+.closecard .cc-title{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;min-width:0}
+.closecard .cc-title b{font-family:var(--disp);font-size:17px;letter-spacing:-.01em;white-space:nowrap}
+.closecard .cc-when{font-size:11px;font-weight:700;color:var(--muted);white-space:nowrap}
+.closecard .cc-nav{margin-left:auto;display:flex;align-items:center;gap:4px;flex-wrap:nowrap;flex:0 0 auto;min-width:0}
+.closecard .cc-nav .btn{height:28px;min-width:28px;padding:0 7px;font-size:11.5px}
+.closecard .cc-nav .btn.on{background:var(--pine);color:var(--pine-ink);border-color:transparent}
+.closecard .cc-nav .cc-date{font-family:var(--mono);font-size:11px;color:var(--ink);background:var(--card2);
+  border:1px solid var(--line);border-radius:8px;padding:4px 6px;line-height:1.2;height:28px;max-width:124px;min-width:0}
+.closecard .cc-hero{margin-top:9px;border-radius:13px;padding:11px 12px;color:var(--pine-ink);
+  background:var(--pine);background:linear-gradient(160deg,var(--pine),color-mix(in srgb,var(--pine) 76%,#000))}
+.closecard .cc-hero .lab{font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;
+  color:color-mix(in srgb,var(--pine-ink) 66%,transparent)}
+.closecard .cc-hero .v{display:flex;align-items:baseline;gap:5px;font-family:var(--mono);font-variant-numeric:tabular-nums;
+  letter-spacing:-.04em;font-size:clamp(22px,6.2vw,30px);line-height:1.15;margin-top:2px;overflow:hidden}
+.closecard .cc-hero .v small{font-family:var(--body);font-size:12px;font-weight:700;letter-spacing:0;
+  color:color-mix(in srgb,var(--pine-ink) 72%,transparent)}
+.closecard .cc-hero .foot{display:flex;gap:8px;flex-wrap:wrap;font-size:11px;margin-top:3px;
+  color:color-mix(in srgb,var(--pine-ink) 64%,transparent);font-variant-numeric:tabular-nums}
+.closecard .cc-sec{margin-top:10px;min-width:0}
+.closecard .cc-sec > .h{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:800;letter-spacing:.05em;
+  color:var(--muted);text-transform:uppercase;padding-bottom:2px;min-width:0}
+.closecard .cc-sec > .h b{margin-left:auto;font-family:var(--mono);font-size:12px;letter-spacing:0;text-transform:none;
+  color:var(--ink);font-variant-numeric:tabular-nums;flex:none}
+.closecard .cc-list{display:grid;grid-template-columns:1fr;min-width:0}
+.closecard .cc-row{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px dashed var(--line);min-width:0}
+.closecard .cc-k{font-size:12.5px;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.closecard .cc-n{font-family:var(--mono);font-size:10.5px;color:var(--faint);flex:none;font-variant-numeric:tabular-nums}
+.closecard .cc-a{margin-left:auto;font-family:var(--mono);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;
+  letter-spacing:-.02em;text-align:right;flex:none}
+.closecard .plus,.closecard .cc-a.plus,.closecard .cc-sec > .h b.plus{color:var(--ok)}
+.closecard .minus,.closecard .cc-a.minus,.closecard .cc-sec > .h b.minus{color:var(--tomato)}
+.closecard .cc-a.dim{color:var(--faint);font-weight:400}
+.closecard .cc-tabs{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.closecard .cc-tab{font-family:var(--mono);font-size:10.5px;border:1px solid var(--line);background:var(--card2);
+  border-radius:7px;padding:2px 6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.closecard .cc-tab.hot{border-color:color-mix(in srgb,var(--tomato) 42%,transparent);color:var(--tomato);background:var(--tomato-soft)}
+.closecard .cc-empty{font-size:11.5px;color:var(--faint);padding:5px 0;border-top:1px dashed var(--line)}
+.closecard .cc-note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.closecard .cc-note b{font-family:var(--mono);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+@media (max-width:430px){
+  .closecard .cc-nav{margin-left:0;width:auto;justify-content:flex-start;gap:5px}
+  .closecard .cc-nav .cc-date{flex:0 1 auto;max-width:132px;min-width:0}
+}
+@media (min-width:768px){
+  .closecard{padding:15px 17px 13px}
+  .closecard .cc-title b{font-size:19px}
+  .closecard .cc-list{grid-template-columns:1fr 1fr;column-gap:20px}
+  .closecard .cc-k{font-size:14px}
+  .closecard .cc-a{font-size:15px}
+  .closecard .cc-hero .v{font-size:33px}
+  .closecard .cc-hero .lab{font-size:11.5px}
+  .closecard .cc-hero .foot{font-size:12.5px}
+  .closecard .cc-note{font-size:12px}
 }
 
 /* v17 · 음성 말투 학습 칩 */
@@ -3265,6 +3338,7 @@ var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', c
          geo:{state:'unknown'}, sessWifi:false, sessSimOutside:false,
          hqLogin:false, hqIn:false,
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
+         closeDay:'',
          unlocked:{counter:false,admin:false} };
 var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
@@ -6058,7 +6132,12 @@ var SMENU_PREFIX='hos.smenu.v1.';
 var SMENU_GROUP_PRESETS=['메인','사이드','음료','주류'];
 var SMENU_COLOR_KEYS=['smc1','smc2','smc3','smc4','smc5'];
 var serveMenuDraftGroup='';
-function serveMenuActive(){ return !ui.guest && ui.role==='orderer' && !orderEditOn(); }
+function serveMenuActive(){ return !ui.guest && ui.role==='orderer' && !orderEditOn() && !ui.svAll; }
+/* v20.66 · #9853·#9865 서빙 화면 토글
+   · serveAllOn()       = '전체 메뉴' 보기 중 — 가게 기본 메뉴판(S.menu) 순서 그대로, 숨김 무시
+   · serveOrderEditOn() = '↕ 순서편집' — 이 직원(기기)의 서빙 메뉴 순서를 바꾸는 중(가게 메뉴판은 그대로) */
+function serveAllOn(){ return !ui.guest && ui.role==='orderer' && !!ui.svAll; }
+function serveOrderEditOn(){ return !ui.guest && ui.role==='orderer' && !!ui.svOrderEdit; }
 function serveMenuUserKey(){
   var nm=(typeof staffNickname==='function'?staffNickname():'')||'';
   if(nm) return 'u:'+String(nm);
@@ -6074,6 +6153,7 @@ function serveMenuProfile(storeId){
   if(!p||typeof p!=='object') p={};
   if(!Array.isArray(p.order)) p.order=[];
   if(!p.fav||typeof p.fav!=='object') p.fav={};
+  if(!p.hide||typeof p.hide!=='object') p.hide={};
   if(!p.label||typeof p.label!=='object') p.label={};
   if(!p.group||typeof p.group!=='object') p.group={};
   if(!Array.isArray(p.groups)) p.groups=[];
@@ -6101,13 +6181,16 @@ function serveMenuColorOf(name){
   var h=0; for(var i=0;i<s.length;i++){ h=(h*31+s.charCodeAt(i))>>>0; }
   return SMENU_COLOR_KEYS[h%SMENU_COLOR_KEYS.length];
 }
-/* 이 메뉴판(필터된 목록)을 직원의 순서·즐겨찾기·구분으로 배치한다 */
-function serveMenuLayout(storeId,list){
+/* 이 메뉴판(필터된 목록)을 직원의 순서·즐겨찾기·구분으로 배치한다
+   opt.includeHidden=true 이면 '숨김'한 메뉴도 포함(설정 시트·전체 메뉴에서만) */
+function serveMenuLayout(storeId,list,opt){
+  opt=opt||{};
   var prof=serveMenuProfile(storeId), byId={};
-  (list||[]).forEach(function(m,i){ byId[m.id]=i; });
+  var src=(list||[]).filter(function(m){ return opt.includeHidden || !(prof.hide&&prof.hide[m.id]); });
+  src.forEach(function(m,i){ byId[m.id]=i; });
   var seen={}, seq=[];
-  prof.order.forEach(function(id){ if(byId[id]!==undefined&&!seen[id]){ seen[id]=1; seq.push(list[byId[id]]); } });
-  (list||[]).forEach(function(m){ if(!seen[m.id]){ seen[m.id]=1; seq.push(m); } });
+  prof.order.forEach(function(id){ if(byId[id]!==undefined&&!seen[id]){ seen[id]=1; seq.push(src[byId[id]]); } });
+  (src||[]).forEach(function(m){ if(!seen[m.id]){ seen[m.id]=1; seq.push(m); } });
   var favs=[], rest=[];
   seq.forEach(function(m){ if(prof.fav&&prof.fav[m.id]) favs.push(m); else rest.push(m); });
   var sections=[];
@@ -6124,9 +6207,15 @@ function serveMenuLayout(storeId,list){
   });
   return { prof:prof, seq:seq, favs:favs, rest:rest, sections:sections };
 }
-/* 설정 시트용 — 화면의 카테고리 필터와 무관하게 전체 서빙 메뉴 순서 */
-function serveMenuAllLayout(storeId){
-  return serveMenuLayout(storeId, ordererMenu());
+/* 설정 시트·내 메뉴가 함께 보는 기본 목록 — 가게 메뉴판 순서 + 가게 정책(음료 셀프) 필터 */
+function serveMenuBaseList(storeId){
+  var self=drinkSelfOn(storeId||ui.store);
+  return ordererMenu().filter(function(m){ return !(self&&isDrinkItem(m)); });
+}
+/* 설정 시트용 — 화면의 카테고리 필터와 무관하게 전체 서빙 메뉴 순서(숨김 포함) */
+function serveMenuAllLayout(storeId,opt){
+  var o=opt||{}; o.includeHidden=true;
+  return serveMenuLayout(storeId, serveMenuBaseList(storeId), o);
 }
 function serveMenuEnsureOrder(prof,all){
   var exist={}, out=[], seen={};
@@ -6137,11 +6226,25 @@ function serveMenuEnsureOrder(prof,all){
   return out;
 }
 function serveMenuToggleFav(storeId,id){
-  var prof=serveMenuProfile(storeId), all=ordererMenu();
+  var prof=serveMenuProfile(storeId), all=serveMenuBaseList(storeId);
   serveMenuEnsureOrder(prof,all);
   if(prof.fav[id]) delete prof.fav[id]; else prof.fav[id]=1;
   serveMenuSaveProfile(storeId,prof);
   return !!prof.fav[id];
+}
+/* v20.66 · #9853 '표시 / 숨김' — 이 직원(기기)의 내 메뉴에만 적용(가게 메뉴판 불변) */
+function serveMenuHiddenOf(prof,id){ return !!(prof&&prof.hide&&prof.hide[id]); }
+function serveMenuToggleHide(storeId,id){
+  var prof=serveMenuProfile(storeId);
+  serveMenuEnsureOrder(prof,serveMenuBaseList(storeId));
+  if(prof.hide[id]) delete prof.hide[id]; else prof.hide[id]=1;
+  serveMenuSaveProfile(storeId,prof);
+  return !!prof.hide[id];
+}
+function serveMenuHiddenCount(storeId,prof){
+  var p=prof||serveMenuProfile(storeId), n=0;
+  serveMenuBaseList(storeId).forEach(function(m){ if(p.hide&&p.hide[m.id]) n++; });
+  return n;
 }
 function serveMenuSetLabel(storeId,id,label){
   var prof=serveMenuProfile(storeId);
@@ -6174,10 +6277,10 @@ function serveMenuDelGroup(storeId,name){
   serveMenuSaveProfile(storeId,prof);
 }
 /* dir -1 위로 / +1 아래로 — 같은 묶음(즐겨찾기·같은 구분) 안에서 이웃과 순서를 맞바꾼다 */
-function serveMenuMove(storeId,id,dir){
-  var all=ordererMenu(), prof=serveMenuProfile(storeId);
+function serveMenuMove(storeId,id,dir,opt){
+  var all=serveMenuBaseList(storeId), prof=serveMenuProfile(storeId);
   serveMenuEnsureOrder(prof,all);
-  var lay=serveMenuLayout(storeId,all), target=null, bucket=null;
+  var lay=serveMenuLayout(storeId,all,opt||null), target=null, bucket=null;
   lay.sections.forEach(function(sec){
     for(var i=0;i<sec.items.length;i++){ if(sec.items[i].id===id){ target=sec.items[i]; bucket=sec.items; break; } }
   });
@@ -6191,9 +6294,10 @@ function serveMenuMove(storeId,id,dir){
   return true;
 }
 function serveMenuSummary(storeId){
-  var prof=serveMenuProfile(storeId), fav=0, lab=0, grp=0;
-  ordererMenu().forEach(function(m){ if(prof.fav[m.id]) fav++; if(String(prof.label[m.id]||'').trim()) lab++; if(String(prof.group[m.id]||'').trim()) grp++; });
-  return {fav:fav, label:lab, group:grp, custom:!!(fav||lab||grp||prof.groups.length)};
+  var prof=serveMenuProfile(storeId), fav=0, lab=0, grp=0, hid=0, base=serveMenuBaseList(storeId);
+  base.forEach(function(m){ if(prof.fav[m.id]) fav++; if(String(prof.label[m.id]||'').trim()) lab++; if(String(prof.group[m.id]||'').trim()) grp++; if(serveMenuHiddenOf(prof,m.id)) hid++; });
+  return {fav:fav, label:lab, group:grp, hide:hid, total:base.length,
+          custom:!!(fav||lab||grp||hid||prof.groups.length)};
 }
 function serveMenuSheetHTML(){
   var storeId=ui.store, prof=serveMenuProfile(storeId);
@@ -6205,7 +6309,7 @@ function serveMenuSheetHTML(){
     return '<span class="sm-gchip">'+esc(g)+(isCustom?'<button data-act="smgdel" data-v="'+esc(g)+'" aria-label="'+esc(g)+' 구분 삭제">×</button>':'')+'</span>';
   }).join('');
   var rows=lay.sections.map(function(sec){
-    var secHead=sec.name?'<div class="sm-sec'+(sec.fav?' fav':'')+(sec.color?' '+sec.color:'')+'"><span>'+esc(sec.name)+'</span><i></i></div>':'';
+    var secHead=sec.name?'<div class="sm-sec'+(sec.fav?' fav':'')+(sec.color?' '+sec.color:'')+'"'+'><span>'+esc(sec.name)+'</span><i></i></div>':'';
     return secHead+sec.items.map(function(m,i){
       var curGroup=String(prof.group[m.id]||'');
       var gopts='<option value="">구분 없음</option>'+groups.map(function(g){
@@ -6213,11 +6317,15 @@ function serveMenuSheetHTML(){
       }).join('');
       var lab=String(prof.label[m.id]||'');
       var isFav=!!prof.fav[m.id];
-      return '<div class="sm-row" data-mid="'+esc(m.id)+'">'
+      var isHid=serveMenuHiddenOf(prof,m.id);
+      var shown=i;
+      return '<div class="sm-row'+(isHid?' hid':'')+'" data-mid="'+esc(m.id)+'">'
+        +'<button class="sm-hide'+(isHid?' off':'')+'" data-act="smhide" data-v="'+esc(m.id)+'" aria-pressed="'+(isHid?'false':'true')+'" aria-label="'+esc(m.name)+(isHid?' 내 메뉴에 다시 표시':' 내 메뉴에서 숨김')+'" title="'+(isHid?'다시 표시':'내 메뉴에서 숨김')+'">'+(isHid?'🙈':'👁')+'</button>'
         +'<button class="sm-star'+(isFav?' on':'')+'" data-act="smfav" data-v="'+esc(m.id)+'" aria-pressed="'+(isFav?'true':'false')+'" aria-label="'+esc(m.name)+' 즐겨찾기">'+(isFav?'★':'☆')+'</button>'
         +'<div class="sm-main">'
           +'<input class="input sm-label" data-input="smlabel" data-v="'+esc(m.id)+'" maxlength="12" value="'+esc(lab)+'" placeholder="'+esc(staffShortName(m))+'" aria-label="'+esc(m.name)+' 서빙 표시명">'
           +'<div class="sm-sub"><span class="sm-def">실제 메뉴 · '+esc(m.name)+' · '+won(m.price)+'</span>'
+            +(isHid?'<span class="sm-hidtag">내 메뉴 숨김</span>':'')
             +'<select class="input sm-gsel" data-act="smgroup" data-v="'+esc(m.id)+'" aria-label="'+esc(m.name)+' 메뉴 구분">'+gopts+'</select></div>'
         +'</div>'
         +'<div class="ordmove">'
@@ -6227,15 +6335,18 @@ function serveMenuSheetHTML(){
         +'</div>';
     }).join('');
   }).join('');
+  var total=serveMenuBaseList(storeId).length, hid=serveMenuHiddenCount(storeId,prof);
   return '<div class="sheet-head"><div><h3>🍱 서빙 메뉴 설정</h3><div class="sub">'+esc(user)+' · 이 직원(기기)에게만 적용 · 주방·카운터·손님 화면은 그대로</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<p class="hint" style="margin:2px 0 8px">기본은 가게 메뉴판 그대로 가져오고, 여기서 바꾼 <b>메뉴 구분·즐겨찾기·순서·표시명</b>은 <b>이 직원(기기)에만</b> 저장됩니다. 주방·카운터로 보내는 주문에는 실제 메뉴 이름이 그대로 남습니다.</p>'
+    +'<p class="hint" style="margin:2px 0 8px">기본은 가게 메뉴판 그대로 가져오고, 여기서 바꾼 <b>메뉴 구분·즐겨찾기·순서·표시명·표시/숨김</b>은 <b>이 직원(기기)에만</b> 저장됩니다. 주방·카운터로 보내는 주문에는 실제 메뉴 이름이 그대로 남습니다.</p>'
+    +'<div class="sm-hidbox"><b>👁 표시 / 🙈 숨김</b><span>내 메뉴에는 <b>'+(total-hid)+'개</b>만 보입니다 · 숨겨도 <b>전체 메뉴</b>에서 언제든 다시 꺼낼 수 있습니다</span>'
+      +'<button class="btn small" data-act="svall" data-v="1">전체 메뉴 보기</button></div>'
     +'<div class="sec-block"><div class="sb-head"><b>메뉴 구분</b><span class="badge">'+groups.length+'개</span></div>'
       +'<div class="sm-glist">'+gchips+'</div>'
       +'<div class="xpickrow"><input class="input" data-input="smgnew" maxlength="10" placeholder="새 구분 이름 (예: 추천)" value="'+esc(serveMenuDraftGroup)+'">'
       +'<button class="btn small" data-act="smgadd">＋ 구분 추가</button></div></div>'
-    +'<div class="sec-block"><div class="sb-head"><b>메뉴 목록</b><span class="badge">'+ordererMenu().length+'개</span></div>'
-      +'<p class="hint" style="margin:0 0 6px">★ 를 누르면 <b>맨 위 즐겨찾기</b>로 · <b>↑↓</b> 로 순서 · 이름칸에서 <b>서빙 표시명</b> · 오른쪽에서 <b>메뉴 구분</b>을 고릅니다.</p>'
+    +'<div class="sec-block"><div class="sb-head"><b>메뉴 목록 (전체 메뉴 '+total+'개)</b><span class="badge">'+(total-hid)+'개 표시 · '+hid+'개 숨김</span></div>'
+      +'<p class="hint" style="margin:0 0 6px">여기서는 <b>숨긴 메뉴까지 모두</b> 보입니다 · 맨 앞 <b>👁/🙈</b> 로 표시·숨김, <b>★</b> 로 맨 위 즐겨찾기, <b>↑↓</b> 로 순서, 이름칸에서 <b>서빙 표시명</b>, 오른쪽에서 <b>메뉴 구분</b>을 고릅니다.</p>'
       +rows+'</div>'
     +'<div class="actions" style="margin-top:10px;display:flex;gap:6px">'
       +'<button class="btn" data-act="smreset">기본값으로 초기화</button>'
@@ -6269,8 +6380,9 @@ function renderMenu(){
   var notice=ui.guest?noticeHTML(storeById(ui.store),false):'';
   /* v20.64 · #9681 서빙(직원) 화면에서만 직원별 즐겨찾기·구분·순서·표시명 적용 */
   var serveCustom=staffView&&serveMenuActive();
+  var svEdit=serveCustom&&serveOrderEditOn();
   var prof=serveCustom?serveMenuProfile(ui.store):null;
-  function rowHTML(m){
+  function rowHTML(m,idx,len){
     var q=ui.cart[m.id]||0;
     var right;
     if(ord){
@@ -6278,6 +6390,11 @@ function renderMenu(){
       right='<div class="ordmove">'
         +'<button data-act="orderup" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 위로"'+(mi<=0?' disabled':'')+'>↑</button>'
         +'<button data-act="orderdown" data-v="'+m.id+'" aria-label="'+esc(m.name)+' 아래로"'+(mi<0||mi>=seq.length-1?' disabled':'')+'>↓</button></div>';
+    }else if(svEdit){
+      /* v20.66 · #9853 ↑ ↓ 는 이 직원(기기)의 서빙 메뉴 순서만 바꿉니다 — 가게 메뉴판은 그대로 */
+      right='<div class="ordmove">'
+        +'<button data-act="svmove" data-v="'+m.id+'" data-d="-1" aria-label="'+esc(m.name)+' 위로"'+(idx<=0?' disabled':'')+'>↑</button>'
+        +'<button data-act="svmove" data-v="'+m.id+'" data-d="1" aria-label="'+esc(m.name)+' 아래로"'+(len&&idx>=len-1?' disabled':'')+'>↓</button></div>';
     }else if(m.soldout){
       right='<span class="soldout">품절</span>';
     }else if(q){
@@ -6285,10 +6402,10 @@ function renderMenu(){
     }else{
       right='<button class="addbtn" data-act="add" data-v="'+m.id+'" aria-label="담기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>';
     }
-    var rowAct=(!ord&&!m.soldout&&!q)?' data-act="add" data-v="'+m.id+'"':'';
+    var rowAct=(!ord&&!svEdit&&!m.soldout&&!q)?' data-act="add" data-v="'+m.id+'"':'';
     var lab=staffView?(serveCustom?serveMenuLabelOf(m,prof):staffShortName(m)):m.name;
     var favStar=(serveCustom&&prof.fav[m.id])?'<i class="sm-star-on">★</i>':'';
-    return '<div class="menu-row'+(q&&!ord?' in':'')+(m.soldout?' off':'')+(ord?' ordedit':'')+'"'+rowAct+'>'
+    return '<div class="menu-row'+(q&&!ord&&!svEdit?' in':'')+(m.soldout?' off':'')+((ord||svEdit)?' ordedit':'')+'"'+rowAct+' data-mid="'+esc(m.id)+'">'
       +(staffView?'':dishThumb(m))
       +'<div class="menu-info"><b>'+favStar+esc(lab)+'</b><span>'+esc(m.desc)+'</span><div class="price">'+won(m.price)+'</div></div>'
       +right+'</div>';
@@ -6298,10 +6415,14 @@ function renderMenu(){
     var lay=serveMenuLayout(ui.store,list);
     body=lay.sections.map(function(sec){
       var head=sec.name?'<div class="sm-sec'+(sec.fav?' fav':'')+(sec.color?' '+sec.color:'')+'"><span>'+esc(sec.name)+'</span><i></i></div>':'';
-      return head+sec.items.map(rowHTML).join('');
+      return head+sec.items.map(function(m,i){ return rowHTML(m,i,sec.items.length); }).join('');
     }).join('');
+    if(!body){
+      /* 숨김만 남았을 때 — 바로 전체 메뉴로 나가거나 설정에서 다시 켜게 */
+      body='<div class="empty"><b>내 메뉴에 보이는 항목이 없어요</b>위 <b>🗂 전체 메뉴</b> 로 가게 메뉴판을 모두 보거나, ⚙️ 설정 → 메뉴 설정에서 👁 로 다시 켜세요</div>';
+    }
   }else{
-    body=list.map(rowHTML).join('');
+    body=list.map(function(m,i){ return rowHTML(m,i,list.length); }).join('');
   }
   $('#menuGrid').innerHTML=notice+(body||'<div class="empty"><b>메뉴가 없어요</b>카운터 메뉴 관리에서 추가해 보세요</div>');
 }
@@ -6738,8 +6859,14 @@ function soundPickSheetHTML(title,sub,cur,act){
 function staffTopCornerHTML(){
   if(serveVoiceBlocked()) return '';
   /* v20.58 · 주문자(서빙) 화면 맨 위는 '서빙 · ⚙️ 설정' 한 줄만 —
-     상단 칩(↕ 순서편집·📢 공지·🔊 소리·👤 담당 직원)은 ⚙️ 설정 안으로 접어 한 줄로 유지한다. */
-  return '<button class="svmini stgchip" data-act="staffsettings" aria-label="서빙 화면 설정 · 순서편집 · 공지 · 소리 · 담당 직원">⚙️ 설정</button>';
+     상단 칩(↕ 순서편집·📢 공지·🔊 소리·👤 담당 직원)은 ⚙️ 설정 안으로 접어 한 줄로 유지한다.
+     v20.66 · #9853·#9865 바로 옆에 '내 메뉴 / 전체 메뉴' 하나 — 못 찾는 메뉴는 여기서 바로 꺼낸다. */
+  var allOn=serveAllOn(), editOn=serveOrderEditOn();
+  return '<button class="svmini svallbtn'+(allOn?' on':'')+'" data-act="svall" data-v="'+(allOn?'0':'1')+'"'
+      +' aria-pressed="'+(allOn?'true':'false')+'" aria-label="'+(allOn?'내 메뉴로 돌아가기':'전체 메뉴 보기 — 가게 기본 메뉴판 순서')+'">'
+      +(allOn?'🗂 전체 메뉴':'🗂 전체 메뉴')+'</button>'
+    +(editOn?'<button class="svmini svordchip on" data-act="orderedit" aria-pressed="true" aria-label="내 메뉴 순서 편집 끝내기">↕ 편집 끝내기</button>':'')
+    +'<button class="svmini stgchip" data-act="staffsettings" aria-label="서빙 화면 설정 · 순서편집 · 공지 · 소리 · 담당 직원">⚙️ 설정</button>';
 }
 /* ⚙️ 설정 시트 — 예전 상단 칩들(순서편집·공지·소리·담당 직원)을 한 곳에 모았다 */
 function staffSettingsSheetHTML(){
@@ -6748,10 +6875,11 @@ function staffSettingsSheetHTML(){
   var locked=(typeof staffNickLocked==='function'&&staffNickLocked());
   var hasNotice=!!staffNoticeText(st);
   var ordOn=(typeof orderEditOn==='function'&&orderEditOn());
-  var ordLocked=(typeof deviceLocked==='function'&&deviceLocked());
-  var ordRow=ordLocked
-    ? '<div class="stgrow off"><span class="stgic">↕</span><span class="stgtx"><b>메뉴 순서편집</b><span>전용 기기 모드에서는 최종관리자만 바꿀 수 있습니다</span></span><span class="stglk">🔒 관리자</span></div>'
-    : '<button class="stgrow'+(ordOn?' on':'')+'" data-act="orderedit" aria-pressed="'+(ordOn?'true':'false')+'"><span class="stgic">↕</span><span class="stgtx"><b>메뉴 순서편집</b><span>'+(ordOn?'편집 중 · 메뉴의 ↑ ↓ 로 순서를 바꾸세요':'켜면 메뉴 카드에 ↑ ↓ 가 나와 바로 순서를 바꿉니다')+'</span></span><span class="stgck">'+(ordOn?'✓':'›')+'</span></button>';
+  /* v20.66 · #9853 서빙 화면의 순서편집은 '내 서빙 메뉴' 순서만 바꾼다 — 가게 메뉴판은 그대로라
+     잠긴 서빙 기기에서도 직원이 자기 화면은 정리할 수 있게 막지 않는다. */
+  var svEditOn=(typeof serveOrderEditOn==='function'&&serveOrderEditOn());
+  var ordRow='<button class="stgrow'+(svEditOn?' on':'')+'" data-act="orderedit" aria-pressed="'+(svEditOn?'true':'false')+'"><span class="stgic">↕</span><span class="stgtx"><b>내 메뉴 순서편집</b><span>'+(svEditOn?'편집 중 · 메뉴의 ↑ ↓ 로 순서를 바꾸세요 (이 직원·기기에만 저장)':'켜면 메뉴 카드에 ↑ ↓ 가 나와 내 서빙 메뉴 순서를 바꿉니다 · 가게 메뉴판은 그대로')+'</span></span><span class="stgck">'+(svEditOn?'✓':'›')+'</span></button>';
+  var svAllRow='<button class="stgrow'+(serveAllOn()?' on':'')+'" data-act="svall" data-v="'+(serveAllOn()?'0':'1')+'"><span class="stgic">🗂</span><span class="stgtx"><b>'+(serveAllOn()?'전체 메뉴 보는 중':'전체 메뉴 보기')+'</b><span>'+(serveAllOn()?'가게 기본 메뉴판 순서 · 내 메뉴로 돌아가기':'숨긴 메뉴까지 가게 기본 순서로 모두 보기')+'</span></span><span class="stgck">›</span></button>';
   var staffRow=locked&&nm
     ? '<div class="stgrow"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원 · '+esc(nm)+'</b><span>등록된 닉네임은 이 기기에서 바꿀 수 없습니다 · 최종관리자가 변경합니다</span></span><span class="stglk">🔒 관리자 변경</span></div>'
     : '<button class="stgrow" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원'+(nm?' · '+esc(nm):'')+'</b><span>'+(nm?((typeof staffNeedAdmin==='function'&&staffNeedAdmin())?'이미 등록됨 · 변경은 최종관리자 비밀번호가 필요합니다':'이 기기에서 넣는 주문에 담당 직원으로 남습니다'):'닉네임을 등록하면 주문에 누가 넣었는지 남습니다')+'</span></span><span class="stgck">'+(nm?'🔒':'›')+'</span></button>';
@@ -6759,8 +6887,9 @@ function staffSettingsSheetHTML(){
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="stglist">'
     +ordRow
-    +'<button class="stgrow" data-act="servemenuopen" aria-label="서빙 메뉴 설정 · 메뉴 구분 · 즐겨찾기 · 순서 · 표시명">'
-      +'<span class="stgic">🍱</span><span class="stgtx"><b>메뉴 설정</b><span>메뉴 구분 · 즐겨찾기 · 순서 · 서빙 표시명 — 이 직원(기기)에게만</span></span><span class="stgck">›</span></button>'
+    +svAllRow
+    +'<button class="stgrow" data-act="servemenuopen" aria-label="서빙 메뉴 설정 · 메뉴 구분 · 즐겨찾기 · 순서 · 표시명 · 표시/숨김">'
+      +'<span class="stgic">🍱</span><span class="stgtx"><b>메뉴 설정</b><span>메뉴 구분 · 즐겨찾기 · 순서 · 표시명 · 표시/숨김 — 이 직원(기기)에게만</span></span><span class="stgck">›</span></button>'
     +'<button class="stgrow" data-act="staffnoticeview"'+(hasNotice?'':' disabled')+'><span class="stgic">📢</span><span class="stgtx"><b>공지 보기</b><span>'+(hasNotice?'최종관리자가 보낸 직원 공지':'지금은 등록된 공지가 없습니다')+'</span></span><span class="stgck">›</span></button>'
     +'<button class="stgrow" data-act="staffsndsheet"><span class="stgic">'+(staffSoundId()==='off'?'🔇':'🔊')+'</span><span class="stgtx"><b>주문 접수 소리</b><span>'+esc(staffSoundLabel())+' · 무음 / 똑똑 / 딩 / 톡</span></span><span class="stgck">›</span></button>'
     +staffRow
@@ -12501,6 +12630,188 @@ function deviceAdminHTML(){
     +'<p class="hint" style="margin-top:8px">닉네임은 입력한 뒤 <b>💾 닉네임 저장</b>을 누르면 이 자리에서 바로 바뀝니다(팝업 없음). <b>강제 해제</b>는 한 번 더 <b>정말 해제</b>를 눌러야 확정되고, 그 기기는 즉시 잠김니다 — <b>해제 풀기</b>를 누르기 전에는 재로그인도 막힙니다. 지금 보고 있는 이 기기는 실수 방지를 위해 해제할 수 없습니다.</p>'
     +'</div></details>';
 }
+/* ═════════════════ v20.66 · #9823 오늘 마감 1장 요약 (Daily Closing Summary) ═════════════════
+   최종관리자(#v-admin) 맨 위 한 장 — 영업을 닫기 전에 사장이 마지막으로 보는 숫자.
+   ① 오늘 총매출·정산 건수  ② 결제수단별(카드·현금·계좌이체·외상·선결제 차감 · 선결제 차감+카드 같은 혼합 결제는 금액을 나눠 담는다)
+   ③ 카운터 조정·취소 총액(증액 / 감액 / 그중 오더취소)  ④ 미정산 대기 테이블(닫기 전에 남은 테이블이 있는지) */
+var CLOSE_PAY_ORDER=['카드','현금','이체','외상','선결제 차감'];
+function closePayKey(m){
+  var s=String(m||'').trim();
+  if(!s) return '카드';
+  if(s==='계좌이체'||s==='송금'||s==='이체') return '이체';
+  return s;
+}
+function closePayLabel(k){ return (k==='이체')?'계좌이체':String(k||'카드'); }
+function closeDayGet(){
+  var d=String(ui.closeDay||'');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:dkey(new Date());
+}
+function closeDaySet(day){
+  var d=String(day||''), tk=dkey(new Date());
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d=tk;
+  if(d>tk) d=tk;                  /* 오늘 이후(미래) 마감은 열지 않는다 */
+  ui.closeDay=d;
+  saveUI();
+  return ui.closeDay;
+}
+function closeSettlesOf(storeId, day){
+  return settlesOf(storeId).filter(function(s){ return dkey(new Date(s.at))===day; })
+    .sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
+}
+/* 한 정산이 실제로 어느 수단으로 얼마씩 들어왔는지 조각들로 나눈다 —
+   선결제 차감 + 차액(카드/현금/이체) 혼합 결제도 두 수단에 금액이 정확히 갈리고 합은 정산 금액과 같다. */
+function closeTendersOf(s){
+  var amt=Math.max(0,Math.round(settleTotal(s)||0)), out=[], rest=0;
+  if(s&&s.prepaid){
+    var used=Math.max(0,Math.round(Number(s.prepaid.used)||0));
+    if(used>amt) used=amt;
+    var shortA=Math.max(0,Math.round(Number((s.shortPay||{}).amount)||0));
+    if(shortA>amt-used) shortA=Math.max(0,amt-used);
+    if(used>0) out.push({key:'선결제 차감', amount:used, count:1});
+    if(shortA>0) out.push({key:closePayKey((s.shortPay||{}).method||'카드'), amount:shortA, count:1});
+    rest=amt-used-shortA;
+    if(rest>0){   /* 정산 수정으로 금액이 늘어난 옛 기록 보정 — 남는 금액은 실제 결제 수단으로 */
+      var rk=closePayKey((s.shortPay||{}).method||String(s.method||'').split('+').pop());
+      out.push({key:(rk==='선결제 차감'?'카드':rk), amount:rest, count:0});
+    }
+  } else if(amt>0){
+    var seg=String((s&&s.method)||'카드').split('+').map(function(x){ return String(x).trim(); }).filter(Boolean);
+    out.push({key:closePayKey(seg.length>1?seg[seg.length-1]:((s&&s.method)||'카드')), amount:amt, count:1});
+  }
+  return out;
+}
+/* 아직 정산하지 않은 테이블 — 합석으로 흠수된 테이블은 대표 테이블에서 한 번만 센다 */
+function closeUnpaidOf(storeId){
+  var child=mergedChildMap(storeId), list=[], amount=0;
+  liveTables(storeId).forEach(function(x){
+    var t=Number(x.table)||0;
+    if(!t||child[t]) return;
+    var due=Math.max(0,Math.round((x.d&&x.d.due)||0));
+    if(due<=0) return;
+    list.push({table:t, due:due});
+    amount+=due;
+  });
+  list.sort(function(a,b){ return a.table-b.table; });
+  return {count:list.length, amount:amount, list:list};
+}
+function closeSummaryOf(storeId, day){
+  storeId=storeId||ui.adminStore;
+  day=day||closeDayGet();
+  var list=closeSettlesOf(storeId,day), map={}, order=CLOSE_PAY_ORDER.slice();
+  var total=0, qty=0, tables={}, tableN=0, creditN=0, creditAmt=0, partialN=0, prepaidUse=0;
+  list.forEach(function(s){
+    var amt=Math.max(0,Math.round(settleTotal(s)||0));
+    total+=amt;
+    qty+=sum(settleLines(s),function(l){ return Number(l.qty)||0; });
+    var t=Number(s.table)||0;
+    if(t&&!tables[t]){ tables[t]=1; tableN++; }
+    if(s.partial) partialN++;
+    closeTendersOf(s).forEach(function(x){
+      if(!map[x.key]){ map[x.key]={key:x.key, amount:0, count:0}; if(order.indexOf(x.key)<0) order.push(x.key); }
+      map[x.key].amount+=Number(x.amount)||0;
+      map[x.key].count+=Number(x.count)||0;
+    });
+    if(s.prepaid) prepaidUse+=Math.max(0,Math.round(Number(s.prepaid.used)||0));
+    if(isCreditSettle(s)&&!creditPaid(s)){ creditN++; creditAmt+=amt; }
+  });
+  /* 카운터 조정·취소 — 그날 cadj 기록(카운터 추가·수량 조정·오더 취소·정산 수정) */
+  var adj=cadjToday(storeId,day), addAmt=0, subAmt=0, canN=0, canAmt=0, addQty=0, subQty=0;
+  adj.forEach(function(r){
+    var a=Number(r.deltaAmount)||0, q=Number(r.deltaQty)||0;
+    if(a>0) addAmt+=a; else if(a<0) subAmt+=a;
+    if(q>0) addQty+=q; else if(q<0) subQty-=q;
+    var ty=String(r.type||'');
+    if(ty==='order_del'||ty==='extra_del'||ty==='settle_cancel'){ canN++; canAmt+=a; }
+  });
+  /* 그날 선결제 충전(예치금) — 매출은 아니지만 마감할 때 현금이 들어온 금액 */
+  var prepaidCharge=0, ppN=0;
+  prepaidsOf(storeId).forEach(function(p){
+    (p.history||[]).forEach(function(h){
+      if(h.type!=='charge') return;
+      if(dkey(new Date(h.at))!==day) return;
+      prepaidCharge+=Math.max(0,Math.round(Number(h.amount)||0)); ppN++;
+    });
+  });
+  var creditUnpaidList=creditsOf(storeId).filter(function(s){ return !creditPaid(s); });
+  return { storeId:storeId, day:day, total:total, count:list.length, qty:qty,
+           tableN:tableN, avg:(list.length?Math.round(total/list.length):0),
+           methods:order.filter(function(k){ return map[k]; }).map(function(k){ return map[k]; }),
+           partialN:partialN, prepaidUse:prepaidUse, prepaidCharge:prepaidCharge, prepaidChargeN:ppN,
+           creditN:creditN, creditAmt:creditAmt,
+           creditUnpaid:sum(creditUnpaidList,function(s){ return settleTotal(s); }), creditUnpaidN:creditUnpaidList.length,
+           adj:{count:adj.length, addAmt:addAmt, subAmt:subAmt, net:addAmt+subAmt, addQty:addQty, subQty:subQty,
+                cancelN:canN, cancelAmt:canAmt},
+           unpaid:closeUnpaidOf(storeId),
+           pending:pendingOf(storeId).length };
+}
+function closeSigned(a){
+  var v=Math.round(Number(a)||0);
+  return (v<0?'−':'+')+num(Math.abs(v))+'원';
+}
+function closeSummaryHTML(storeId, day){
+  storeId=storeId||ui.adminStore;
+  day=day||closeDayGet();
+  var st=storeById(storeId)||{}, s=closeSummaryOf(storeId,day);
+  var dt=new Date(day+'T00:00:00'), wk=['일','월','화','수','목','금','토'];
+  var todayKey=dkey(new Date()), isToday=(day===todayKey);
+  var when=(isToday?'오늘 · ':'')+(dt.getMonth()+1)+'월 '+dt.getDate()+'일 ('+wk[dt.getDay()]+')';
+  var rows=s.methods.length?s.methods.map(function(m){
+      return '<div class="cc-row"><span class="cc-k">'+esc(closePayLabel(m.key))+'</span>'
+        +'<span class="cc-n">'+m.count+'건</span>'
+        +'<span class="cc-a">'+num(m.amount)+'원</span></div>';
+    }).join('')
+    : '<div class="cc-empty">이 날 정산 기록이 없습니다</div>';
+  var a=s.adj;
+  var u=s.unpaid;
+  var notes=[];
+  if(s.creditUnpaid>0) notes.push('📒 외상 미수 누계 <b>'+num(s.creditUnpaid)+'원</b> · 미수 '+s.creditUnpaidN+'건 (수금 전이라 입금된 돈은 아닙니다)');
+  if(s.prepaidCharge>0) notes.push('💳 이 날 선결제 충전 <b>'+num(s.prepaidCharge)+'원</b> '+s.prepaidChargeN+'건 (예치금 · 매출 아님)');
+  if(s.pending>0) notes.push('🕑 주방 확인 전 주문 <b>'+s.pending+'건</b> — 아직 정산 금액에 없습니다');
+  notes.push('정산 시각 기준 · 나눠 결제는 수단별 1건 · 선결제 차감은 예치금에서 빠진 금액입니다');
+  return '<div class="closecard" id="closeCard" data-day="'+esc(day)+'">'
+    +'<div class="cc-top">'
+      +'<div class="cc-title"><b>🧾 오늘 마감 요약</b><span class="cc-when">'+esc(when)+'</span></div>'
+      +'<div class="cc-nav">'
+        +'<button class="btn small" data-act="closeday" data-v="prev" aria-label="전날 마감 보기">◀</button>'
+        +'<input class="input cc-date" type="date" data-input="closeday" value="'+esc(day)+'" max="'+esc(todayKey)+'" aria-label="마감 요약 날짜">'
+        +'<button class="btn small" data-act="closeday" data-v="next" aria-label="다음날 마감 보기">▶</button>'
+        +'<button class="btn small'+(isToday?' on':'')+'" data-act="closeday" data-v="today" aria-label="오늘로">오늘</button>'
+      +'</div>'
+    +'</div>'
+    +'<div class="cc-hero">'
+      +'<div class="lab">'+(isToday?'오늘 총매출':'이 날 총매출')+'</div>'
+      +'<div class="v">'+num(s.total)+'<small>원</small></div>'
+      +'<div class="foot"><span>정산 '+s.count+'건</span><span>테이블 '+s.tableN+'개</span>'
+        +(s.count?'<span>평균 '+num(s.avg)+'원</span>':'')+'</div>'
+    +'</div>'
+    +'<div class="cc-sec" id="closeMethods"><div class="h">결제수단별'+(s.partialN?'<b class="dim">나눠 결제 '+s.partialN+'건 포함</b>':'')+'</div>'
+      +'<div class="cc-list">'+rows+'</div></div>'
+    +'<div class="cc-sec" id="closeAdj"><div class="h">카운터 조정 · 취소 <b class="'+(a.net<0?'minus':(a.net>0?'plus':''))+'"'
+        +'>'+a.count+'건 '+(a.net?closeSigned(a.net):'0원')+'</b></div>'
+      +'<div class="cc-list">'
+        +'<div class="cc-row"><span class="cc-k">증액 · 메뉴 추가·수량 늘림</span><span class="cc-n">'+(a.addAmt?'':'—')+'</span>'
+          +'<span class="cc-a'+(a.addAmt?' plus':' dim')+'">'+(a.addAmt?('+'+num(a.addAmt)+'원'):'0원')+'</span></div>'
+        +'<div class="cc-row"><span class="cc-k">감액 · 수량 줄임·항목 삭제</span><span class="cc-n">'+(a.subAmt?'':'—')+'</span>'
+          +'<span class="cc-a'+(a.subAmt?' minus':' dim')+'">'+(a.subAmt?('−'+num(Math.abs(a.subAmt))+'원'):'0원')+'</span></div>'
+        +'<div class="cc-row"><span class="cc-k">그중 오더취소 · 정산취소</span><span class="cc-n">'+a.cancelN+'건</span>'
+          +'<span class="cc-a'+(a.cancelAmt?' minus':' dim')+'">'+(a.cancelAmt?('−'+num(Math.abs(a.cancelAmt))+'원'):'0원')+'</span></div>'
+      +'</div>'
+      +(a.count?'<div class="cc-note" style="margin-top:5px;padding-top:0;border-top:0">감액에는 오더취소·정산취소 금액이 함께 들어 있습니다 · 수량 +'+a.addQty+' / −'+a.subQty+'</div>'
+        :'<div class="cc-empty">이 날 카운터 조정·취소 없음</div>')
+    +'</div>'
+    +'<div class="cc-sec" id="closeUnpaid"><div class="h">'
+      +(u.count?'<span>미정산 '+u.count+'개 테이블</span><span class="cc-n">남은 금액</span><b class="minus">'+num(u.amount)+'원</b>'
+               :'<span>미정산 대기</span><b>0원</b>')+'</div>'
+      +(u.count
+        ? '<div class="cc-tabs">'+u.list.map(function(x){
+              return '<span class="cc-tab hot">'+x.table+'번 '+num(x.due)+'</span>';
+            }).join('')+'</div>'
+        : '<div class="cc-empty">✅ 미정산 테이블 없음 · 바로 마감할 수 있습니다</div>')
+    +'</div>'
+    +'<div class="cc-note">'+notes.join('<br>')+'</div>'
+    +'</div>';
+}
+
 function adminPanelHTML(){
   var st=storeById(ui.adminStore), ads=adsSync(st), ad=st.ad, sec=adSec(st);
   var dleft=Math.ceil((new Date(st.until+'T23:59:59').getTime()-Date.now())/86400000);
@@ -12637,7 +12948,10 @@ function adminPanelHTML(){
       +'<span class="n">'+sub+'</span><span class="car">▾</span></summary>'
       +'<div class="advbody">'+body+'</div></details>';
   }
-  return V_HEAD
+  /* v20.66 · #9823 오늘 마감 1장 요약 — 최종관리자를 열면 맨 위에서 오늘 숫자를 먼저 본다 */
+  var V_CLOSE = closeSummaryHTML(st.id);
+  return V_CLOSE
+    + V_HEAD
     + V_DEVS
     + V_STAFFNOTICE
     + V_HQ
@@ -14365,6 +14679,20 @@ function handleClick(e){
      #8364 · 큰 박스 대신 상단 구석 칩(data-act="orderedit") · 예전 이름(ordertoggle)도 그대로 동작 */
   if(act==='orderedit'||act==='ordertoggle'){
     if(ui.guest){ toast('QR 손님 화면에서는 메뉴 순서를 바꿀 수 없습니다'); return; }
+    /* v20.66 · #9853 서빙 화면의 '↕ 순서편집' 은 이 직원(기기)의 서빙 메뉴 순서만 바꿉니다.
+       가게 기본 메뉴판(S.menu)·주방·카운터·손님 QR 은 그대로라 잠긴 서빙 기기에서도 막지 않습니다. */
+    if(ui.role==='orderer'){
+      ui.svOrderEdit=!ui.svOrderEdit;
+      if(ui.svOrderEdit) ui.svAll=false;
+      saveUI();
+      if(ui.svOrderEdit) closeSheet();
+      renderOrderer();
+      try{ paintDevice(); }catch(e){}
+      try{ paintStaffSettings(); }catch(e){}
+      toast(ui.svOrderEdit?'내 메뉴 순서 편집 · ↑ ↓ 로 바뀌면 이 직원(기기)에만 저장됩니다'
+                          :'내 메뉴 순서 편집을 끝냈습니다', ui.svOrderEdit?'ok':'');
+      return;
+    }
     if(deviceLocked()){ toast('전용 기기 모드에서는 최종관리자만 메뉴 순서를 바꿀 수 있습니다'); return; }
     ui.orderEdit=!ui.orderEdit; saveUI(); renderOrderer();
     try{ paintStaffSettings(); }catch(e){}
@@ -14372,7 +14700,27 @@ function handleClick(e){
     toast(ui.orderEdit?'메뉴 순서 편집 · ↑ ↓ 로 바꾸면 바로 반영':'메뉴 순서 편집을 끝냈습니다', ui.orderEdit?'ok':'');
     return;
   }
-  /* #8364 · 직원 공지 — 다시 보기 / 확인 */
+  /* v20.66 · #9853·#9865 서빙 화면 '내 메뉴 ↔ 전체 메뉴' — 전체는 가게 기본 메뉴판 순서 그대로 */
+  if(act==='svall'){
+    if(ui.guest) return;
+    ui.svAll=(String(v)==='0')?false:true;
+    if(ui.svAll) ui.svOrderEdit=false;
+    saveUI();
+    if(sheetKind) closeSheet();
+    renderOrderer();
+    try{ paintDevice(); }catch(e){}
+    try{ paintStaffSettings(); }catch(e){}
+    toast(ui.svAll?'전체 메뉴 · 가게 기본 메뉴판 순서로 모두 보기':'내 메뉴로 돌아왔습니다', 'ok');
+    return;
+  }
+  /* v20.66 · #9853 내 서빙 메뉴 순서 ↑ ↓ (가게 메뉴판은 건드리지 않는다) */
+  if(act==='svmove'){
+    var svd=Number(d)<0?-1:1;
+    if(!serveMenuMove(ui.store,v,svd)){ toast('이미 맨 '+(svd<0?'위':'아래')+'입니다'); return; }
+    renderOrderer();
+    if(sheetKind==='servemenu') renderServeMenuSheet();
+    return;
+  }  /* #8364 · 직원 공지 — 다시 보기 / 확인 */
   if(act==='staffnoticeview'){
     if(ui.guest) return;
     var snv=storeById(ui.store);
@@ -14865,6 +15213,19 @@ function handleClick(e){
     return;
   }
   if(act==='astore'){ ui.adminStore=v; ui.kdsStore=v; ui.ctStore=v; saveUI(); renderAdmin(); return; }
+  /* v20.66 · #9823 오늘 마감 요약 — 전날 / 다음날 / 오늘 (오늘 이후로는 가지 않는다) */
+  if(act==='closeday'){
+    var todayKey0=dkey(new Date()), cd0=new Date(closeDayGet()+'T00:00:00');
+    if(v==='today') cd0=new Date(todayKey0+'T00:00:00');
+    else if(v==='prev') cd0.setDate(cd0.getDate()-1);
+    else{
+      cd0.setDate(cd0.getDate()+1);
+      if(dkey(cd0)>todayKey0) cd0=new Date(todayKey0+'T00:00:00');
+    }
+    closeDaySet(dkey(cd0));
+    if(ui.role==='admin') renderAdmin();
+    return;
+  }
   if(act==='adtoggle'){
     var st2=storeById(ui.adminStore);
     adsSync(st2);
@@ -14980,8 +15341,16 @@ function handleClick(e){
   }
   if(act==='smmove'){
     var smd=Number(d)<0?-1:1;
-    if(!serveMenuMove(ui.store,v,smd)){ toast('이미 맨 '+(smd<0?'위':'아래')+'입니다'); return; }
+    if(!serveMenuMove(ui.store,v,smd,{includeHidden:true})){ toast('이미 맨 '+(smd<0?'위':'아래')+'입니다'); return; }
     paintServeMenu(); return;
+  }
+  /* v20.66 · #9853 메뉴별 표시/숨김 — 내 메뉴 그리드에만 적용 */
+  if(act==='smhide'){
+    var hidNow=serveMenuToggleHide(ui.store,v);
+    paintServeMenu();
+    toast(hidNow?'🙈 내 메뉴에서 숨겼습니다 · 전체 메뉴에서 다시 꺼낼 수 있습니다'
+                :'👁 내 메뉴에 다시 표시합니다', hidNow?'':'ok');
+    return;
   }
   if(act==='smgadd'){
     var sgn=String(serveMenuDraftGroup||'').trim();
@@ -15423,6 +15792,14 @@ function handleChange(e){
   }
   if(el.dataset.input==='rfrom'){ ui.range.from=el.value; saveUI(); var b1=$('#rangeBox'); if(b1) b1.innerHTML=rangeResultHTML(); return; }
   if(el.dataset.input==='rto'){ ui.range.to=el.value; saveUI(); var b2=$('#rangeBox'); if(b2) b2.innerHTML=rangeResultHTML(); return; }
+  /* v20.66 · #9823 오늘 마감 요약 — 날짜를 직접 골라도 된다 */
+  if(el.dataset.input==='closeday'){
+    var cv0=String(el.value||'').trim(), tk0=dkey(new Date());
+    if(/^\d{4}-\d{2}-\d{2}$/.test(cv0)&&cv0>tk0) cv0=tk0;
+    closeDaySet(cv0);
+    if(ui.role==='admin') renderAdmin();
+    return;
+  }
   if(el.dataset.input==='adsecnum'){
     var st3c=storeById(ui.adminStore);
     var raw3c=String(el.value||'').replace(/[^0-9]/g,'');
@@ -15696,7 +16073,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.65', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.66', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
