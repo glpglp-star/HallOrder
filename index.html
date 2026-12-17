@@ -10,6 +10,9 @@
 /* ───────── tokens ───────── */
 :root{
   color-scheme: light dark;
+  /* v20.70 · #10120 맨 위 빈 줄 제거 — 상단 여백은 이 한 값(--sat)만 쓴다.
+     브라우저: 상태바 여백(env) · 앱(Android WebView): 앱이 이미 상태바 자리를 비켜 두므로 JS 부팅 때 0px 로 바꿔 겹치지 않게 함 */
+  --sat:env(safe-area-inset-top,0px);
   --bg:#f1ece2;
   --card:#fffdf7;
   --card2:#e9e2d3;
@@ -92,7 +95,7 @@ svg{display:block}
 .appbar{
   position:sticky;top:0;z-index:40;
   display:flex;align-items:center;gap:10px;
-  padding:calc(9px + env(safe-area-inset-top)) 14px 9px;
+  padding:calc(9px + var(--sat)) 14px 9px;
   background:var(--bg);
   background:color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter:blur(14px) saturate(1.3);
@@ -289,7 +292,7 @@ main{position:relative;z-index:1}
 .promo-strip b{display:block;font-size:13px;color:var(--ink);font-weight:800}
 .promo-strip span{font-size:11.5px;color:color-mix(in srgb, var(--brass) 55%, var(--ink));line-height:1.45}
 
-.cats{margin-top:8px;position:sticky;top:calc(52px + env(safe-area-inset-top));z-index:20;
+.cats{margin-top:8px;position:sticky;top:calc(52px + var(--sat));z-index:20;
   padding:3px 0;background:var(--bg);background:color-mix(in srgb, var(--bg) 90%, transparent);backdrop-filter:blur(10px)}
 .menu-grid{display:grid;gap:7px;margin-top:6px}
 .menu-row{
@@ -614,7 +617,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 /* v20.10 · 주방 상단 지금 나가야 할 메뉴 합계 바 */
 /* #8375 · '지금 나가야 할 메뉴 합계' — 스크롤을 내려도 상단(앱바 아래)에 붙어 잘리지 않는다.
    맨 위로 올리면 '나간 주문'이 먼저 보이고, 그 아래에 자연스럽게 자리잡는다. */
-.kds-sum{position:sticky;top:calc(40px + env(safe-area-inset-top,0px));z-index:15;margin:0 0 6px;padding:6px 10px;min-height:46px;border-radius:13px;border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 14%,var(--card)),var(--card));box-shadow:0 4px 14px rgba(24,18,10,.10)}
+.kds-sum{position:sticky;top:calc(40px + var(--sat));z-index:15;margin:0 0 6px;padding:6px 10px;min-height:46px;border-radius:13px;border:1px solid color-mix(in srgb,var(--brass) 42%,var(--line));background:linear-gradient(135deg,color-mix(in srgb,var(--brass) 14%,var(--card)),var(--card));box-shadow:0 4px 14px rgba(24,18,10,.10)}
 .kds-sum[hidden]{display:none}
 .kds-sum .ks-head{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .kds-sum .ks-head .ic{font-size:15px}
@@ -674,7 +677,7 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .done-card.edited{border-color:color-mix(in srgb,var(--sky) 46%,transparent)}
 .done-card .dc-edit{margin-left:4px;font-family:var(--mono);font-size:9px;font-weight:800;color:var(--sky)}
 /* ═════════ v20.65 · #9731-2③ 방금 완료 취소(6초) 바 ═════════ */
-.kds-undo{position:fixed;left:10px;right:10px;top:calc(54px + env(safe-area-inset-top,0px));z-index:70;
+.kds-undo{position:fixed;left:10px;right:10px;top:calc(54px + var(--sat));z-index:70;
   display:flex;align-items:center;gap:9px;padding:9px 10px 9px 12px;border-radius:14px;overflow:hidden;
   background:var(--card);border:1px solid color-mix(in srgb,var(--ok) 52%,var(--line));box-shadow:var(--shadow-lg);
   animation:kdsundo-in .2s cubic-bezier(.2,.9,.25,1)}
@@ -863,6 +866,31 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .pprow.short .pb{color:var(--tomato)}
 .pprow .ps{font-size:9.5px;font-weight:800;color:var(--tomato);background:var(--tomato-soft);border-radius:5px;padding:2px 5px;flex:none}
 .pprow .chk{font-size:11px;font-weight:800;color:var(--pine);flex:none}
+/* v20.70 · #10097-1 [계산] 집중 화면 — 정산 확인 중에는 주문 항목 합산·결제 패널만 남긴다 */
+.settle-focusbar{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:10px;padding:9px 11px;border-radius:11px;background:var(--pine-soft);border:1px solid color-mix(in srgb,var(--pine) 30%,var(--line))}
+.settle-focusbar b{font-size:12px;color:var(--pine);white-space:nowrap}
+.settle-focusbar span{font-size:10.5px;color:var(--muted);line-height:1.4}
+/* v20.70 · #10097-2 선결제 차감 — 차감 가능한 고객만 골라 보여 주는 팝업 */
+.ppmodal{position:fixed;inset:0;z-index:96;display:flex;align-items:flex-end;justify-content:center;background:rgba(9,15,13,.46)}
+.ppmodal .ppcard{width:100%;max-width:560px;max-height:84vh;overflow-y:auto;background:var(--card);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:12px 12px calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -14px 42px rgba(0,0,0,.3)}
+.ppmodal .pp-head{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.ppmodal .pp-head b{font-size:14px;letter-spacing:-.01em}
+.ppmodal .pp-head .badge{margin-left:auto}
+.ppmodal .pp-x{width:28px;height:28px;min-width:28px;min-height:28px;border-radius:9px;display:grid;place-items:center;background:var(--card2);color:var(--muted);flex:none;border:0}
+.ppmodal .pp-sub{font-size:11px;color:var(--muted);margin:0 0 8px;line-height:1.45}
+.ppmodal .pp-sub b{color:var(--ink);font-family:var(--mono)}
+.ppmodal .pplab{display:flex;align-items:center;gap:6px;margin:8px 0 5px;font-size:10.5px;font-weight:800;letter-spacing:.03em;color:var(--muted)}
+.pprow.off{opacity:.6}
+.pprow .pz{font-size:9.5px;font-weight:800;color:var(--faint);background:var(--card2);border-radius:5px;padding:2px 5px;flex:none}
+/* v20.70 · #10097-3·4 외상·월결제 — 등록한 거래처를 눌러 고르는 리스트(직접 입력은 그대로) */
+.crvend{display:flex;flex-direction:column;gap:5px;max-height:172px;overflow-y:auto}
+.cvrow{display:flex;align-items:center;gap:7px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);text-align:left;color:var(--ink);width:100%}
+.cvrow.on{border-color:color-mix(in srgb,var(--pine) 46%,var(--line));background:var(--pine-soft)}
+.cvrow .cvn{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cvrow .cvp{font-family:var(--mono);font-size:10px;color:var(--faint);flex:none}
+.cvrow .cvu{margin-left:auto;font-family:var(--mono);font-size:11px;font-weight:700;color:var(--tomato);flex:none}
+.cvrow .cvu.done{color:var(--pine)}
+.cvrow .chk{font-size:11px;font-weight:800;color:var(--pine);flex:none}
 /* 10) 주문 항목 합산 — 항목 · 수량 · 금액 + −/＋ */
 .mgrow{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(56px,auto) auto auto;gap:7px;align-items:center;padding:7px 9px}
 .mgrow .mn{min-width:0;font-size:13px;font-weight:700;color:var(--ink);background:none;border:0;padding:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -2343,7 +2371,7 @@ html,body{overflow-x:clip;max-width:100%}
 
 /* v17 · 상단 헤더 슬림 — 본문이 화면을 최대한 크게 쓰게 */
 /* v20.58 · 맨 위 빈 공간 제거 — 상태바 여백(env)만 남기고 위쪽 여백·줄바꿈 허용 */
-.appbar{padding:env(safe-area-inset-top,0px) 10px 4px;gap:6px;min-height:0;flex-wrap:wrap;row-gap:2px}
+.appbar{padding:var(--sat) 10px 4px;gap:6px;min-height:0;flex-wrap:wrap;row-gap:2px}
 .appbar .brand{gap:6px}
 .appbar .brandmark{width:26px;height:26px;border-radius:8px;box-shadow:inset 0 -1px 0 rgba(0,0,0,.14)}
 .appbar .brandmark svg{width:15px;height:15px}
@@ -2360,7 +2388,7 @@ body.device-locked .appbar .brand-txt b{font-size:13px}
 body{padding-top:0}
 .wrap{padding:0 12px 22px}
 .viewhead{margin-bottom:8px}
-.cats{top:calc(31px + env(safe-area-inset-top,0px))}
+.cats{top:calc(31px + var(--sat))}
 
 /* v17 · 태블릿/넓은 화면(@media min-width:768px) 시인성 강화 — 글씨·대비·다열 그리드 */
 @media (min-width:768px){
@@ -2643,9 +2671,9 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
   .ct-topbar .kset{display:none!important}
 }
 @media (max-width:767px){
-  .appbar{padding:env(safe-area-inset-top,0px) 8px 2px;gap:4px;flex-wrap:nowrap!important;row-gap:0}
+  .appbar{padding:var(--sat) 8px 2px;gap:4px;flex-wrap:nowrap!important;row-gap:0;min-height:0}
   body:not(.guest-mode) .appbar-right{width:auto!important;margin-left:auto!important;flex-wrap:nowrap!important;gap:3px}
-  body:not(.guest-mode) .appbar-inner{padding:2px 8px;gap:3px}
+  body:not(.guest-mode) .appbar-inner{min-height:0;padding:2px 8px;gap:3px}
   .appbar .appbar-right{gap:3px;flex-wrap:nowrap!important}
   .ct-topbar{flex-wrap:nowrap;overflow:hidden;gap:4px}
   .ct-topbar b{font-size:13px;white-space:nowrap}
@@ -3131,6 +3159,11 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
 (function(){
 'use strict';
 
+/* v20.70 · #10120 맨 위 빈 줄 — 앱(Android WebView)은 MainActivity 가 이미 상태바 높이만큼 화면을 내려 두었으므로
+   CSS 상단 여백(env)까지 더하면 위에 빈 줄이 생긴다. 앱(HOBridge)안에서는 --sat 을 0px 로 바꿔 위를 꽉 찍게 한다.
+   브라우저(폰 사파리 노치 등)는 그대로 env(safe-area-inset-top) 를 쓴다. */
+try{ if(window.HOBridge) document.documentElement.style.setProperty('--sat','0px'); }catch(e){}
+
 /* ═════════════════════ helpers ═════════════════════ */
 function $(s,r){ return (r||document).querySelector(s); }
 function $$(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); }
@@ -3360,7 +3393,7 @@ var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', c
          guest:false, guestPreview:false, kakaoOk:false, hideSales:true, kdsBig:false, orderEdit:false,
          closeDay:'',
          unlocked:{counter:false,admin:false} };
-var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
+var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
 var xtra={open:false,pick:'',qty:1,sess:{}};   /* v20.62 · #9576 sess = 이번 카운터 추가에서 담은 수량(앞 추가분과 섞이지 않게) */
 /* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
@@ -8847,6 +8880,34 @@ function ppUseDetailHTML(pp,due,shortPay){
   }
   return h;
 }
+/* v20.70 · #10097-2 선결제 차감 — [선결제 차감]을 고르면 차감할 수 있는 고객(잔액 > 0)만 팝업으로 보여 준다.
+   잔액이 남은 고객은 눌러서 바로 차감하고, 잔액 0원은 '잔액 없음'으로 따로 내려 둔다. 없으면 빈 안내 + 닫기. */
+function ppPickModalHTML(due){
+  if(!tsheet.ppOpen) return '';
+  due=Math.max(0,Math.round(Number(due)||0));
+  var all=prepaidsOf(ui.ctStore), avail=[], zero=[];
+  all.forEach(function(p){ ((Number(p.balance)||0)>0?avail:zero).push(p); });
+  avail.sort(function(a,b){ return (Number(b.balance)||0)-(Number(a.balance)||0); });
+  var zeroHTML=zero.length
+    ? '<div class="pplab">잔액 없음 · 충전하면 차감할 수 있습니다</div>'
+      +zero.map(function(p){
+          return '<div class="pprow off" aria-disabled="true"><span class="pn">'+esc(p.name)+'</span>'
+            +(p.phone?'<span class="pp">'+esc(p.phone)+'</span>':'')
+            +'<span class="pb">'+won(Number(p.balance)||0)+'</span><span class="pz">잔액 없음</span></div>';
+        }).join('')
+    : '';
+  return '<div class="ppmodal" id="ppModal" role="dialog" aria-modal="true" aria-label="선결제 차감 고객 선택">'
+    +'<div class="ppcard">'
+      +'<div class="pp-head"><b>선결제 리스트</b>'
+        +'<span class="badge '+(avail.length?'ok':'warn')+'">'+(avail.length?('차감 가능 '+avail.length+'명'):'차감 가능 0명')+'</span>'
+        +'<button class="pp-x" data-act="ppclose" aria-label="닫기">✕</button></div>'
+      +'<p class="pp-sub">테이블 '+esc(mergedTableLabel(ui.ctStore,tsheet.table))+' · 결제 금액 <b>'+won(due)+'</b> · 고객을 누르면 바로 차감합니다</p>'
+      +(avail.length?'<div class="pplab">잔액 있음 · 눌러서 차감</div>'+ppListHTML(avail,tsheet.prepaid,due):'')
+      +zeroHTML
+      +(!all.length?'<div class="empty"><b>등록된 선결제 고객이 없습니다</b>📒 외상 · 선결제 탭에서 고객과 금액을 먼저 등록해 주세요</div>':'')
+      +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="ppclose">닫기</button></div>'
+    +'</div></div>';
+}
 function tableSheetHTML(){
   var st=storeById(ui.ctStore), t=tsheet.table, d=tableData(ui.ctStore,t);
   var pay=tsheet.pay||'카드';
@@ -8860,21 +8921,23 @@ function tableSheetHTML(){
   var splitAmt=Math.round(Number(String(tsheet.splitAmt||'').replace(/[^0-9]/g,''))||0);
   if(splitAmt>due) splitAmt=due;
   var quickAmts=[10000,20000,30000,50000].filter(function(a){ return a>0&&a<due; });
-  var crOpts=creditCustomers(ui.ctStore).map(function(c){
-    return '<option value="'+creditCustomerKey(c.customer,c.phone)+'"'+(cr.customer===c.customer&&(cr.phone||'')===c.phone?' selected':'')+'>'+esc(c.customer)+(c.phone?' · '+esc(c.phone):'')+'</option>';
-  }).join('');
+  var crVendors=creditVendorsOf(ui.ctStore, cr.kind);
+  var crKindName=(cr.kind==='monthly')?'월결제':'일반 외상';
+  /* v20.70 · #10097-3·4 외상·월결제 — 등록된 거래처는 눌러서 고르고, 새 거래처는 그대로 직접 입력한다 */
   var crBlock=(pay==='외상')
     ? '<div class="sec-block payextra"><div class="sb-head"><b>외상 · 월결제 정보</b><span class="badge warn" style="margin-left:auto">미수로 기록</span></div>'
       +'<div class="seg" style="margin-bottom:6px"><button data-act="crkind" data-v="credit" class="'+(cr.kind!=='monthly'?'on':'')+'">일반 외상</button>'
       +'<button data-act="crkind" data-v="monthly" class="'+(cr.kind==='monthly'?'on':'')+'">월결제</button></div>'
-      +(crOpts?'<select class="input" data-act="crpick" style="margin-bottom:6px"><option value="">자주 쓰는 거래처 선택…</option>'+crOpts+'</select>':'')
+      +'<div class="sb-head" style="margin-top:4px"><b>등록된 '+crKindName+' 거래처</b><span class="badge" style="margin-left:auto">'+(crVendors.length?('등록 '+crVendors.length+'곳 · 눌러서 선택'):'등록 없음')+'</span></div>'
+      +creditVendorRowsHTML(crVendors, cr)
+      +'<div class="sb-head" style="margin-top:8px"><b>직접 입력</b><span class="badge" style="margin-left:auto">새 거래처</span></div>'
       +'<div class="add-row" style="margin-top:0"><input class="input" data-input="crcustomer" placeholder="거래처/손님명 (필수)" value="'+esc(cr.customer)+'" style="flex:1.2">'
       +'<input class="input" data-input="crphone" inputmode="tel" placeholder="연락처(선택)" value="'+esc(cr.phone)+'" style="max-width:130px"></div>'
       +'<input class="input" data-input="crmemo" placeholder="메모(선택) 예) 금요일 정산" value="'+esc(cr.memo)+'" style="margin-top:6px">'
       +'<p class="hint" style="margin-top:6px">'+(cr.kind==='monthly'?'월결제: 거래처별로 이번 달 미수금을 모아 두고 월말에 일괄 수금(마감)할 수 있습니다.':'일반 외상: 건별로 미수 기록 후 수금 완료 버튼으로 정리합니다.')+'</p></div>'
     : '';
   var ppBlock=(pay==='선결제 차감')
-    ? '<div class="sec-block payextra"><div class="sb-head"><b>선결제 리스트</b><span class="badge" style="margin-left:auto">눌러서 바로 차감</span></div>'
+    ? '<div class="sec-block payextra"><div class="sb-head"><b>선결제 리스트</b><button class="btn tiny" data-act="ppopen" style="margin-left:auto">고객 목록 크게 열기</button></div>'
       +ppListHTML(pps,tsheet.prepaid,due)
       +(!pps.length?'<div class="actions" style="margin-top:8px"><button class="btn small block" data-act="closesheet">닫기</button></div>'
         :(pp?ppUseDetailHTML(pp,due,tsheet.shortPay):'<p class="hint" style="margin-top:6px">차감할 고객을 눌러 고르면 잔액·차감액이 여기 나옵니다.</p>'))
@@ -8992,9 +9055,12 @@ function tableSheetHTML(){
       +'<div class="mglist">'+mgBlockHTML+'</div>'
       +'<p class="hint" style="margin-top:6px">여러 번 들어간 메뉴는 한 줄로 합쳐 보입니다 · <b>항목명</b>을 누르면 <b>주주문 #번호 · 주방 추가 · 카운터 추가 · 주주문 ±조정</b>이 시각(HH:MM:SS)과 함께 시간순으로 펼쳐지고, <b>− / ＋</b>로 수량을 바로 바꿀 수 있습니다(+는 카운터 추가, −는 최근 추가분부터)</p></div>'
     : '';
-  return '<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+(dpaid>0?('합계 '+won(d.total)+' · 남은 <b>'+won(due)+'</b>'):won(due))
+  var sheetHead='<div class="sheet-head"><div><h3>테이블 '+esc(mergedTableLabel(ui.ctStore,t))+'</h3><div class="sub">'+esc(st.short)+' · '+payCount+'개 항목 · '+(dpaid>0?('합계 '+won(d.total)+' · 남은 <b>'+won(due)+'</b>'):won(due))
     +(mg.count?(' · <b>합석 '+esc(mergedTableLabel(ui.ctStore,t))+'</b>'):'')+'</div></div>'
-    +'<button class="x" data-act="closesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>'
+    +'<button class="x" data-act="closesheet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button></div>';
+  /* v20.70 · #10097-1 [계산] 집중 화면 — 정산 확인 중에는 이 아래 middle 을 통째로 숨기고
+     '주문 항목 합산' + 정산 확인 패널만 남긴다. 닫기(settlecancel)로 나가면 원래대로 돌아온다. */
+  var middle=''
     +mergeFoldHTML(ui.ctStore,t)
     +mgSumBlock
 
@@ -9046,9 +9112,9 @@ function tableSheetHTML(){
 
     +crBlock+ppBlock
     /* 5) v20.62 · #9529-5 빌지 미리보기도 [나눠 계산 · 다른 테이블로 옮기기]와 같은 크기(전폭 small) */
-    +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="bill" data-v="'+t+'" style="flex:1">🧾 빌지 미리보기</button></div>'
+    +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="bill" data-v="'+t+'" style="flex:1">🧾 빌지 미리보기</button></div>';
     /* 4) v20.62 · #9529-4 [계산] → 정산 확인은 테이블 상세와 같은 크기의 패널로 */
-    +(tsheet.confirm
+  var settlePanel=(tsheet.confirm
       ? '<div class="sec-block settle-confirm"><div class="sb-head"><b>정산 확인</b><span class="badge ok" style="margin-left:auto">'+esc(pay==='외상'?creditKindLabel(cr.kind):(pay==='선결제 차감'&&ppshort>0?('선결제+'+((tsheet.shortPay)||'카드')):pay))+'</span></div>'
         +'<div class="kv"><span class="k">테이블</span><span class="v">'+esc(mergedTableLabel(ui.ctStore,t))+'</span></div>'
         +'<div class="kv"><span class="k">항목</span><span class="v mono">'+mergedSheet.length+'종 '+payCount+'개</span></div>'
@@ -9056,7 +9122,7 @@ function tableSheetHTML(){
         +(pay==='외상'?('<div class="kv"><span class="k">거래처/손님</span><span class="v">'+esc(cr.customer||'거래처')+(cr.phone?' · '+esc(cr.phone):'')+' · '+esc(creditKindLabel(cr.kind))+'</span></div>'):'')
         /* v20.63 · #9643-6 선결제는 이 패널 안에서 고객을 고른다 — 목록이 없으면 닫기 버튼이 항상 있다 */
         +(pay==='선결제 차감'
-          ? '<div class="sb-head" style="margin-top:8px"><b>선결제 고객 선택</b><span class="badge" style="margin-left:auto">'+(pps.length?'눌러서 고르기':'등록 없음')+'</span></div>'
+          ? '<div class="sb-head" style="margin-top:8px"><b>선결제 고객 선택</b><span class="badge" style="margin-left:auto">'+(pps.length?'눌러서 고르기':'등록 없음')+'</span><button class="btn tiny" data-act="ppopen" style="margin-left:6px">목록 팝업</button></div>'
             +ppListHTML(pps,tsheet.prepaid,due)
             +ppUseDetailHTML(pp,due,tsheet.shortPay)
           : '')
@@ -9094,6 +9160,18 @@ function tableSheetHTML(){
           : '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">확인</button>'
             +'<button class="btn primary" data-act="ask" data-v="'+t+'" style="flex:2 1 66%;min-width:0"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
         +'</div>');
+  /* v20.70 · #10097-2 선결제 차감 고객 팝업 — 테이블 상세·정산 화면 위에 겹쳐 보인다 */
+  var ppModal=ppPickModalHTML(due);
+  /* v20.70 · #10097-1 [계산] 집중 화면 — 주문 항목 합산 + 정산 패널만 남기고 나머지 칸은 숨긴다.
+     닫기(settlecancel)로 나가면 아래 전체 화면(sheetHead+middle)으로 원래대로 돌아온다. */
+  if(tsheet.confirm){
+    return sheetHead
+      +'<div class="settle-focusbar"><b>🧾 계산 화면</b><span>주문 항목 합산과 결제만 보입니다 · <b>닫기</b>를 누르면 테이블 상세로 돌아갑니다</span></div>'
+      +mgSumBlock
+      +settlePanel
+      +ppModal;
+  }
+  return sheetHead+middle+settlePanel+ppModal;
 }
 /* v20.65 · #9731-3-1 [계산]을 누르면 새로 열린 '정산 확인' 패널이 바로 보이도록 시트를 아래로 내린다.
    부드러운 스크롤에 기대지 않고 곧바로 위치를 계산해 내린다(주방·카운터에서 한 번에 보여야 한다). */
@@ -9763,6 +9841,39 @@ function creditCustomers(storeId){
   return out;
 }
 function creditCustomerKey(c, p){ return encodeURIComponent(String(c||'')+'|'+String(p||'')); }
+/* v20.70 · #10097-3·4 외상·월결제 — 같은 구분(일반 외상 / 월결제)으로 등록된 거래처를 최근 거래 순으로 모은다.
+   이름·연락처는 지난 외상 장부 기록에서 가져오고, 미수 금액·건수·마지막 거래를 함께 보여 준다. */
+function creditVendorsOf(storeId, kind){
+  var want=(kind==='monthly')?'monthly':'credit', map={}, out=[];
+  creditsOf(storeId).forEach(function(s){
+    var c=creditOf(s); if(!c||!String(c.customer||'').trim()) return;
+    if((c.kind||'credit')!==want) return;
+    var key=String(c.customer)+'|'+String(c.phone||'');
+    var v=map[key];
+    if(!v){ v=map[key]={ customer:String(c.customer), phone:String(c.phone||''), kind:want, count:0, amt:0, unpaid:0, lastAt:s.at||'' }; out.push(v); }
+    v.count++;
+    v.amt+=settleTotal(s);
+    if(!creditPaid(s)) v.unpaid+=settleTotal(s);
+    if(s.at && (!v.lastAt || new Date(s.at)>new Date(v.lastAt))) v.lastAt=s.at;
+  });
+  out.sort(function(a,b){ return new Date(b.lastAt||0)-new Date(a.lastAt||0); });
+  return out;
+}
+/* 등록 거래처는 줄을 눌러 바로 고른다(이름·연락처·미수). 없으면 직접 입력 안내만 */
+function creditVendorRowsHTML(list, cr){
+  var k=(cr&&cr.kind==='monthly')?'monthly':'credit';
+  if(!list||!list.length)
+    return '<p class="hint" style="margin:0">등록된 '+(k==='monthly'?'월결제':'외상')+' 거래처가 없습니다 · 아래 <b>직접 입력</b>에 이름을 적으면 그 이름으로 등록됩니다.</p>';
+  return '<div class="crvend">'+list.map(function(v){
+    var on=!!(cr&&String(cr.customer||'')===v.customer&&String(cr.phone||'')===v.phone);
+    return '<button class="cvrow'+(on?' on':'')+'" data-act="crpickone" data-v="'+creditCustomerKey(v.customer,v.phone)+'" aria-pressed="'+(on?'true':'false')+'" aria-label="'+esc(v.customer)+' 선택">'
+      +'<span class="cvn">'+esc(v.customer)+'</span>'
+      +(v.phone?'<span class="cvp">'+esc(v.phone)+'</span>':'')
+      +(v.unpaid>0?'<span class="cvu">미수 '+won(v.unpaid)+'</span>':'<span class="cvu done">수금 완료</span>')
+      +(on?'<span class="chk">✓</span>':'')
+      +'</button>';
+  }).join('')+'</div>';
+}
 function creditCustomerDecode(key){
   var raw=''; try{ raw=decodeURIComponent(String(key||'')); }catch(e){ raw=String(key||''); }
   var i=raw.indexOf('|'); if(i<0) return {customer:raw, phone:''};
@@ -15111,7 +15222,7 @@ function handleClick(e){
   /* counter */
   if(act==='ctab'){ ui.ctab=v; renderCounter(); return; }
   if(act==='tablesheet'){
-    tsheet={table:Number(v),pay:'카드',confirm:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},
+    tsheet={table:Number(v),pay:'카드',confirm:false,ppOpen:false,draft:{name:'',price:''},mergeTo:0,mergeSel:{},
             credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
             splitOn:false,splitAmt:'',splitPay:'카드',shortPay:'카드'};
     xtraReset();   /* v20.62 · #9576 새 테이블/새 추가는 0에서 시작 */
@@ -15212,7 +15323,17 @@ function handleClick(e){
   }
   if(act==='crkind'){
     tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
-    tsheet.credit.kind=(v==='monthly')?'monthly':'credit'; tsheet.confirm=false; renderTableSheet(); return;
+    var nk=(v==='monthly')?'monthly':'credit', pk=(tsheet.credit.kind==='monthly')?'monthly':'credit';
+    tsheet.credit.kind=nk; tsheet.confirm=false;
+    /* v20.70 · #10097-3·4 구분을 바꿨을 때 다른 구분에서 고른 거래처가 남아 있으면 비운다
+       (월결제 장부에 외상 거래처 이름이 그대로 들어가지 않게) */
+    if(nk!==pk && String(tsheet.credit.customer||'').trim()){
+      var keepV=creditVendorsOf(ui.ctStore,nk).some(function(x){
+        return x.customer===tsheet.credit.customer && x.phone===String(tsheet.credit.phone||'');
+      });
+      if(!keepV){ tsheet.credit.customer=''; tsheet.credit.phone=''; }
+    }
+    renderTableSheet(); return;
   }
   if(act==='ask'){
     if((tsheet.pay||'카드')==='외상'){
@@ -15222,8 +15343,19 @@ function handleClick(e){
     /* v20.63 · #9643-6 선결제는 여기서 막지 않는다 — 패널 안에서 고객 목록·차액 결제·닫기를 모두 보여 준다 */
     tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); scrollSettleIntoView(); return;
   }
-  /* v20.62 · #9529-9 선결제 리스트에서 눌러 고르기 (v20.63 · #9643-6 고른 뒤에도 패널을 닫지 않는다) */
-  if(act==='ppselect'){ tsheet.prepaid=String(v||''); renderTableSheet(); return; }
+  /* v20.62 · #9529-9 선결제 리스트에서 눌러 고르기 (v20.63 · #9643-6 고른 뒤에도 패널을 닫지 않는다)
+     v20.70 · #10097-2 팝업에서 고르면 팝업은 닫고 테이블 상세로 돌아온다 */
+  if(act==='ppselect'){ tsheet.prepaid=String(v||''); tsheet.ppOpen=false; renderTableSheet(); return; }
+  /* v20.70 · #10097-2 선결제 차감 고객 팝업 열기/닫기 */
+  if(act==='ppopen'){ tsheet.ppOpen=true; renderTableSheet(); return; }
+  if(act==='ppclose'){ tsheet.ppOpen=false; renderTableSheet(); return; }
+  /* v20.70 · #10097-3·4 외상·월결제 — 등록 거래처 줄을 눌러 이름·연락처 채우기(직접 입력도 그대로) */
+  if(act==='crpickone'){
+    tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
+    var crv=creditCustomerDecode(v);
+    if(crv.customer){ tsheet.credit.customer=crv.customer; tsheet.credit.phone=crv.phone||''; }
+    renderTableSheet(); return;
+  }
   if(act==='shortpay'){ tsheet.shortPay=v; renderTableSheet(); return; }
   /* v20.63 · #9643-1 [계산] → 금액 나누기 */
   if(act==='splitopen'){ tsheet.confirm=true; tsheet.splitOn=true; tsheet.splitAmt=''; renderTableSheet(); scrollSettleIntoView(); return; }
@@ -15302,7 +15434,12 @@ function handleClick(e){
   if(act==='scancel'){ ssheet.confirm=true; renderSettleSheet(); scrollSettleIntoView(); return; }
   if(act==='scancelno'){ ssheet.confirm=false; renderSettleSheet(); return; }
   if(act==='scancelok'){ cancelSettle(); return; }
-  if(act==='pay'){ tsheet.pay=v; tsheet.confirm=false; renderTableSheet(); return; }
+  if(act==='pay'){
+    tsheet.pay=v; tsheet.confirm=false;
+    /* v20.70 · #10097-2 [선결제 차감]을 고르면 차감할 수 있는 고객 팝업을 바로 띄운다 */
+    tsheet.ppOpen=(v==='선결제 차감');
+    renderTableSheet(); return;
+  }
   if(act==='bill'){ openSheet(billHTML(Number(v)),'bill'); return; }
   if(act==='print'){ toast('프린터 브릿지 연동 전입니다 · 미리보기로 확인하세요'); return; }
   if(act==='quick'){
@@ -16339,7 +16476,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.69', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.70', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
