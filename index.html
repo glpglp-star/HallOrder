@@ -125,7 +125,7 @@ svg{display:block}
 
 /* ───────── layout ───────── */
 main{position:relative;z-index:1}
-.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 24px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 14px 24px}
 .view{/* v6 · 화면 전환(viewin)은 탭을 바꿜을 때만 .vin 으로 재생 — 폴링·다시 그리기에서는 깜박이지 않는다 */}
 .view.vin{animation:viewin .22s ease-out}
 @keyframes viewin{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
@@ -743,6 +743,8 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .subtabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}
 @media (min-width:760px){ .stats{grid-template-columns:repeat(3,1fr)} }
+/* v20.69 · #10038 폰 모드에서도 카운터 요약 3칸(정산 대기 테이블·대기 주문·오늘 카운터 조정)을 한 줄로 */
+.stats.ctsum{grid-template-columns:repeat(3,minmax(0,1fr))}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:var(--shadow)}
 .stat .lab{font-size:10.5px;font-weight:800;letter-spacing:.06em;color:var(--muted);text-transform:uppercase}
 .stat .v{font-family:var(--mono);font-size:clamp(17px,4.6vw,22px);font-variant-numeric:tabular-nums;letter-spacing:-.04em;margin-top:3px;line-height:1.2}
@@ -1640,7 +1642,7 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .mg-tools .mgmv{width:32px;height:32px;padding:0;font-size:15px;font-weight:800;line-height:1}
 .mg-tools .mgmv:disabled{opacity:.32}
 .mtiles{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:2px}
-.mtile{display:flex;align-items:center;gap:6px;min-height:46px;padding:9px 10px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-align:left}
+.mtile{display:flex;align-items:center;gap:6px;min-height:46px;padding:9px 10px;border-radius:11px;background:var(--bg);border:1px solid var(--line);text-align:left;min-width:0}
 .mtile.on{border-color:color-mix(in srgb,var(--pine) 46%,var(--line));background:var(--pine-soft)}
 .mtile .nm{flex:1;min-width:0;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtile .pr{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
@@ -2356,14 +2358,14 @@ html,body{overflow-x:clip;max-width:100%}
 body.device-locked .appbar .clock{font-size:11.5px;padding:2px 5px}
 body.device-locked .appbar .brand-txt b{font-size:13px}
 body{padding-top:0}
-.wrap{padding:5px 12px 22px}
+.wrap{padding:0 12px 22px}
 .viewhead{margin-bottom:8px}
 .cats{top:calc(31px + env(safe-area-inset-top,0px))}
 
 /* v17 · 태블릿/넓은 화면(@media min-width:768px) 시인성 강화 — 글씨·대비·다열 그리드 */
 @media (min-width:768px){
   body{font-size:16px}
-  .wrap{max-width:1360px;padding:12px 20px 30px}
+  .wrap{max-width:1360px;padding:0 20px 30px}
   .tickets{grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
   .ticket .tk-table .big{font-size:46px;padding:6px 16px 7px}
   .ticket .tk-table .lab{font-size:12px}
@@ -2406,7 +2408,7 @@ body{padding-top:0}
   display:flex;align-items:center;justify-content:center;gap:5px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ordvtabs .ordvtab.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 /* v17 · 직원 주문자 화면: 한 번의 터치로 테이블 선택 + 현재 테이블 주문 요약 */
-.stafftablewrap{margin:4px 0 0}
+.stafftablewrap{margin:0}
 .stblbar{display:flex;flex-direction:column;gap:4px}
 .stbl-chips{display:flex;flex-wrap:wrap;gap:4px;padding:0 1px 2px}
 .stbl-chips::-webkit-scrollbar{display:none}
@@ -2484,6 +2486,8 @@ body{padding-top:0}
 
 /* v17 · 접히는 고급 설정(details) — 자주 안 쓰는 항목은 기본 접힘 */
 .advfold{margin-top:9px;border:1px solid var(--line);border-radius:13px;background:var(--card);box-shadow:var(--shadow);overflow:hidden;max-width:100%}
+/* v20.69 · #10038 최상단 여백 제거 — 최종관리자 맨 위 접힘 카드의 위쪽 margin 이 비지 않게 */
+#v-admin>.advfold:first-of-type{margin-top:0}
 .advfold>summary{display:flex;align-items:center;gap:7px;padding:10px 12px;cursor:pointer;list-style:none;min-width:0}
 .advfold>summary::-webkit-details-marker{display:none}
 .advfold>summary b{font-size:12.5px;font-weight:900;letter-spacing:-.01em;white-space:nowrap}
@@ -2656,7 +2660,14 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
   .appbar .devbadge .dbtxt{max-width:56px}
   body.device-locked.staff-mode .appbar-right{width:auto;margin-left:auto;justify-content:flex-end;flex-wrap:nowrap}
   body.device-locked.staff-mode .appbar-inner{min-height:30px;padding:2px 8px}
-  .wrap{padding:3px 8px 4px}
+  .wrap{padding:0 8px 4px}
+  /* v20.69 · #10038 폰 모드 — 카운터 요약 3칸을 한 줄로 압축(3칸이 360~430px 폭에서도 나란히) */
+  .stats.ctsum{gap:6px}
+  .ctsum .stat{padding:7px 8px;border-radius:11px;min-width:0;overflow:hidden}
+  .ctsum .stat .lab{font-size:9.5px;letter-spacing:0;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ctsum .stat .v{font-size:clamp(15px,4.4vw,18px);margin-top:2px}
+  .ctsum .stat .v small{font-size:9.5px;margin-left:1px}
+  .ctsum .stat .foot{display:block;font-size:8.5px;line-height:1.3;margin-top:2px;word-break:keep-all}
   .view,#v-orderer,#v-kitchen,#v-counter,#v-admin{padding-bottom:0!important;margin-bottom:0!important}
   .orderer{padding-bottom:0;margin-bottom:0}
   .kds-head{margin-bottom:4px}
@@ -3363,7 +3374,7 @@ var devLogin={step:'pin',pin:'',err:'',noPin:false,intent:'mode',mode:'all',sid:
 var noticeEdit={sid:null};
 var lb={id:null,idx:0}, lbTouch={x:null,y:null,sl:0};
 var doneCur={id:null};
-var ctOrder={table:1,lines:[],memo:''};
+var ctOrder={table:0,lines:[],memo:''};
 var ssheet={id:null,pay:'카드',lines:[],confirm:false,open:false,pick:'',qty:1};
 var GEO_RADIUS=100;
 /* v5 · 광고·홍보 배너 위치(주문자 화면) — 지점별 설정 */
@@ -6094,9 +6105,9 @@ function renderOrderer(){
   if($('#ordViewTabs')){ $('#ordViewTabs').innerHTML=ordViewTabsHTML(); $('#ordViewTabs').hidden=true; }
   if($('#staffTopCorner')) $('#staffTopCorner').innerHTML=staffTopCornerHTML();
   if($('#serveVoiceBar')) $('#serveVoiceBar').innerHTML=serveVoiceBarHTML();
-  if($('#serveDock')) $('#serveDock').hidden=!!ui.guest;
   if($('#svFixBar')) paintServeFix();
   if($('#recentOrdersBar')) paintRecentOrders();
+  paintServeDock();
   if($('#staffTableBar')) $('#staffTableBar').innerHTML=staffTableBarHTML();
   var _tgo=$('#tblGo');
   if(_tgo&&_tgo.style) _tgo.style.display=ui.guest?'none':'';
@@ -7418,11 +7429,12 @@ function serveFixSummary(items){
 function paintServeFix(){
   var el=$('#svFixBar'); if(!el) return;
   var f=serveVoice.fix;
-  if(!f||serveVoiceBlocked()){ el.hidden=true; el.innerHTML=''; return; }
+  if(!f||serveVoiceBlocked()){ el.hidden=true; el.innerHTML=''; paintServeDock(); return; }
   el.hidden=false;
   el.innerHTML='<span class="svfx-ic">🎙️</span><span class="svfx-txt"><b>'+f.table+'번 테이블</b> · '+esc(serveFixSummary(f.items))+' 전송됨</span>'
     +(f.id?('<button class="svfx-btn" data-act="svfix" data-v="'+esc(f.id)+'">수정</button>'):'')
     +'<button class="svfx-x" data-act="svfixclose" aria-label="수정 바 닫기">✕</button>';
+  paintServeDock();
 }
 function showServeFix(last){
   if(!last) return;
@@ -7479,6 +7491,13 @@ function paintRecentOrders(){
   var h=recentOrdersHTML();
   el.innerHTML=h;
   el.hidden=!h;
+  paintServeDock();
+}
+/* v20.69 · #10038 최근 주문·수정 바가 없으면 상단 독(#serveDock)을 접는다 — 빈 독이 맨 위 여백처럼 차지하지 않게 */
+function paintServeDock(){
+  var sd=$('#serveDock'); if(!sd) return;
+  var rw=$('#recentOrdersBar'), fx=$('#svFixBar');
+  sd.hidden=!!ui.guest||((!rw||rw.hidden)&&(!fx||fx.hidden));
 }
 
 /* 서빙 음성 → 주방 직행. 셀프 음료 지점은 음식만 주방으로, 음료는 테이블 합계에 바로 더한다 */
@@ -8662,7 +8681,7 @@ function counterTablesHTML(){
       +'<button class="btn small" data-act="ctdone">계산완료 '+settlesOf(ui.ctStore).length+'</button>'
       +'</div>';
   var statsHTML = simple ? '' :
-    '<div class="stats">'
+    '<div class="stats ctsum">'
     /* v14 · 오늘 매출 카드는 매출 탭으로 일원화 — 테이블 탭에는 매출 금액을 띄우지 않는다 */
     +'<div class="stat"><div class="lab">정산 대기 테이블</div><div class="v">'+active+'<small>개</small></div><div class="foot">주방 확인된 주문 기준</div></div>'
     +'<div class="stat"><div class="lab">대기 주문</div><div class="v">'+pendingCount(ui.ctStore)+'<small>건</small></div><div class="foot">주방에서 확인 전</div></div>'
@@ -10643,7 +10662,8 @@ function csvDownload(filename,text){
 }
 
 /* ═════════════════════ 카운터 → 주방 오더 ═════════════════════ */
-function ctOrderReset(table){ ctOrder={ table:table||1, lines:[], memo:'' }; }
+/* v20.69 · #10060 테이블 선택은 0(선택 없음)에서 시작한다 — 서빙처럼 먼저 테이블을 눌러야 전송된다 */
+function ctOrderReset(table){ ctOrder={ table:Number(table)||0, lines:[], memo:'' }; }
 function ctOrderTotal(){ return sum(ctOrder.lines,function(l){ return l.price*l.qty; }); }
 function ctQtyOf(mid){
   for(var i=0;i<ctOrder.lines.length;i++){ if(ctOrder.lines[i].mid===mid) return ctOrder.lines[i].qty; }
@@ -10662,7 +10682,7 @@ function ctOrderSheetHTML(){
   var st=storeById(ui.ctStore), n;
   var tbls='';
   var tl=tableListOf(ui.ctStore);
-  if(tl.indexOf(ctOrder.table)<0) tl.push(ctOrder.table);
+  if(ctOrder.table&&tl.indexOf(ctOrder.table)<0) tl.push(ctOrder.table);
   tl.sort(function(a,b){ return a-b; });
   tl.forEach(function(t){
     tbls+='<button class="chip tbl'+(t===ctOrder.table?' on':'')+'" data-act="ctotable" data-v="'+t+'">'+t+'</button>';
@@ -10681,8 +10701,9 @@ function ctOrderSheetHTML(){
   return '<div class="sheet-head"><div><h3>주방 오더 넣기</h3><div class="sub">'+esc(st.short)+' · 출처 카운터</div></div>'
     +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>'
     +staffLineHTML()
-    +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>테이블</b><span class="badge">'+ctOrder.table+'번</span></div>'
-    +'<div class="cto-table">'+tbls+'</div></div>'
+    +'<div class="sec-block" style="margin-top:0"><div class="sb-head"><b>테이블</b><span class="badge">'+(ctOrder.table?ctOrder.table+'번':'선택 안 됨')+'</span></div>'
+    +'<div class="cto-table">'+tbls+'</div>'
+    +(!ctOrder.table?'<p class="hint" style="margin:6px 0 0">테이블을 먼저 선택해 주세요.</p>':'')+'</div>'
     +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+ctOrder.lines.length+'종 '+qty+'개</span></div>'
     +'<div class="addlines" id="ctoLines">'+(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')+'</div>'
     +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(ctOrderTotal())+'</b>'
@@ -10718,6 +10739,8 @@ function addCtLine(m,qty){
 function ctOrderSend(){
   var st=storeById(ui.ctStore);
   if(!ctOrder.lines.length){ toast('메뉴를 하나 이상 담아 주세요'); return; }
+  /* v20.69 · #10060 테이블을 먼저 눌러 고르지 않으면 보내지 않는다 */
+  if(!ctOrder.table){ toast('테이블을 먼저 선택해 주세요'); return; }
   /* v5 · 담당 직원 필수 설정이면 직원 번호를 먼저 받는다 */
   if(staffPhoneRequired(st.id) && !staffPhone()){ staffGateOpen(); return; }
   var self=drinkSelfOn(st.id), food=[], drinks=[];
@@ -10737,7 +10760,7 @@ function ctOrderSend(){
   }
   drinks.forEach(function(l){ addExtra(l.name,l.price,l.qty,ctOrder.table); addedDrinks+=l.qty; });
   var table=ctOrder.table;
-  ctOrderReset(table);   /* v20.62 · #9576 보낸 뒤 담은 메뉴·수량 0 — 다음 추가는 빈 상태에서 */
+  ctOrderReset(0);   /* v20.69 · #10060 보낸 뒤 담은 메뉴·수량 0 + 테이블 선택도 비운다(다음 오픈은 미선택) */
   xtraReset();
   closeSheet();
   renderCounter(); updateTabCount();
@@ -15729,7 +15752,7 @@ function handleClick(e){
   if(act==='ctpend'){ ui.ctab='pending'; renderCounter(); return; }
 
   /* v2 · 카운터 → 주방 오더 */
-  if(act==='ctorder'){ ctOrderReset(ctOrder.table||1); xtraReset(); openSheet(ctOrderSheetHTML(),'ctorder'); return; }
+  if(act==='ctorder'){ ctOrderReset(0); xtraReset(); openSheet(ctOrderSheetHTML(),'ctorder'); return; }
   /* 대기 주문 수정 (주방 · 카운터 공통) */
   if(act==='ordedit'){ oedOpen(v); return; }
   if(act==='koeqty'){
@@ -16316,7 +16339,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.68', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.69', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
