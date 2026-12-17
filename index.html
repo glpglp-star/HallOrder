@@ -804,15 +804,36 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .add-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .add-row .input{flex:1;min-width:110px;height:36px;font-size:12.5px}
 .add-row .btn{height:36px}
+/* v20.72 · #10267 하단 결제바 — 바닥에 붙고(bottom:0) 불투명 배경으로 위 내용을 덮지 않는다.
+   예전 bottom:-20px + 위쪽 투명 그라데이션이라 버튼이 잘리고 스크롤 내용이 비쳐 겹쳐 보였다. */
 .settlebar{
-  position:sticky;bottom:-20px;margin-top:12px;padding:10px 0 calc(2px + env(safe-area-inset-bottom));
-  background:linear-gradient(to top, var(--card) 75%, transparent);
+  position:sticky;bottom:0;z-index:4;margin-top:12px;
+  padding:10px 0 calc(4px + env(safe-area-inset-bottom));
+  background:var(--card);
+  border-top:1px solid var(--line);
+  box-shadow:0 -8px 14px -12px rgba(20,15,10,.55);
 }
 .settlebar .row{display:flex;align-items:baseline;gap:8px;margin-bottom:8px}
-.settlebar .lab{font-size:12px;font-weight:800;color:var(--muted)}
-.settlebar .val{margin-left:auto;font-family:var(--mono);font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.settlebar .lab{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap;flex:none}
+.settlebar .val{margin-left:auto;font-family:var(--mono);font-size:24px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;white-space:nowrap;flex:none}
 .settlebar .btns{display:flex;gap:7px}
 .settlebar .btns .btn{flex:1}
+/* v20.72 · #10267 테이블 시트 하단 바 — 3줄: ①남은 금액+금액 ②결제칩 4개 한 줄 ③금액나누기·확인·계산 */
+.settlebar.tblbar .sb-top{display:flex;align-items:baseline;gap:8px;margin-bottom:7px}
+.settlebar.tblbar .sb-top .val{font-size:26px}
+.settlebar.tblbar .sb-paid{font-size:11px;font-weight:700;color:var(--muted);margin:-2px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.settlebar.tblbar .paychips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;margin:0 0 8px}
+.settlebar.tblbar .paychips button{white-space:nowrap;min-width:0;padding:7px 2px;font-size:11px;letter-spacing:-.02em;overflow:hidden;text-overflow:clip}
+.settlebar.tblbar .sb-btns{display:flex;gap:6px}
+.settlebar.tblbar .sb-btns .btn{min-width:0;white-space:nowrap;height:44px}
+.settlebar.tblbar .sb-btns .sb-split{flex:0 0 auto;padding:0 11px;font-size:12.5px}
+.settlebar.tblbar .sb-btns .sb-ok{flex:0 1 24%}
+.settlebar.tblbar .sb-btns .sb-pay{flex:1 1 auto}
+@media (max-width:360px){
+  .settlebar.tblbar .paychips button{font-size:10px}
+  .settlebar.tblbar .sb-btns .sb-split{padding:0 8px;font-size:12px}
+  .settlebar.tblbar .sb-top .val{font-size:23px}
+}
 .paychips{display:flex;gap:5px;margin-left:auto}
 .paychips button{font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;background:var(--card2);color:var(--muted)}
 .paychips button.on{background:var(--ink);color:var(--bg)}
@@ -9173,12 +9194,18 @@ function tableSheetHTML(){
     /* 5) v20.62 · #9529-5 빌지 미리보기도 [나눠 계산 · 다른 테이블로 옮기기]와 같은 크기(전폭 small) */
     +'<div class="actions" style="margin-top:8px"><button class="btn small" data-act="bill" data-v="'+t+'" style="flex:1">🧾 빌지 미리보기</button></div>';
     /* 4) v20.62 · #9529-4 [계산] → 정산 확인은 테이블 상세와 같은 크기의 패널로 */
+  /* v20.72 · #10279 정산 버튼 이름 — 금액을 나눠 입력해 둔 상태면 '입력한 N원만 결제'로 알려 준다 */
+  var splitTyped=Math.round(Number(String(tsheet.splitAmt||'').replace(/[^0-9]/g,''))||0);
+  var settleBtnLabel=(tsheet.splitOn&&splitTyped>0&&splitTyped<due)?('입력한 '+won(splitTyped)+'만 결제')
+    :((tsheet.splitOn&&splitTyped>=due&&due>0)?'전액 정산하기':'정산하기');
   var settlePanel=(tsheet.confirm
       ? '<div class="sec-block settle-confirm"><div class="sb-head"><b>정산 확인</b><span class="badge ok" style="margin-left:auto">'+esc(pay==='외상'?creditKindLabel(cr.kind):(pay==='선결제 차감'&&ppshort>0?('선결제+'+((tsheet.shortPay)||'카드')):pay))+'</span></div>'
         +'<div class="kv"><span class="k">테이블</span><span class="v">'+esc(mergedTableLabel(ui.ctStore,t))+'</span></div>'
         +'<div class="kv"><span class="k">항목</span><span class="v mono">'+mergedSheet.length+'종 '+payCount+'개</span></div>'
         +(dpaid>0?('<div class="kv"><span class="k">이미 나눠 결제</span><span class="v mono">'+won(dpaid)+'</span></div>'):'')
         +(pay==='외상'?('<div class="kv"><span class="k">거래처/손님</span><span class="v">'+esc(cr.customer||'거래처')+(cr.phone?' · '+esc(cr.phone):'')+' · '+esc(creditKindLabel(cr.kind))+'</span></div>'):'')
+        /* v20.72 · #10296 외상·월결제는 [계산]을 눌렀을 때 이 화면 안에서 거래처를 고른다 */
+        +(pay==='외상'?crBlock:'')
         /* v20.63 · #9643-6 선결제는 이 패널 안에서 고객을 고른다 — 목록이 없으면 닫기 버튼이 항상 있다 */
         +(pay==='선결제 차감'
           ? '<div class="sb-head" style="margin-top:8px"><b>선결제 고객 선택</b><span class="badge" style="margin-left:auto">'+(pps.length?'눌러서 고르기':'등록 없음')+'</span><button class="btn tiny" data-act="ppopen" style="margin-left:6px">목록 팝업</button></div>'
@@ -9202,23 +9229,26 @@ function tableSheetHTML(){
             +'<p class="hint" style="margin-top:6px">입력한 금액만 지금 받고, <b>나머지는 테이블에 그대로</b> 남깁니다. 빠른 금액은 누를 때마다 <b>더해지고</b>, 넘치면 <b>초기화</b>로 0부터 다시 넣습니다. 다 받으면 <b>정산하기</b>로 테이블을 비웁니다.</p></div>'
           : '<div class="actions" style="margin:0 0 8px"><button class="btn small block" data-act="splitopen">＋ 금액 나누기 · 일부만 먼저 결제</button></div>')
         +'<div class="conf-btns"><button class="btn" data-act="settlecancel">닫기</button>'
-        +'<button class="btn primary" data-act="settle" data-v="1"'+(((due>0||dpaid>0)&&!(pay==='선결제 차감'&&!pp))?'':' disabled')+'>정산하기</button></div>'
+        +'<button class="btn primary" data-act="settle" data-v="1"'+(((due>0||dpaid>0)&&!(pay==='선결제 차감'&&!pp))?'':' disabled')+'>'+esc(settleBtnLabel)+'</button></div>'
         +'<p class="hint" style="margin-top:8px">정산하면 이 테이블이 비고 <b>계산완료</b> 탭에 기록됩니다.</p></div>'
-      : '<div class="settlebar">'
-        +(dpaid>0?'<div class="row" style="margin:-2px 0 6px"><span class="hint" style="margin:0">💳 나눠 결제 '+won(dpaid)+' 받음 · 남은 금액</span></div>':'')
-        +'<div class="row"><span class="lab">'+(dpaid>0?'남은 금액':'합계')+'</span>'
-        +(emptyTbl?'':'<span class="paychips">'
+      : '<div class="settlebar tblbar">'
+        /* v20.72 · #10267 ① 남은 금액(왼쪽) + 금액(오른쪽, 줄바꿈 없음) */
+        +'<div class="sb-top"><span class="lab">'+(dpaid>0?'남은 금액':'합계')+'</span><span class="val">'+won(due)+'</span></div>'
+        +(dpaid>0?'<div class="sb-paid">💳 나눠 결제 '+won(dpaid)+' 받음</div>':'')
+        /* v20.72 · #10267 ② 결제칩 4개 — 한 줄 고정(카드/현금/외상·월결제/선결제 차감이 두 줄로 쪼개지지 않는다) */
+        +(emptyTbl?'':'<div class="paychips">'
           +'<button data-act="pay" data-v="카드" class="'+(pay==='카드'?'on':'')+'">카드</button>'
           +'<button data-act="pay" data-v="현금" class="'+(pay==='현금'?'on':'')+'">현금</button>'
           +'<button data-act="pay" data-v="외상" class="'+(pay==='외상'?'on':'')+'">외상/월결제</button>'
           +'<button data-act="pay" data-v="선결제 차감" class="'+(pay==='선결제 차감'?'on':'')+'">선결제 차감</button>'
-          +'</span>')
-        +'<span class="val">'+won(due)+'</span></div>'
-        /* v20.63 · #9643-2·3 빈 테이블은 [확인] 하나만, 계산할 테이블은 [확인](닫기) + [계산] */
+          +'</div>')
+        /* v20.63 · #9643-2·3 빈 테이블은 [확인] 하나만, 계산할 테이블은 [금액 나누기] + [확인] + [계산]
+           v20.72 · #10293 [계산]은 카드·현금·계좌이체면 그 자리에서 바로 정산한다(중간 확인 화면 없음) */
         +(emptyTbl
-          ? '<div class="btns paybtns"><button class="btn primary" data-act="closesheet" style="flex:1 1 100%;min-width:0">확인</button></div>'
-          : '<div class="btns paybtns"><button class="btn" data-act="closesheet" style="flex:1 1 34%;min-width:0">확인</button>'
-            +'<button class="btn primary" data-act="ask" data-v="'+t+'" style="flex:2 1 66%;min-width:0"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
+          ? '<div class="sb-btns"><button class="btn primary" data-act="closesheet" style="flex:1 1 100%;min-width:0">확인</button></div>'
+          : '<div class="sb-btns"><button class="btn sb-split" data-act="splitopen">금액 나누기</button>'
+            +'<button class="btn sb-ok" data-act="closesheet">확인</button>'
+            +'<button class="btn primary sb-pay" data-act="paygo" data-v="'+t+'"'+(due>0||dpaid>0?'':' disabled')+'>계산</button></div>')
         +'</div>');
   /* v20.70 · #10097-2 선결제 차감 고객 팝업 — 테이블 상세·정산 화면 위에 겹쳐 보인다 */
   var ppModal=ppPickModalHTML(due);
@@ -10051,6 +10081,10 @@ function doSettle(){
   var paid=Math.max(0,Number(d.paid)||0);
   var due=Math.max(0,Math.round(d.due!=null?d.due:(d.total-paid)));
   if(due<=0 && paid<=0){ toast('정산할 금액이 없습니다'); return; }
+  /* v20.72 · #10279 금액 나누기로 금액을 입력해 둔 채 [계산]·[정산하기]를 눌러도 테이블을 통째로 비우지 않는다.
+     입력한 금액이 남은 금액보다 작으면 그 금액만 부분 결제하고, 테이블과 남은 차액은 그대로 둔다. */
+  var splitNow=Math.round(Number(String(tsheet.splitAmt||'').replace(/[^0-9]/g,''))||0);
+  if(tsheet.splitOn && splitNow>0 && splitNow<due){ payPartAmount(); return; }
   var pay=tsheet.pay||'카드';
   var cr=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
   var crName=String(cr.customer||'').trim();
@@ -10138,6 +10172,8 @@ function doSettle(){
   });
   d.orders.forEach(function(o){ LS.del(K.order+o.id); delete S.orders[o.id]; });
   d.extras.forEach(function(x){ LS.del(K.extra+x.id); delete S.extras[x.id]; });
+  /* v20.72 · #10279 전액 정산을 마쳤으니 금액 나누기 입력값도 비운다 */
+  tsheet.splitOn=false; tsheet.splitAmt='';
   svrNow();            /* v4 · 정산완료·테이블 비움을 다른 폰에 바로 알린다 */
   closeSheet();
   renderCounter(); updateTabCount();
@@ -10153,6 +10189,13 @@ function payPartAmount(){
   if(!amt){ toast('나눠서 받을 금액을 입력해 주세요'); return; }
   if(amt>due){ toast('남은 금액 '+won(due)+'보다 클 수 없습니다'); return; }
   var method=(tsheet.splitPay==='현금'||tsheet.splitPay==='이체')?tsheet.splitPay:'카드';
+  /* v20.72 · #10279 남은 금액을 한 번에 다 받는 것이면 '나눠 결제'가 아니라 정상 정산 —
+     테이블을 비우고 계산완료로 넘긴다(나눠 결제 기록만 남기고 테이블이 남는 것 방지). */
+  if(amt>=due){
+    tsheet.pay=method; tsheet.splitOn=false; tsheet.splitAmt='';
+    doSettle();
+    return;
+  }
   var at=new Date().toISOString(), ph='';
   d.orders.forEach(function(o){ if(!ph&&o.phone) ph=o.phone; });
   var t=tsheet.table;
@@ -10189,6 +10232,8 @@ function settleCardHTML(s){
     +'<span class="badge '+cls+'">'+esc(pay)+'</span></div>'
     +'<div class="rowwhen">'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+hm(d)+' 정산'
     +(s.phone?' · '+esc(s.phone):'')+'</div>'
+    /* v20.72 · #10279 나눠 결제는 '완료된 테이블'이 아니다 — 남은 금액이 테이블에 그대로 있다는 것을 카드에 적는다 */
+    +(s.partial?'<div class="rowwhen">⏳ 일부만 받은 결제 · 남은 금액은 테이블 '+esc(String(s.table))+'에 그대로 있습니다</div>':'')
     +(cr?'<div class="rowwhen">📒 '+esc(cr.customer||'거래처')+(cr.phone?' · '+esc(cr.phone):'')+(cr.memo?' · '+esc(cr.memo):'')+'</div>'
        +(cr.status==='paid'?'<div class="rowwhen">✅ 수금 '+ahhss(cr.collectedAt)+' · '+esc(cr.collectMethod||'카드')+'</div>':''):'')
     +(s.prepaid?'<div class="rowwhen">💳 선결제 차감 · '+esc(s.prepaid.name||'')+' · 잔액 '+won(s.prepaid.after||0)+'</div>':'')
@@ -10282,18 +10327,19 @@ function settleSheetHTML(){
     +'</span><span class="val" id="ssTotal">'+won(ssTotal())+'</span></div>'
     +(ssheet.confirm
       ? /* v20.65 · #9731-3-2 [정산 취소] 확인도 [계산] 정산 확인과 같은 크기·같은 모양(전폭 큰 버튼)으로 */
-        '<div class="sec-block settle-confirm" style="margin-top:10px"><div class="sb-head"><b>정산 취소 확인</b><span class="badge hot" style="margin-left:auto">테이블 '+esc(String(s.table))+'로 되돌림</span></div>'
-        +'<div class="conf-hero"><span class="lab">정산을 취소할 금액</span><span class="amt">'+won(settleTotal(s))+'</span></div>'
-        +'<p class="hint" style="margin:0">이 정산 기록이 지워지고 테이블 '+esc(String(s.table))+'번이 주문 상태로 돌아갑니다.</p>'
+        '<div class="sec-block settle-confirm" style="margin-top:10px"><div class="sb-head"><b>'+(s.partial?'나눠 결제 취소':'정산 취소')+' 확인</b><span class="badge hot" style="margin-left:auto">'+(s.partial?'결제 기록만 삭제':'테이블 '+esc(String(s.table))+'로 되돌림')+'</span></div>'
+        +'<div class="conf-hero"><span class="lab">'+(s.partial?'취소할 나눠 결제 금액':'정산을 취소할 금액')+'</span><span class="amt">'+won(settleTotal(s))+'</span></div>'
+        +'<p class="hint" style="margin:0">'+(s.partial?'이 나눠 결제 기록을 지웁니다. 테이블 '+esc(String(s.table))+'의 주문은 그대로 있고 남은 금액이 다시 늘어납니다.':'이 정산 기록이 지워지고 테이블 '+esc(String(s.table))+'번이 주문 상태로 돌아갑니다.')+'</p>'
         +'<div class="conf-btns"><button class="btn" data-act="scancelno">취소</button>'
         +'<button class="btn primary" data-act="scancelok" style="background:var(--tomato);border-color:var(--tomato);color:#fff">정산 취소</button></div></div>'
       : (s.partial
         ? '<div class="btns"><button class="btn" data-act="closesheet">닫기</button>'
+          +'<button class="btn" data-act="scancel" style="color:var(--tomato)">나눠 결제 취소</button>'
           +'<button class="btn primary" data-act="ssave">수정 저장</button></div>'
         : '<div class="btns"><button class="btn" data-act="scancel">정산 취소</button>'
           +'<button class="btn primary" data-act="ssave">수정 저장</button></div>'))
     +'</div>'
-    +'<p class="hint" style="margin-top:8px">저장하면 이 정산 기록이 바로 갱신되고, 정산 취소하면 테이블이 주문 상태로 돌아갑니다.</p>';
+    +'<p class="hint" style="margin-top:8px">'+(s.partial?'저장하면 이 결제 기록이 바로 갱신됩니다 · <b>나눠 결제 취소</b>는 테이블 주문을 건드리지 않고 이 결제 기록만 지웁니다.':'저장하면 이 정산 기록이 바로 갱신되고, 정산 취소하면 테이블이 주문 상태로 돌아갑니다.')+'</p>';
 }
 /* v20.62 · #9529-6 계산완료 수정에서도 카운터 추가와 같은 메뉴 타일/선택형 */
 function sTilesHTML(){
@@ -10399,6 +10445,15 @@ function saveSettle(){
 function cancelSettle(){
   var s=S.settles[ssheet.id];
   if(!s){ toast('정산 기록을 찾지 못했습니다'); return; }
+  /* v20.72 · #10279 나눠 결제 취소 — 테이블 주문은 건드리지 않고 이 결제 기록만 지운다(남은 금액이 다시 늘어난다) */
+  if(s.partial){
+    LS.del(K.settle+s.id); delete S.settles[s.id];
+    try{ svrNow(); }catch(e){}
+    closeSheet();
+    renderCounter(); updateTabCount();
+    toast('나눠 결제를 취소했습니다 · 테이블 '+s.table+' 남은 금액이 다시 늘었습니다');
+    return;
+  }
   var lines=settleLines(s).filter(function(l){ return !(Number(l.price)<0); });  /* 나눠 결제(음수) 줄은 손님 몫이 아니다 */
   /* 이 정산으로 소진 처리했던 나눠 결제는 되살린다(테이블을 되돌리면 그 금액만큼 다시 남은 금액이 된다) */
   Object.keys(S.settles).forEach(function(k){
@@ -15455,6 +15510,15 @@ function handleClick(e){
     }
     renderTableSheet(); return;
   }
+  if(act==='paygo'){
+    /* v20.72 · #10293·#10296 [계산] 원터치 — 보통은 바로 결제하므로 중간 확인 화면 없이 끝낸다.
+       카드·현금·계좌이체는 누르는 순간 정산하고, 외상/월결제·선결제 차감은 거래처·고객을 골라야 하므로 팝업을 연다. */
+    var pgPay=(tsheet.pay||'카드');
+    if(pgPay==='외상'||pgPay==='선결제 차감'){
+      tsheet.confirm=true; tsheet.splitOn=false; renderTableSheet(); scrollSettleIntoView(); return;
+    }
+    doSettle(); return;
+  }
   if(act==='ask'){
     if((tsheet.pay||'카드')==='외상'){
       var c0=tsheet.credit||{};
@@ -16396,7 +16460,23 @@ function handleInput(e){
     saveSoon(function(){ save('store',st2s); });
     return;
   }
-  if(kind==='splitamt'){ tsheet.splitAmt=el.value; return; }
+  if(kind==='splitamt'){
+    tsheet.splitAmt=el.value;
+    /* v20.72 · #10279 금액을 치는 즉시 [결제] 버튼과 [정산하기] 이름이 바뀐다 —
+       다시 그리지 않아 입력 포커스가 유지되고, 전액을 넣으면 '전액 정산하기'가 된다. */
+    try{
+      var sAmt=Math.round(Number(String(el.value||'').replace(/[^0-9]/g,''))||0);
+      var sDue=splitDueNow();
+      var spBtn=document.querySelector('#sheetContent [data-act="splitapply"]');
+      if(spBtn){ spBtn.disabled=!(sAmt>0); spBtn.textContent=(sAmt>0?(won(sAmt)+' 결제'):'결제'); }
+      var stBtn=document.querySelector('#sheetContent [data-act="settle"]');
+      if(stBtn){
+        stBtn.textContent=(sAmt>0&&sAmt<sDue)?('입력한 '+won(sAmt)+'만 결제')
+          :((sAmt>=sDue&&sDue>0)?'전액 정산하기':'정산하기');
+      }
+    }catch(e){}
+    return;
+  }
   if(kind==='ctomemo'){ ctOrder.memo=el.value; return; }
   if(kind==='koememo'){ koed.memo=el.value; return; }
   if(kind==='kdsnewmemo'){ kdsNew.memo=el.value; return; }
@@ -16633,7 +16713,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.71', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.72', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

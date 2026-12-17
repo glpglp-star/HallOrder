@@ -1336,6 +1336,14 @@ def settle_total(lines):
 
 @app.post("/api/settle")
 def api_settle():
+    """정산 기록 1건 저장.
+
+    v20.72 · #10279 나눠 결제(partial:true)는 '테이블을 비우는 정산'이 아니다.
+    받은 금액만 기록으로 남기고 테이블의 주문(orders)·추가 항목(extras)은 절대 건드리지 않는다
+    — 남은 금액(due = 합계 - 나눠 결제 합)이 테이블에 그대로 남아야 한다.
+    그래서 partial/partialPaid/consumedBy 같은 표시도 저장할 때 버리지 않고 그대로 보존한다.
+    (예전에는 화이트리스트에 없어서 서버에 '전액 정산'으로 저장됐다.)
+    """
     d = body()
     s = d.get("settle") if isinstance(d.get("settle"), dict) else d
     if not isinstance(s, dict):
@@ -1355,9 +1363,14 @@ def api_settle():
             "at": s.get("at") or now_iso(),
             "method": s.get("method") or "카드",
         }
-        for k in ("phone", "split", "editedAt", "credit", "prepaid", "counterAdj"):
+        for k in ("phone", "split", "editedAt", "credit", "prepaid", "counterAdj",
+                  "partial", "partialPaid", "consumedBy", "mergedFrom",
+                  "staffPhone", "staffPhones", "staffName", "shortPay", "memo"):
             if s.get(k) not in (None, ""):
                 rec[k] = s[k]
+        if rec.get("partial"):
+            # 나눠 결제 — 주문·항목은 그대로 두고 기록만 남긴다(테이블 유지)
+            rec["partial"] = True
         put(c, "settles", sid, rec, rev)
         return [{"kind": "settles", "id": sid}]
 
