@@ -5141,12 +5141,13 @@ function staffBarHTML(){
       +'<span>주문자(직원) 기기 닉네임으로 고정됨 · 변경은 최종관리자에서</span></div></div>';
   }
   if(nm){
-    return '<div class="phbar staff done" id="staffBar"><div class="txt"><b>👤 담당 직원 '+esc(nm)+(p?' · '+maskPhone(p):'')+'</b>'
+    /* v20.68 · #9993 담당 직원 바에는 이름만 — 휴대폰 번호는 표시하지 않는다 */
+    return '<div class="phbar staff done" id="staffBar"><div class="txt"><b>👤 담당 직원 '+esc(nm)+'</b>'
       +'<span>이 기기에서 넣는 직원 오더에 담당 직원으로 함께 남습니다</span></div>'
       +'<button class="btn small" data-act="staffedit">변경</button></div>';
   }
   if(p){
-    return '<div class="phbar staff done" id="staffBar"><div class="txt"><b>👤 담당 직원 '+maskPhone(p)+'</b>'
+    return '<div class="phbar staff done" id="staffBar"><div class="txt"><b>👤 담당 직원</b>'
       +'<span>닉네임을 등록하면 주방·카운터에서 이름으로 바로 보입니다</span></div>'
       +'<button class="btn small" data-act="staffedit">등록</button></div>';
   }
@@ -5186,16 +5187,18 @@ function staffAttach(o){
 }
 /* 카운터 화면 도구줄의 담당 직원 버튼 */
 function ctStaffBtnHTML(){
-  var p=staffPhone(), nm=staffNickname();
-  return '<button class="btn small" data-act="staffedit" aria-label="담당 직원 등록 · 변경">👤 '+(p?('직원 '+maskPhone(p)):(nm?('직원 '+esc(nm)):'담당 직원 등록'))+'</button>';
+  /* v20.68 · #9993 카운터 도구줄 — 직원 이름만 표시(휴대폰 번호는 절대 표시하지 않는다) */
+  var nm=staffNickname();
+  return '<button class="btn small" data-act="staffedit" aria-label="담당 직원 등록 · 변경">👤 '+(nm?('직원 '+esc(nm)):'담당 직원 등록')+'</button>';
 }
 /* 시트(서벙 음성 · 카운터 주방 오더) 안의 담당 직원 줄 */
 function staffLineHTML(){
   if(ui.guest) return '';
+  /* v20.68 · #9993 시트 안 담당 직원 줄 — 이름만 표시(휴대폰 번호는 절대 표시하지 않는다) */
   var p=staffPhone(), nm=staffNickname();
-  var who=nm?(esc(nm)+(p?' · '+maskPhone(p):'')):(p?maskPhone(p):'아직 등록 안 됨');
+  var who=nm?('담당 직원 '+esc(nm)):(p?'담당 직원':'담당 직원 아직 등록 안 됨');
   return '<div class="phbar staff'+((nm||p)?' done':'')+'" style="margin:0 0 9px">'
-    +'<div class="txt"><b>👤 담당 직원 '+who+'</b>'
+    +'<div class="txt"><b>👤 '+who+'</b>'
     +'<span>'+((nm||p)?'이 오더에 담당 직원으로 함께 남습니다':'등록하면 이 기기에서 넣는 오더에 함께 남습니다')+'</span></div>'
     +'<button class="btn small'+((nm||p)?'':' primary')+'" data-act="staffedit">'+((nm||p)?'변경':'등록')+'</button></div>';
 }
@@ -15588,7 +15591,8 @@ function handleClick(e){
     if(!nm2&&!sp2){ toast('담당 직원 닉네임을 입력해 주세요'); return; }
     var back=staffBack; staffBack=null;
     afterStaffChange(back);
-    toast('담당 직원 '+(nm2?nm2:'')+(nm2&&sp2?' · ':'')+(sp2?maskPhone(sp2):'')+' 저장','ok');
+    /* v20.68 · #9993 저장 안내에도 휴대폰 번호는 표시하지 않는다 */
+    toast('담당 직원 '+(nm2?nm2:'정보')+' 저장','ok');
     return;
   }
   if(act==='staffclear'){
@@ -16312,7 +16316,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.67', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.68', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
