@@ -12277,6 +12277,8 @@ function pcdbSheetHTML(){
   var pcOn=!!(st&&st.pc&&st.pc.on);
   var cnt=(st&&st.counts)||{};
   var lanUrl=(st&&st.server&&st.server.lanUrl)||'';
+  /* 기기용 주소에는 &pcdb=1 을 붙인다 — 그 기기가 PC DB 서버에 붙었다는 것을 한 번 알려 준다 */
+  var lanQr=lanUrl?(lanUrl+(lanUrl.indexOf('?')>=0?'&':'?')+'pcdb=1'):'';
   var host=(st&&st.server&&st.server.host)||pcdbHost()||'';
   var db=(st&&st.server&&st.server.db)||'';
   var cloud=pcdbCloud().replace(/^https?:\/\//i,'');
@@ -12314,10 +12316,10 @@ function pcdbSheetHTML(){
       +'<div class="bkcard">';
     if(lanUrl){
       h+='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
-        +'<div style="width:132px;height:132px;flex:none;background:#fff;border:1px solid #e0d7c7;border-radius:12px;padding:6px;box-sizing:border-box">'+qrSVG(lanUrl)+'</div>'
+        +'<div style="width:132px;height:132px;flex:none;background:#fff;border:1px solid #e0d7c7;border-radius:12px;padding:6px;box-sizing:border-box">'+qrSVG(lanQr)+'</div>'
         +'<div style="min-width:0;flex:1">'
-        +'<div style="font-family:ui-monospace,monospace;font-size:12px;color:#10503e;word-break:break-all;font-weight:800">'+esc(lanUrl)+'</div>'
-        +'<button class="btn tiny" data-act="pcdbcopy" data-v="'+esc(lanUrl)+'" style="margin-top:7px">주소 복사</button>'
+        +'<div style="font-family:ui-monospace,monospace;font-size:12px;color:#10503e;word-break:break-all;font-weight:800">'+esc(lanQr)+'</div>'
+        +'<button class="btn tiny" data-act="pcdbcopy" data-v="'+esc(lanQr)+'" style="margin-top:7px">주소 복사</button>'
         +'</div></div>'
         +'<p class="bkhint">주방·카운터·서빙 기기는 위 QR 을 찍거나 주소를 열면 이 PC 서버에 매장 아이디 <b>'+esc(tid||'-')+'</b> 로 붙습니다. (다른 와이파이·LTE 에서는 클라우드 주소를 쓰세요.)</p>';
     }else{
