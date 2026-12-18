@@ -1,3 +1,5 @@
 flask>=3.0
 gunicorn>=21.2 ; sys_platform != "win32"
 waitress>=2.1 ; sys_platform == "win32"
+# v20.77 · 외부 무료 PostgreSQL(Neon·Supabase) 연결용 — DATABASE_URL 이 없으면 안 쓰여도 된다(지연 import)
+psycopg2-binary>=2.9

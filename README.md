@@ -145,10 +145,16 @@ git push -u origin main
 4. 무료 인스턴스는 15분간 접속이 없으면 잠들고, 다시 열 때 30초쯤 걸립니다.
 5. **데이터 보존**: Render 무료 플랜은 파일 시스템이 임시라서 재배포하면 `hall_order.db` 가 사라집니다.
    오래 쓰려면 **Disks → Add Disk** (마운트 경로 `/data`, 유료) 후 환경변수 `DATA_DIR=/data` 를 넣으세요.
+6. **v20.77 · 무료 외부 DB(Neon PostgreSQL)로 데이터를 영구 보존** — Render 대시보드 → Environment 에
+   `DATABASE_URL` 하나만 넣으면 DB가 Render 밖(Neon)에 저장되어 슬립·재배포에도 남습니다.
+   1. https://neon.com → GitHub 로그인 → **New Project** → 만든 뒤 **Connect** 에서 **Connection string**(`postgresql://…?sslmode=require`)을 복사
+   2. Render 대시보드 → 서비스 → **Environment** → **Add Environment Variable** → Key `DATABASE_URL` · Value 에 복사한 주소 → **Save**
+   3. Render 가 자동으로 다시 배포된 뒤 `https://<주소>/api/health` 의 `dbType` 이 `postgresql` 이면 연결 완료
+   (넣지 않으면 지금처럼 `hall_order.db` SQLite 를 씁니다. `postgres://…` 형식으로 줘도 자동으로 `postgresql://…` 로 바꿔 씁니다.)
 
 ### 배포 후 확인
 
-- `https://<주소>/api/health` → `{"ok": true, "rev": ..., "entities": ...}` 가 나오면 정상
+- `https://<주소>/api/health` → `{"ok": true, "rev": ..., "entities": ..., "dbType": "sqlite"|"postgresql"}` 가 나오면 정상 (주소·비밀번호는 표시하지 않음)
 - `https://<주소>/api/load` → 지점·메뉴·주문 JSON
 - 매장 화면에서 주문을 하나 넣고, 폰에서 같은 주소를 열어 새로고침 없이 들어오는지 확인
 
@@ -208,6 +214,7 @@ curl -X POST https://<주소>/api/billing/webhook \
 | `DATA_DIR` | 이 폴더 | `hall_order.db` 를 둘 폴더 (영구 볼륨을 쓸 때 지정) |
 | `BACKUP_DIR` | `DATA_DIR/backups` | 자동·수동 백업 스냅샷을 둘 폴더 |
 | `BILLING_WEBHOOK_SECRET` | (없음) | 정하면 `POST /api/billing/webhook` 이 `X-Webhook-Secret` 헤더를 검사합니다 |
+| `DATABASE_URL` | (없음) | v20.77 · 외부 PostgreSQL 주소(Neon·Supabase). 넣으면 SQLite 대신 그 DB 에 저장합니다 (`postgres://` → `postgresql://` 자동) |
 
 > Railway·Render 의 무료 플랜은 재배포하면 파일이 사라질 수 있습니다. `DATA_DIR=/data`(볼륨)를 잡아 두면 DB와 `backups/` 가 함께 보관되고, 그와 별개로 관리자 탭에서 백업 파일을 내려받아 두면 클라우드 없이도 새 기기에서 되살릴 수 있습니다.
 

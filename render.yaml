@@ -14,3 +14,6 @@ services:
       # DATA_DIR 를 지정하지 않으면 app.py 가 있는 폴더에 SQLite(hall_order.db)를 만듭니다.
       # 무료 플랜은 디스크(Volume)를 붙일 수 없어 새 배포 때 DB가 초기화됩니다.
       # 실제 매장 운영 시에는 유료 디스크를 붙이고 DATA_DIR=/var/data 로 지정하세요.
+      # v20.77 · 대신 Render 대시보드 → Environment 에 DATABASE_URL(Neon·Supabase 무료 PostgreSQL 주소)을
+      #   넣으면 SQLite 대신 PostgreSQL 에 저장되어 슬립·재배포에도 데이터가 남습니다.
+      #   (예: DATABASE_URL = postgresql://user:password@ep-xxx.region.aws.neon.tech/neondb?sslmode=require — 이 파일에는 적지 마세요)

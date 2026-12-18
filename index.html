@@ -3803,8 +3803,11 @@ function hoServerBase(){
   }catch(e){}
   return HO_CLOUD;
 }
-/* 화면 아래 작은 배지 — 클라우드가 잠들어 깨는 중이라는 것을 알린다(성공하면 사라진다) */
+/* 화면 아래 작은 배지 — 클라우드가 잠들어 깨는 중이라는 것을 알린다
+   v20.77 · 성공하든 실패·시간 초과든 요청이 끝나면 닫힌다(진행 중인 다른 요청이 없을 때만). */
 var HO_CLOUD_CHIP=null;
+var HO_CLOUD_WAKE_MS=6500;   /* v20.77 · 이보다 오래 걸릴 때만 배지를 띄운다(2.5초 → 6.5초) */
+var HO_CLOUD_INFLIGHT=0;     /* 지금 진행 중인 클라우드 요청 수 */
 function svrCloudBadge(on){
   try{
     if(!hoOnCloud()) return;
@@ -3818,6 +3821,8 @@ function svrCloudBadge(on){
       }
       HO_CLOUD_CHIP.textContent='☁️ 클라우드 서버 깨우는 중 · 잠시만요';
       HO_CLOUD_CHIP.style.display='';
+    } else if(HO_CLOUD_INFLIGHT>0){
+      return;   /* v20.77 · 다른 요청이 아직 진행 중이면 깔끔히 닫지 않는다 */
     } else if(HO_CLOUD_CHIP){ HO_CLOUD_CHIP.style.display='none'; }
   }catch(e){}
 }
@@ -3826,13 +3831,21 @@ function hoFetch(u, opts, ms){
   var limit=ms||hoTimeoutMs(), ac=null;
   opts=opts||{};
   try{ if(typeof AbortController==='function'){ ac=new AbortController(); opts.signal=ac.signal; } }catch(e){ ac=null; }
-  var timer=0, wakeTimer=0;
+  var timer=0, wakeTimer=0, settled=false, cloud=hoOnCloud();
   try{ if(typeof setTimeout==='function'){ timer=setTimeout(function(){ try{ if(ac) ac.abort(); }catch(e){} }, limit); } }catch(e){}
-  try{ if(hoOnCloud()&&typeof setTimeout==='function'){ wakeTimer=setTimeout(function(){ svrCloudBadge(true); }, 2500); } }catch(e){}
+  if(cloud){ HO_CLOUD_INFLIGHT++; }
+  try{ if(cloud&&typeof setTimeout==='function'){ wakeTimer=setTimeout(function(){ if(!settled) svrCloudBadge(true); }, HO_CLOUD_WAKE_MS); } }catch(e){}
   function done(ok){
+    if(settled) return;
+    settled=true;
     try{ if(timer) clearTimeout(timer); }catch(e){}
     try{ if(wakeTimer) clearTimeout(wakeTimer); }catch(e){}
-    if(ok) svrCloudBadge(false);
+    if(cloud){
+      if(HO_CLOUD_INFLIGHT>0) HO_CLOUD_INFLIGHT--;
+      /* v20.77 · 성공이든 실패·시간 초과든 이 요청이 끝나면 배지를 닫는다.
+         진행 중인 다른 클라우드 요청이 있으면 그것까지 끝났을 때 닫힌다. */
+      if(HO_CLOUD_INFLIGHT<=0){ HO_CLOUD_INFLIGHT=0; svrCloudBadge(false); }
+    }
   }
   return fetch(u,opts).then(function(r){ done(r&&r.ok); return r; }, function(e){ done(false); throw e; });
 }
@@ -3993,8 +4006,10 @@ function svrLostCheck(){
     if(SYNC.mode!=='server') return;
     if(SYNC.errors<3||SYNC.relost) return;
     SYNC.relost=true;
-    /* v6 · 클라우드는 와이파이 재탐색 대상이 아니다 — 잠들었다 깨는 중일 뿐이므로 배지만 보인다 */
-    if(hoOnCloud()){ svrCloudBadge(true); return; }
+    /* v6 · 클라우드는 와이파이 재탐색 대상이 아니다 — 잠들었다 깨는 중일 뿐이므로 아무것도 하지 않는다.
+       v20.77 · 예전에는 여기서 배지를 다시 띄워 다음 성공까지 계속 떠 있었다 — 이제 요청이 끝나면
+       (hoFetch done) 배지가 닫히고 다음 폴링이 다시 시도한다. */
+    if(hoOnCloud()){ return; }
     if(window.HOBridge&&typeof HOBridge.onSyncLost==='function') HOBridge.onSyncLost();
   }catch(e){}
 }
@@ -17074,7 +17089,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.76', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.77', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

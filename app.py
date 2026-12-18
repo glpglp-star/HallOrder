@@ -21,9 +21,12 @@
     매일 자동 백업은 요청이 올 때 하루 한 번 backups/ 에 최근 7일치로 쌓인다.
 
 환경변수
-  DATA_DIR   데이터 폴더(기본값: 이 파일이 있는 폴더)
-  BACKUP_DIR 백업 스냅샷 폴더(기본값: DATA_DIR/backups)
-  PORT       웹서버 포트(기본 8000)
+  DATA_DIR     데이터 폴더(기본값: 이 파일이 있는 폴더)
+  BACKUP_DIR   백업 스냅샷 폴더(기본값: DATA_DIR/backups)
+  PORT         웹서버 포트(기본 8000)
+  DATABASE_URL 외부 PostgreSQL 주소(v20.77). 예: postgresql://user:pass@host/db?sslmode=require
+               있으면 SQLite 대신 그 PostgreSQL(Neon·Supabase 등)에 저장한다 — Render
+               무료 서버가 슬립·재배포돼도 데이터가 남는다. 없으면 예전처럼 SQLite.
 """
 
 import json
@@ -32,6 +35,7 @@ import random
 import re
 import socket
 import sqlite3
+import threading
 import time
 import urllib.request
 import uuid
@@ -48,6 +52,20 @@ except Exception:  # pragma: no cover - 시드 파일이 없어도 빈 상태로
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("DATA_DIR") or BASE_DIR
 DB_PATH = os.path.join(DATA_DIR, "hall_order.db")
+
+
+def normalize_database_url(url):
+    """v20.77 · 'postgres://…' → 'postgresql://…' (옛 형식을 psycopg2 가 읽는 형식으로)."""
+    u = str(url or "").strip()
+    if u.startswith("postgres://"):
+        u = "postgresql://" + u[len("postgres://"):]
+    return u
+
+
+# v20.77 · 외부 무료 PostgreSQL 지원 — DATABASE_URL 이 있으면 SQLite 대신 PostgreSQL 에 저장한다.
+#   없으면 DB_KIND='sqlite' 이고 아래 PgConn 코드는 하나도 쓰이지 않는다(기존과 100% 동일).
+DATABASE_URL = normalize_database_url(os.environ.get("DATABASE_URL") or "")
+DB_KIND = "postgresql" if DATABASE_URL else "sqlite"
 
 # v13 · 매장 아이디(tenant)별 저장소 분리
 #   같은 PC 서버에 여러 매장이 붙어도 서로의 주문·메뉴가 섞이지 않도록,
@@ -162,12 +180,325 @@ CREATE INDEX IF NOT EXISTS idx_billing_dedupe ON billing_events(dedupe);
 # ────────────────────────────────────────────────────────────
 # DB helpers
 # ────────────────────────────────────────────────────────────
+# v20.77 · PostgreSQL 어댑터 (DATABASE_URL 이 있을 때만 쓰인다)
+#   · 앱의 모든 DDL·쿼리는 SQLite 문법 그대로 두고, PgConn 이 실행 직전에 PostgreSQL 문법으로 바꾼다.
+#   · 매장 아이디(?tenant=)는 SQLite 파일 대신 PostgreSQL 스키마(ho_t_<매장>)로 나눈다.
+#   · Neon 이 유휴 연결을 끊으면(OperationalError/InterfaceError) 아직 쓰기 전일 때 스스로
+#     다시 연결해 한 번 더 시도하고, 연결은 스레드별로 돌려 쓴다.
+PG_LOCK_KEY = 783621711   # 쓰기 트랜잭션을 한 줄로 세우는 advisory lock 키 (BEGIN IMMEDIATE 대신)
+PG_PK = {
+    "state": ("key",),
+    "billing_events": ("id",),
+    "blobs": ("key",),
+    "entities": ("kind", "id"),
+    "tombstones": ("kind", "id"),
+}
+_PG_TLS = threading.local()
+_PG_SCHEMA_READY = set()      # 이미 테이블을 만든 (DATABASE_URL, tenant) — 매 요청 DDL 반복 생략
+_PG_POOL_MAX = 8
+
+
+def _pg_mod():
+    """psycopg2 를 늦게 불러온다 — SQLite 모드에서는 설치돼 있지 않아도 된다."""
+    import psycopg2
+    import psycopg2.extras
+    return psycopg2, psycopg2.extras
+
+
+def _pg_is_transient(exc):
+    """연결이 끊겨서 난 오류(Neon 유휴 종료·네트워크) — 다시 연결해 볼 만한 것."""
+    try:
+        psycopg2, _ = _pg_mod()
+        return isinstance(exc, (psycopg2.OperationalError, psycopg2.InterfaceError))
+    except Exception:
+        return False
+
+
+def _pg_dup(exc):
+    """두 워커가 동시에 처음 스키마를 만들 때 나는 중복 오류(무시해도 되는 것)."""
+    return getattr(exc, "pgcode", None) in ("23505", "42P07", "42P06", "42710")
+
+
+def _pg_pool():
+    pool = getattr(_PG_TLS, "pool", None)
+    if pool is None:
+        pool = {}
+        _PG_TLS.pool = pool
+    return pool
+
+
+def pg_schema_for(tenant):
+    """매장 아이디 → PostgreSQL 스키마 이름(소문자·영숫자만). 매장마다 저장 공간을 나눈다."""
+    t = re.sub(r"[^a-z0-9_]", "_", str(tenant or "").lower())
+    return ("ho_t_" + t)[:60]
+
+
+def pg_sql(sql):
+    """SQLite 문법 → PostgreSQL 문법.
+
+    · ? → %s (따옴표 '…' 안의 ? 는 그대로)
+    · INSERT OR REPLACE INTO t(cols) VALUES(…) → INSERT … ON CONFLICT(<pk>) DO UPDATE SET …
+    · INSERT OR IGNORE  INTO t(cols) VALUES(…) → INSERT … ON CONFLICT DO NOTHING
+    · rowid → seq (billing_events 의 BIGSERIAL 순번 열)
+    · INTEGER PRIMARY KEY AUTOINCREMENT → SERIAL PRIMARY KEY
+    """
+    s = str(sql or "")
+    out = []
+    quote = ""          # '…' 문자열 또는 "…" 식별자 안이면 그 따옴표
+    i, n = 0, len(s)
+    while i < n:
+        ch = s[i]
+        if ch in ("'", '"'):
+            if quote == ch and i + 1 < n and s[i + 1] == ch:
+                out.append(ch + ch)
+                i += 2
+                continue
+            if quote in ("", ch):
+                quote = "" if quote == ch else ch
+            out.append(ch)
+            i += 1
+            continue
+        if ch == "?" and not quote:
+            out.append("%s")
+            i += 1
+            continue
+        out.append(ch)
+        i += 1
+    s = "".join(out)
+    if re.search(r"INTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT", s, re.I):
+        s = re.sub(r"\bINTEGER\s+PRIMARY\s+KEY\s+AUTOINCREMENT\b", "SERIAL PRIMARY KEY", s, flags=re.I)
+
+    def _replace_sql(m):
+        table, cols_raw, values = m.group(1), m.group(2), m.group(3)
+        cols = [c.strip().strip('"') for c in cols_raw.split(",") if c.strip()]
+        pk = PG_PK.get(table.lower()) or (cols[0],)
+        sets = [c for c in cols if c not in pk]
+        if not sets:
+            return "INSERT INTO %s(%s) VALUES%s ON CONFLICT(%s) DO NOTHING" % (
+                table, cols_raw, values, ",".join(pk))
+        upd = ", ".join("%s=EXCLUDED.%s" % (c, c) for c in sets)
+        return "INSERT INTO %s(%s) VALUES%s ON CONFLICT(%s) DO UPDATE SET %s" % (
+            table, cols_raw, values, ",".join(pk), upd)
+
+    s = re.sub(r"INSERT\s+OR\s+REPLACE\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*VALUES\s*(\([^)]*\))",
+               _replace_sql, s, flags=re.I)
+    s = re.sub(r"INSERT\s+OR\s+IGNORE\s+INTO\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*VALUES\s*(\([^)]*\))",
+               lambda m: "INSERT INTO %s(%s) VALUES%s ON CONFLICT DO NOTHING" % (
+                   m.group(1), m.group(2), m.group(3)), s, flags=re.I)
+    s = re.sub(r"\browid\b", "seq", s, flags=re.I)
+    return s
+
+
+def pg_ddl(script):
+    """SCHEMA(DDL) → PostgreSQL 용. billing_events 에는 rowid 대신 BIGSERIAL seq 열을 둔다."""
+    s = str(script or "")
+    s = re.sub(r"(CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS\s+billing_events\s*\(\s*)",
+               r"\1seq BIGSERIAL, ", s, count=1, flags=re.I)
+    return pg_sql(s)
+
+
+def pg_split(script):
+    return [x.strip() for x in re.split(r";", str(script or "")) if x.strip()]
+
+
+class PgConn:
+    """sqlite3.Connection 처럼 쓰는 PostgreSQL 연결 어댑터 (psycopg2 · RealDictCursor)."""
+
+    db_kind = "postgresql"
+
+    def __init__(self, dsn, tenant=""):
+        self.dsn = dsn
+        self.tenant = tenant or ""
+        self.raw = None
+        self.cur = None
+        self._in_tx = False
+        self._tx_stmts = 0
+        self._connect()
+
+    # ── 연결 ──
+    def _connect(self):
+        psycopg2, extras = _pg_mod()
+        raw = psycopg2.connect(self.dsn, connect_timeout=10, cursor_factory=extras.RealDictCursor)
+        raw.autocommit = True          # sqlite isolation_level=None 처럼: 문장마다 바로 반영, BEGIN…COMMIT 은 직접
+        cur = raw.cursor()
+        if self.tenant:
+            sch = pg_schema_for(self.tenant)
+            try:
+                cur.execute('CREATE SCHEMA IF NOT EXISTS "%s"' % sch)
+            except Exception as e:
+                if not _pg_dup(e):
+                    raise
+            cur.execute('SET search_path TO "%s"' % sch)
+            try:  # 매장 명단(스키마 이름으로는 원래 아이디의 대소문자·하이픈을 알 수 없어 따로 기록)
+                cur.execute("CREATE TABLE IF NOT EXISTS public.ho_tenants(tenant TEXT PRIMARY KEY)")
+                cur.execute("INSERT INTO public.ho_tenants(tenant) VALUES(%s) ON CONFLICT DO NOTHING",
+                            (self.tenant,))
+            except Exception:
+                pass
+        else:
+            cur.execute("SET search_path TO public")
+        self.raw, self.cur = raw, cur
+        self._in_tx = False
+        self._tx_stmts = 0
+
+    def _reconnect(self):
+        try:
+            if self.raw is not None:
+                self.raw.close()
+        except Exception:
+            pass
+        self.raw, self.cur = None, None
+        self._connect()
+
+    def _cur(self):
+        if self.raw is None or self.cur is None or getattr(self.raw, "closed", 0) or getattr(self.cur, "closed", False):
+            self._reconnect()
+        return self.cur
+
+    # ── sqlite3.Connection 흉내 ──
+    def execute(self, sql, params=None):
+        text = str(sql or "")
+        if re.match(r"^\s*BEGIN\s+IMMEDIATE\s*;?\s*$", text, re.I):
+            self._begin_tx()
+            return self._cur()
+        stmt = pg_sql(text)
+        args = tuple(params) if params is not None else None
+        for attempt in (0, 1):
+            try:
+                cur = self._cur()
+                cur.execute(stmt, args)
+                if self._in_tx:
+                    self._tx_stmts += 1
+                return cur
+            except Exception as e:
+                if attempt == 0 and _pg_is_transient(e) and (not self._in_tx or self._tx_stmts == 0):
+                    # 아직 아무것도 쓰지 않았다 — Neon 이 끊은 연결이면 다시 연결해 한 번 더
+                    retry_tx = self._in_tx
+                    self._in_tx = False
+                    self._tx_stmts = 0
+                    try:
+                        self._reconnect()
+                        if retry_tx:
+                            self._begin_tx()
+                    except Exception:
+                        pass
+                    else:
+                        continue
+                if _pg_is_transient(e):
+                    self._in_tx = False
+                    self._tx_stmts = 0
+                raise
+
+    def _begin_tx(self):
+        """BEGIN IMMEDIATE → BEGIN + advisory lock (동시에 쓰는 다른 워커·기기를 줄 세운다)."""
+        for attempt in (0, 1):
+            try:
+                cur = self._cur()
+                cur.execute("BEGIN")
+                try:
+                    cur.execute("SELECT pg_advisory_xact_lock(%d)" % PG_LOCK_KEY)
+                except Exception:
+                    try:
+                        cur.execute("ROLLBACK")
+                    except Exception:
+                        pass
+                    raise
+                self._in_tx = True
+                self._tx_stmts = 0
+                return
+            except Exception as e:
+                if attempt == 0 and _pg_is_transient(e):
+                    self._reconnect()
+                    continue
+                raise
+
+    def executescript(self, script):
+        stmts = pg_split(pg_ddl(script))
+        if not stmts:
+            return self._cur()
+        try:  # 여러 문장을 한 번에 보내 왕복을 줄인다
+            self._cur().execute(";\n".join(stmts))
+            return self._cur()
+        except Exception as e:
+            if not _pg_dup(e):
+                raise
+        cur = self._cur()
+        for stmt in stmts:  # 동시 생성 경쟁이면 하나씩 — 이미 있는 것은 건너뛴다
+            try:
+                cur.execute(stmt)
+            except Exception as e:
+                if not _pg_dup(e):
+                    raise
+        return cur
+
+    def commit(self):
+        if not self._in_tx:
+            return
+        try:
+            self._cur().execute("COMMIT")
+        finally:
+            self._in_tx = False
+            self._tx_stmts = 0
+
+    def rollback(self):
+        if not self._in_tx:
+            return
+        try:
+            self._cur().execute("ROLLBACK")
+        except Exception:
+            pass
+        finally:
+            self._in_tx = False
+            self._tx_stmts = 0
+
+    def close(self):
+        """연결을 끊지 않고 그 스레드의 풀에 돌려 둔다 — 다음 요청이 이어 쓴다."""
+        if self._in_tx:
+            self.rollback()
+        if self.raw is None or getattr(self.raw, "closed", 0):
+            self.raw, self.cur = None, None
+            return
+        pool = _pg_pool()
+        key = (self.dsn, self.tenant)
+        if pool.get(key) is not self:
+            while len(pool) >= _PG_POOL_MAX:
+                _, old = pool.popitem()
+                try:
+                    old._close_now()
+                except Exception:
+                    pass
+            pool[key] = self
+
+    def _close_now(self):
+        try:
+            if self.raw is not None:
+                self.raw.close()
+        except Exception:
+            pass
+        self.raw, self.cur = None, None
+        self._in_tx = False
+        self._tx_stmts = 0
+
+
 def db():
-    """요청마다 새 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout.
+    """요청마다 짧게 쓰는 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout.
 
     v13 · ?tenant=<매장 아이디> 가 있으면 그 매장 전용 DB 로 붙는다(없으면 기존 단일 DB).
+    v20.77 · DATABASE_URL 이 있으면 SQLite 대신 PostgreSQL 에 붙는다(스레드별 연결 재사용).
     """
-    path = db_path_for(tenant_id())
+    tid = tenant_id()
+    if DB_KIND == "postgresql":
+        pool = _pg_pool()
+        key = (DATABASE_URL, tid)
+        conn = pool.get(key)
+        if conn is not None and conn.raw is not None and not getattr(conn.raw, "closed", 0) and conn.cur is not None:
+            if conn._in_tx:  # 앞선 요청이 정리하지 못한 트랜잭션이 있으면 되돌리고 쓴다
+                conn.rollback()
+            return conn
+        conn = PgConn(DATABASE_URL, tid)
+        pool[key] = conn
+        return conn
+    path = db_path_for(tid)
     os.makedirs(os.path.dirname(path) or DATA_DIR, exist_ok=True)
     conn = sqlite3.connect(path, timeout=15, isolation_level=None)
     conn.row_factory = sqlite3.Row
@@ -696,7 +1027,12 @@ def init_db(conn=None):
     own = conn is None
     c = conn or db()
     try:
-        c.executescript(SCHEMA)
+        # v20.77 · PostgreSQL 은 첫 한 번만 테이블을 만들고, 다음 요청부터는 DDL 를 건너뛴다
+        key = (DATABASE_URL, tenant_id()) if DB_KIND == "postgresql" else None
+        if key is None or key not in _PG_SCHEMA_READY:
+            c.executescript(SCHEMA)
+            if key is not None:
+                _PG_SCHEMA_READY.add(key)
         if get_state(c, "rev") is None:
             set_state(c, "rev", 0)
         if not seeded(c):
@@ -927,12 +1263,14 @@ def api_health():
 
     v5 · 폰 앱의 서버(LocalHallServer)와 같은 필드를 함께 준다 —
     PC 의 자동 찾기(/api/lan-scan)와 화면이 "폰 서버인지 PC 서버인지"를 구분할 수 있다.
+    v20.77 · dbType 으로 지금 쓰는 DB 종류(sqlite | postgresql)를 보여 준다(주소·비밀번호는 내보내지 않는다).
     """
     c = db()
     try:
         init_db(c)
         tid = tenant_id()
-        return jsonify(ok=True, rev=get_rev(c), db=os.path.basename(db_path_for(tid)),
+        db_label = "postgresql" if DB_KIND == "postgresql" else os.path.basename(db_path_for(tid))
+        return jsonify(ok=True, rev=get_rev(c), db=db_label, dbType=DB_KIND,
                        tenant=tid,
                        entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"],
                        server="python",
@@ -946,8 +1284,19 @@ def api_health():
 
 
 def known_tenants():
-    """이 서버가 이미 쓰고 있는 매장 아이디(tenants/hall_order_<매장>.db)."""
+    """이 서버가 이미 쓰고 있는 매장 아이디(tenants/hall_order_<매장>.db 또는 PG 스키마)."""
     out = []
+    if DB_KIND == "postgresql":
+        try:
+            c = db()
+            try:
+                rows = c.execute("SELECT tenant FROM public.ho_tenants ORDER BY tenant").fetchall()
+                out = [str(r["tenant"]) for r in rows if TENANT_ARG_RE.match(str(r["tenant"]))]
+            finally:
+                c.close()
+        except Exception:
+            out = []
+        return out
     try:
         for f in sorted(os.listdir(TENANT_DIR)):
             if f.startswith("hall_order_") and f.endswith(".db"):
@@ -957,6 +1306,13 @@ def known_tenants():
     except Exception:
         out = []
     return out
+
+
+def db_label():
+    """로그·헬스에 보여 줄 DB 이름 — PostgreSQL 은 종류만 보여 준다(주소·비밀번호는 내보내지 않는다)."""
+    if DB_KIND == "postgresql":
+        return "postgresql"
+    return DB_PATH
 
 
 def _lan_ipv4():
@@ -2475,8 +2831,8 @@ if __name__ == "__main__":
     host = os.environ.get("HOST") or "0.0.0.0"
     try:
         from waitress import serve  # 운영용(윈도우에서도 잘 돈다)
-        print("홀주문 SaaS · waitress http://%s:%d  (DB: %s)" % (host, port, DB_PATH))
+        print("홀주문 SaaS · waitress http://%s:%d  (DB: %s)" % (host, port, db_label()))
         serve(app, host=host, port=port, threads=8)
     except ImportError:
-        print("홀주문 SaaS · flask dev server http://%s:%d  (DB: %s)" % (host, port, DB_PATH))
+        print("홀주문 SaaS · flask dev server http://%s:%d  (DB: %s)" % (host, port, db_label()))
         app.run(host=host, port=port, threaded=True, debug=False)
