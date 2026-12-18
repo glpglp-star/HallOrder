@@ -215,6 +215,7 @@ curl -X POST https://<주소>/api/billing/webhook \
 | `BACKUP_DIR` | `DATA_DIR/backups` | 자동·수동 백업 스냅샷을 둘 폴더 |
 | `BILLING_WEBHOOK_SECRET` | (없음) | 정하면 `POST /api/billing/webhook` 이 `X-Webhook-Secret` 헤더를 검사합니다 |
 | `DATABASE_URL` | (없음) | v20.77 · 외부 PostgreSQL 주소(Neon·Supabase). 넣으면 SQLite 대신 그 DB 에 저장합니다 (`postgres://` → `postgresql://` 자동) |
+| `PC_DB_PULL_FROM` · `PC_DB_TENANT` | (없음) | v20.78 · `run_pc_db_server` 가 자동으로 넣습니다. 있으면 서버가 뜨자마자 그 주소(클라우드)에서 그 매장 자료를 가져와 이 PC DB 에 고정하고 PC DB 서버로 켭니다 |
 
 > Railway·Render 의 무료 플랜은 재배포하면 파일이 사라질 수 있습니다. `DATA_DIR=/data`(볼륨)를 잡아 두면 DB와 `backups/` 가 함께 보관되고, 그와 별개로 관리자 탭에서 백업 파일을 내려받아 두면 클라우드 없이도 새 기기에서 되살릴 수 있습니다.
 
@@ -245,6 +246,12 @@ curl -X POST https://<주소>/api/billing/webhook \
 | `POST /api/tenant/status` | 본사가 매장 상태를 `approved`(만료일 +30일/지정일) · `suspended` · `pending` 으로 변경 |
 | `POST /api/billing/webhook` | PG·무통장 입금 알림 → 매장코드/입금자명으로 찾아 **자동 승인 · 만료일 +30일 · 입금 기록** |
 | `GET /api/billing/events` | 최근 결제/승인 로그 + 본사 KPI(전체·이용중·대기·정지·월 구독매출) |
+| `GET /api/pc-server/status` | v20.78 · 이 서버·이 매장이 **PC DB 서버**인지 · 접속 주소(LAN) · 연결 기기 · 가져오기/올리기 기록 |
+| `POST /api/pc-server/activate` | `{"on":true}` 이 매장을 PC DB 서버로 켜기/끄기 |
+| `POST /api/pc-server/pull` | `{"source":"https://…","confirm":true}` 클라우드의 이 매장 자료를 이 PC DB 로 (덮어쓰면 **409 + `needConfirm`**) |
+| `POST /api/pc-server/push` | `{"target":"https://…","confirm":true}` 이 PC DB 자료를 클라우드에 올려 백업 (같은 2단계 확인) |
+| `GET /api/pc-server/script?os=win\|mac` | PC 서버 실행 파일 `run_pc_db_server.bat` · `.command` (매장 아이디·클라우드 주소가 들어 있음) |
+| `GET /api/pc-server/files/<app.py\|index.html\|seed_data.py\|requirements.txt>` | 빈 폴더에서 서버를 켤 때 필요한 파일만 |
 
 예시:
 
@@ -263,3 +270,33 @@ curl -X POST https://<주소>/api/order -H 'Content-Type: application/json' \
 - **개인정보**: 이 서버는 외부 계정이나 사용자 파일을 읽지 않습니다. DB 안의 주문 정보만 다룹니다.
   매장 밖에 공개할 때는 주소를 아는 사람이 매장 화면(관리자 탭)까지 열 수 있으니,
   운영할 때는 관리자 탭의 PIN(기본 `0000`)을 꼭 바꿔 두세요.
+
+## 9. 🖥️ 내 PC 를 매장 DB 서버로 (v20.78)
+
+클라우드(Render·Neon) 없이 **내 PC 가 그 매장(매장 아이디)의 메인 DB 서버**가 되는 모드입니다.
+화면 오른쪽 위 **🖥️ 배지** 또는 **최종관리자 → 🔗 연결·서버 설정 → 🖥️ 서버용 (내 PC를 DB 서버로)** 로 엽니다.
+
+**① 이미 내 PC 서버에서 열었을 때** (`http://localhost:8000` · `http://192.168.x.x:8000`)
+- **☁️ → 💻 클라우드에서 가져와 이 PC 를 DB 서버로 켜기** 한 번이면, 클라우드에 있는 그 매장의
+  메뉴·테이블·주문·정산·선결제·외상·설정이 이 PC DB(`tenants/hall_order_<매장>.db`)로 **고정 저장**되고
+  이 PC 가 매장 DB 서버로 켜집니다.
+- 바로 아래에 **같은 와이파이 기기가 찍을 접속 주소 QR**(`http://192.168.x.x:8000/?tenant=HS-1001`)이 나오고,
+  **연결된 기기** 목록(이름·마지막 접속)이 함께 보입니다.
+- 켜 두면 상단에 **`🖥️ PC DB 서버 가동 중 (ID: HS-1001)`** 배지가 계속 떠 있습니다(눌러서 관리).
+
+**② 아직 클라우드에서 열었을 때**
+- **⬇️ 이 매장 자료 백업 파일(.json) 내려받기** — 지금 화면의 자료 전부를 한 파일로.
+- **🖥️ Windows · run_pc_db_server.bat** (Mac 은 `.command`) — 받은 파일을 **빈 폴더**에 넣고 더블클릭하면
+  파이썬 환경과 서버 파일(`app.py`·`index.html`·`seed_data.py`·`requirements.txt`)을 스스로 준비한 뒤,
+  이 매장 자료를 **자동으로 가져와** `http://localhost:8787` 에서 DB 서버를 켭니다.
+- **💻 127.0.0.1:8787 로 지금 전환** — 이미 켜 둔 내 PC 서버가 있으면 그 서버로 자료를 보내고 화면을 그쪽으로 옮깁니다.
+
+**안전장치 — 양방향 백업**
+- PC DB 서버로 쓰는 동안에도 **⬆️ 클라우드에 지금 백업 올리기** / **⬇️ 클라우드에서 가져오기** 를 1탭으로 할 수 있습니다.
+- 상대 편에 **진짜 자료가 있으면** 덮어쓰기 전에 `409 + needConfirm` 으로 되돌려 주고, 화면이
+  *이 PC 자료 주문 13건 ↔ 클라우드 자료 주문 12건* 처럼 **무엇이 몇 건 바뀌는지 보여 준 뒤 한 번 더** 누르게 합니다.
+  (손대지 않은 데모 시드뿐인 새 DB 는 첫 가져오기에 묻지 않습니다.)
+- 가져오기·올리기는 `GET /api/pc-server/status` 의 `log` 에 시각·건수·상대 주소로 남습니다.
+
+> ⚠️ PC DB 서버 모드에서는 **그 PC 가 꺼지면 기기도 붙지 않습니다.** PC 는 잠자기 해제·방화벽(python 허용)을 확인해 두고,
+> 클라우드 사본은 **⬆️ 클라우드에 지금 백업 올리기** 로 주기적으로 남겨 두세요.

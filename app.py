@@ -27,6 +27,8 @@
   DATABASE_URL 외부 PostgreSQL 주소(v20.77). 예: postgresql://user:pass@host/db?sslmode=require
                있으면 SQLite 대신 그 PostgreSQL(Neon·Supabase 등)에 저장한다 — Render
                무료 서버가 슬립·재배포돼도 데이터가 남는다. 없으면 예전처럼 SQLite.
+  PC_DB_PULL_FROM / PC_DB_TENANT  (v20.78) run_pc_db_server 가 넣는다. 있으면 서버가 뜨자마자
+               그 주소(클라우드)에서 그 매장 자료를 가져와 이 PC DB 에 고정하고 PC DB 서버로 켠다.
 """
 
 import json
@@ -108,6 +110,9 @@ def _hall_cors(resp):
         resp.headers["Access-Control-Allow-Origin"] = "*"
         resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
         resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        # v20.78 · 클라우드(https) 화면에서 이 PC 서버(http://127.0.0.1:8787)로 바로 붙을 때
+        #   크롬의 사설망(PNA) 사전 요청을 통과시키는 머리말
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
     except Exception:  # pragma: no cover
         pass
     return resp
@@ -480,13 +485,12 @@ class PgConn:
         self._tx_stmts = 0
 
 
-def db():
-    """요청마다 짧게 쓰는 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout.
+def _open_db(tid):
+    """매장 아이디 하나에 대한 DB 연결(스레드 안전). db() 와 db_for_tenant() 가 함께 쓴다.
 
-    v13 · ?tenant=<매장 아이디> 가 있으면 그 매장 전용 DB 로 붙는다(없으면 기존 단일 DB).
-    v20.77 · DATABASE_URL 이 있으면 SQLite 대신 PostgreSQL 에 붙는다(스레드별 연결 재사용).
+    v20.78 · PC DB 서버가 요청 밖(시작할 때 자동 가져오기)에서도 특정 매장 DB 를 열 수 있게 분리했다.
     """
-    tid = tenant_id()
+    tid = str(tid or "")
     if DB_KIND == "postgresql":
         pool = _pg_pool()
         key = (DATABASE_URL, tid)
@@ -506,6 +510,21 @@ def db():
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=NORMAL")
     return conn
+
+
+def db():
+    """요청마다 짧게 쓰는 연결(스레드 안전). 짧은 트랜잭션 + busy_timeout.
+
+    v13 · ?tenant=<매장 아이디> 가 있으면 그 매장 전용 DB 로 붙는다(없으면 기존 단일 DB).
+    v20.77 · DATABASE_URL 이 있으면 SQLite 대신 PostgreSQL 에 붙는다(스레드별 연결 재사용).
+    """
+    return _open_db(tenant_id())
+
+
+def db_for_tenant(tid):
+    """요청 문맥 없이 특정 매장 DB 를 연다(v20.78 · PC DB 서버 시작 시 자동 가져오기)."""
+    t = str(tid or "").strip().upper()
+    return _open_db(t if TENANT_ARG_RE.match(t) else "")
 
 
 def dumps(obj):
@@ -952,6 +971,7 @@ def seed_db(c, rev=0):
                 ("meta", str(st["id"]), dumps({"id": st["id"], "day": today, "seq": 0}), rev),
             )
         set_state(c, "seeded", "1")
+        mark_seed_ids(c)
         return
 
     orders = [
@@ -1021,14 +1041,24 @@ def seed_db(c, rev=0):
         }, rev)
 
     set_state(c, "seeded", "1")
+    mark_seed_ids(c)
 
 
-def init_db(conn=None):
+def mark_seed_ids(c):
+    """시드 직후의 항목 id 를 적어 둔다 — '아직 데모 그대로인 DB'인지 정확히 가리는 데 쓴다(v20.78)."""
+    ids = {}
+    for kind in ("stores", "menus", "orders", "extras", "settles", "meta"):
+        ids[kind] = [str(r["id"]) for r in c.execute(
+            "SELECT id FROM entities WHERE kind=?", (kind,)).fetchall()]
+    set_state(c, "seed_ids", dumps(ids))
+
+
+def init_db(conn=None, tid=None):
     own = conn is None
-    c = conn or db()
+    c = conn or _open_db(tid if tid is not None else tenant_id())
     try:
         # v20.77 · PostgreSQL 은 첫 한 번만 테이블을 만들고, 다음 요청부터는 DDL 를 건너뛴다
-        key = (DATABASE_URL, tenant_id()) if DB_KIND == "postgresql" else None
+        key = (DATABASE_URL, (tid if tid is not None else tenant_id()).upper()) if DB_KIND == "postgresql" else None
         if key is None or key not in _PG_SCHEMA_READY:
             c.executescript(SCHEMA)
             if key is not None:
@@ -1270,6 +1300,7 @@ def api_health():
         init_db(c)
         tid = tenant_id()
         db_label = "postgresql" if DB_KIND == "postgresql" else os.path.basename(db_path_for(tid))
+        pc = pc_db_state(c)
         return jsonify(ok=True, rev=get_rev(c), db=db_label, dbType=DB_KIND,
                        tenant=tid,
                        entities=c.execute("SELECT COUNT(*) AS n FROM entities").fetchone()["n"],
@@ -1278,7 +1309,14 @@ def api_health():
                        hostTenant=tid,
                        tenantExists=True,
                        knownTenants=known_tenants(),
-                       allowCreate=True)
+                       allowCreate=True,
+                       # v20.78 · PC DB 서버 모드 — 화면이 "내 PC 서버 위인지, 내 PC 가 매장 DB 서버인지"를 안다
+                       host=_request_host(),
+                       port=_request_port(),
+                       local=_host_is_local(_request_hostname()),
+                       lanUrl=_lan_url(tid),
+                       pcServer={"on": bool(pc.get("on")), "tenant": tid,
+                                 "at": str(pc.get("at") or ""), "url": str(pc.get("url") or "")})
     finally:
         c.close()
 
@@ -2410,12 +2448,31 @@ def api_restore():
         payload = d.get("backup") if isinstance(d.get("backup"), dict) else d
     if not isinstance(payload, dict):
         return jsonify(ok=False, error="백업 JSON 을 읽지 못했습니다"), 400
+
+    try:
+        kinds, blobs, bills, want_seed, stg = parse_backup_payload(payload)
+    except ValueError as e:
+        return jsonify(ok=False, error=str(e)), 400
+
+    def run(c, rev):
+        return restore_into(c, rev, kinds, blobs, bills, want_seed, stg)
+
+    return write(run)
+
+
+def parse_backup_payload(payload):
+    """백업 JSON 한 덩어리 → (kinds, blobs, bills, want_seed, stg). 형식이 틀리면 ValueError(메시지).
+
+    v20.78 · /api/restore 와 PC DB 서버 '클라우드에서 가져오기'(/api/pc-server/pull) 가 같은 검사를 쓴다.
+    """
+    if not isinstance(payload, dict):
+        raise ValueError("백업 JSON 을 읽지 못했습니다")
     try:
         ver = int(payload.get("version") or BACKUP_VERSION)
     except (TypeError, ValueError):
         ver = BACKUP_VERSION
     if ver > BACKUP_VERSION:
-        return jsonify(ok=False, error="더 새 버전의 백업 파일입니다(v%d) · 앱을 업데이트해 주세요" % ver), 400
+        raise ValueError("더 새 버전의 백업 파일입니다(v%d) · 앱을 업데이트해 주세요" % ver)
 
     raw = payload.get("data") if isinstance(payload.get("data"), dict) else payload
     kinds = {}
@@ -2424,7 +2481,7 @@ def api_restore():
         if not kind or kind in kinds or rows is None:
             continue
         if not isinstance(rows, list):
-            return jsonify(ok=False, error="%s 데이터가 목록이 아닙니다" % key), 400
+            raise ValueError("%s 데이터가 목록이 아닙니다" % key)
         items = []
         for r in rows:
             if not isinstance(r, dict):
@@ -2437,69 +2494,73 @@ def api_restore():
             items.append(rec)
         kinds[kind] = items
     if not kinds:
-        return jsonify(ok=False, error="복구할 데이터가 없습니다(빈 백업 파일)"), 400
+        raise ValueError("복구할 데이터가 없습니다(빈 백업 파일)")
     total = sum(len(v) for v in kinds.values())
     if total <= 0 and payload.get("seeded") is not False:
-        return jsonify(ok=False, error="복구할 기록이 없습니다 · 백업 파일을 다시 확인해 주세요"), 400
+        raise ValueError("복구할 기록이 없습니다 · 백업 파일을 다시 확인해 주세요")
 
     blobs = payload.get("blobs") if isinstance(payload.get("blobs"), dict) else {}
     bills = payload.get("billing") if isinstance(payload.get("billing"), list) else None
     want_seed = payload.get("seeded") is not False
     stg = payload.get("settings")
     stg = stg.get("backup") if isinstance(stg, dict) else None
+    return kinds, blobs, bills, want_seed, stg
 
-    def run(c, rev):
-        # 지우는 것도 변경이다 — 백업에 없던 항목이 다른 기기에서도 사라지도록 tombstone 을 남긴다
-        for row in c.execute("SELECT kind,id FROM entities").fetchall():
-            drop(c, row["kind"], row["id"], rev)
-        c.execute("DELETE FROM blobs")
-        saved = []
-        for kind, items in kinds.items():
-            for rec in items:
-                put(c, kind, rec["id"], rec, rev)
-            saved.append({"kind": kind, "count": len(items)})
-        # 가맹점 결제·승인 이력도 백업에 있었다면 되살린다(없는 예전 백업은 그대로 빈 목록)
-        c.execute("DELETE FROM billing_events")
-        nbill = 0
-        for ev in (bills or [])[:BILLING_KEEP]:
-            if isinstance(ev, dict) and ev.get("id"):
-                _insert_billing_row(c, ev)
-                nbill += 1
-        saved.append({"kind": "billing", "count": nbill})
-        nblob = 0
-        for key, b in blobs.items():
-            if isinstance(b, dict):
-                data, mime = b.get("data"), b.get("mime")
-            elif isinstance(b, str):
-                data, mime = b, None
-            else:
-                continue
-            if not isinstance(data, str) or not data.startswith("data:"):
-                continue
-            if not mime:
-                try:
-                    mime = data[5:data.index(";")]
-                except Exception:
-                    mime = "image/jpeg"
-            c.execute("INSERT OR REPLACE INTO blobs(key,mime,data,rev) VALUES(?,?,?,?)",
-                      (str(key), str(mime), data, rev))
-            nblob += 1
-        set_state(c, "seeded", "1" if want_seed else "0")
-        if isinstance(stg, dict):  # 백업에 들어 있던 자동 백업 설정도 같이 되살린다
-            cur = backup_schedule(c)
-            if "on" in stg:
-                cur["on"] = bool(stg.get("on"))
-            t = hhmm(stg.get("time"))
-            if t:
-                cur["time"] = t
-            if str(stg.get("target") or "") in ("drive", "server", "device"):
-                cur["target"] = str(stg["target"])
-            set_state(c, SCHEDULE_KEY, dumps(cur))
-        saved.append({"kind": "restore", "id": "all", "blobs": nblob,
-                      "counts": dict((k, len(v)) for k, v in kinds.items())})
-        return saved
 
-    return write(run)
+def restore_into(c, rev, kinds, blobs, bills=None, want_seed=True, stg=None):
+    """이미 열린 연결 안에서 백업 내용으로 DB 를 통째로 되돌린다(rev 는 부르는 쪽이 미리 올린 값).
+
+    v20.78 · /api/restore 와 PC DB 서버 '클라우드에서 가져오기' 가 같은 복구를 쓴다.
+    """
+    # 지우는 것도 변경이다 — 백업에 없던 항목이 다른 기기에서도 사라지도록 tombstone 을 남긴다
+    for row in c.execute("SELECT kind,id FROM entities").fetchall():
+        drop(c, row["kind"], row["id"], rev)
+    c.execute("DELETE FROM blobs")
+    saved = []
+    for kind, items in kinds.items():
+        for rec in items:
+            put(c, kind, rec["id"], rec, rev)
+        saved.append({"kind": kind, "count": len(items)})
+    # 가맹점 결제·승인 이력도 백업에 있었다면 되살린다(없는 예전 백업은 그대로 빈 목록)
+    c.execute("DELETE FROM billing_events")
+    nbill = 0
+    for ev in (bills or [])[:BILLING_KEEP]:
+        if isinstance(ev, dict) and ev.get("id"):
+            _insert_billing_row(c, ev)
+            nbill += 1
+    saved.append({"kind": "billing", "count": nbill})
+    nblob = 0
+    for key, b in blobs.items():
+        if isinstance(b, dict):
+            data, mime = b.get("data"), b.get("mime")
+        elif isinstance(b, str):
+            data, mime = b, None
+        else:
+            continue
+        if not isinstance(data, str) or not data.startswith("data:"):
+            continue
+        if not mime:
+            try:
+                mime = data[5:data.index(";")]
+            except Exception:
+                mime = "image/jpeg"
+        c.execute("INSERT OR REPLACE INTO blobs(key,mime,data,rev) VALUES(?,?,?,?)",
+                  (str(key), str(mime), data, rev))
+        nblob += 1
+    set_state(c, "seeded", "1" if want_seed else "0")
+    if isinstance(stg, dict):  # 백업에 들어 있던 자동 백업 설정도 같이 되살린다
+        cur = backup_schedule(c)
+        if "on" in stg:
+            cur["on"] = bool(stg.get("on"))
+        t = hhmm(stg.get("time"))
+        if t:
+            cur["time"] = t
+        if str(stg.get("target") or "") in ("drive", "server", "device"):
+            cur["target"] = str(stg["target"])
+        set_state(c, SCHEDULE_KEY, dumps(cur))
+    saved.append({"kind": "restore", "id": "all", "blobs": nblob,
+                  "counts": dict((k, len(v)) for k, v in kinds.items())})
+    return saved
 
 
 @app.get("/api/backup/schedule")
@@ -2802,6 +2863,732 @@ def api_billing_events():
         c.close()
 
 
+
+# ────────────────────────────────────────────────────────────
+# v20.78 · 🖥️ PC DB 서버 모드 — 이 PC(app.py)를 매장 아이디 하나의 메인 DB 서버로
+#   GET  /api/pc-server/status     지금 이 서버·이 매장이 PC DB 서버인지 · 접속 주소 · 연결 기기 · 가져오기/올리기 기록
+#   POST /api/pc-server/activate   {on:true|false}  이 매장을 PC DB 서버로 켜기/끄기
+#   POST /api/pc-server/pull       {source, confirm?, activate?}  클라우드(다른 서버)의 이 매장 자료를 이 PC DB 로
+#   POST /api/pc-server/push       {target, confirm?}   이 PC DB 자료를 클라우드에 올려 백업(클라우드 자료 덮어쓰기)
+#   GET  /api/pc-server/script     PC 서버 실행 파일(run_pc_db_server.bat · .command) — 매장 아이디·클라우드 주소 포함
+#   GET  /api/pc-server/files/<name>  새 폴더에서 서버를 켜는 데 필요한 파일만 내려 준다
+#   덮어쓰기는 2단계 — 상대 편에 진짜 자료(데모 시드가 아닌)가 있으면 confirm 없이는 409 로 되돌려 주고,
+#   화면이 "무엇이 몇 건 바뀌는지"를 보여 준 뒤 한 번 더 누르게 한다.
+# ────────────────────────────────────────────────────────────
+PC_DB_KEY = "pc_server"              # state · 이 매장(DB)이 PC DB 서버로 켜져 있는지
+PC_DB_LOG_KEY = "pc_server_log"      # state · 최근 가져오기/올리기 기록(최대 20건)
+PC_DB_CLOUD_DEFAULT = "https://hallorder.onrender.com"
+PC_DB_PORT_DEFAULT = 8787
+PC_DB_GET_TIMEOUT = 75               # Render 무료 서버가 잠들었다 깨어나는 시간(20~50초)까지 기다린다
+PC_DB_POST_TIMEOUT = 60
+PC_DB_LOG_KEEP = 20
+PC_DB_FILES = ("app.py", "index.html", "seed_data.py", "requirements.txt")
+SEED_ORDER_RE = re.compile(r"^ord_s\d+_\d+$")
+SEED_SETTLE_RE = re.compile(r"^stl_\d+$")
+SEED_EXTRA_RE = re.compile(r"^ext_s\d+_[a-z]$")
+_urlopen = urllib.request.urlopen    # 시험에서 바꿔 끼울 수 있게 한 곳에 둔다
+
+
+def _err_text(e):
+    return (str(e) or e.__class__.__name__)[:140]
+
+
+def _request_host():
+    try:
+        return str(request.host or "")
+    except Exception:
+        return ""
+
+
+def _request_hostname():
+    h = _request_host()
+    if h.startswith("["):                       # [::1]:8000
+        return h[1:h.index("]")].lower() if "]" in h else h.lower()
+    return (h.split(":")[0] or "").lower()
+
+
+def _request_port():
+    h = _request_host()
+    try:
+        if h.startswith("[") and "]:" in h:
+            return int(h.split("]:", 1)[1])
+        if h.count(":") == 1:
+            return int(h.rsplit(":", 1)[1])
+    except (TypeError, ValueError):
+        pass
+    for key in ("SERVER_PORT", "PORT"):
+        try:
+            v = int(request.environ.get(key) or os.environ.get(key) or 0)
+        except (TypeError, ValueError):
+            v = 0
+        if v:
+            return v
+    return 80
+
+
+def _host_is_local(host):
+    """이 주소가 이 PC(또는 같은 와이파이) 안인가 — localhost · 127.x · 10.x · 192.168.x · 172.16~31.x."""
+    h = str(host or "").strip().lower()
+    if not h:
+        return False
+    if h in ("localhost", "::1", "0.0.0.0"):
+        return True
+    if re.match(r"^127\.", h) or re.match(r"^10\.", h) or re.match(r"^192\.168\.", h):
+        return True
+    if re.match(r"^172\.(1[6-9]|2\d|3[01])\.", h):
+        return True
+    return h.endswith(".local")
+
+
+def _lan_url(tid=""):
+    """같은 와이파이 기기가 스캔해 붙을 주소 — http://192.168.0.7:8787/?tenant=HS-1001 (로컬 서버가 아니면 '')."""
+    if not _host_is_local(_request_hostname()):
+        return ""
+    ip = _lan_ipv4()
+    if not ip:
+        return ""
+    port = _request_port()
+    u = ("http://%s:%d/" % (ip, port)) if port and port not in (80, 443) else ("http://%s/" % ip)
+    t = str(tid or "").strip().upper()
+    return (u + "?tenant=" + t) if t else u
+
+
+def normalize_source(url):
+    """'hallorder.onrender.com' · 'https://…/' → 'https://hallorder.onrender.com' (끝 슬래시 제거)."""
+    u = str(url or "").strip()
+    if not u:
+        return ""
+    if not re.match(r"^https?://", u, re.I):
+        u = "http://" + u
+    return u.rstrip("/")
+
+
+def _host_port_of(url):
+    m = re.match(r"^([a-z]+)://([^/?#:]+)(?::(\d+))?", str(url or "").strip(), re.I)
+    if not m:
+        return "", 0
+    scheme, host = m.group(1).lower(), m.group(2).lower()
+    try:
+        port = int(m.group(3) or (443 if scheme == "https" else 80))
+    except (TypeError, ValueError):
+        port = 80
+    return host, port
+
+
+def _same_server(url):
+    """지금 이 서버 자신을 가리키는 주소인가 — 자기 자신에게 가져오기/올리기는 막는다."""
+    h, p = _host_port_of(url)
+    if not h:
+        return False
+    me = _request_hostname()
+    if not me:
+        return False
+    if h == me or (h in ("localhost", "127.0.0.1") and me in ("localhost", "127.0.0.1", "::1")):
+        return True
+    try:
+        if h == _lan_ipv4():
+            return True
+    except Exception:
+        pass
+    return False
+
+
+def http_get_json(url, timeout=None):
+    req = urllib.request.Request(url, headers={"Accept": "application/json",
+                                               "User-Agent": "hall-order-pc-db/1.0"})
+    with _urlopen(req, timeout=timeout or PC_DB_GET_TIMEOUT) as r:
+        raw = r.read()
+    return json.loads(raw.decode("utf-8", "replace") or "{}")
+
+
+def http_post_json(url, obj, timeout=None):
+    data = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json",
+                                                          "User-Agent": "hall-order-pc-db/1.0"})
+    with _urlopen(req, timeout=timeout or PC_DB_POST_TIMEOUT) as r:
+        raw = r.read()
+    return json.loads(raw.decode("utf-8", "replace") or "{}")
+
+
+def pc_db_state(c):
+    d = state_json(c, PC_DB_KEY, None)
+    if not isinstance(d, dict):
+        d = {}
+    return {"on": bool(d.get("on")), "at": str(d.get("at") or ""), "url": str(d.get("url") or ""),
+            "host": str(d.get("host") or ""), "name": str(d.get("name") or ""),
+            "source": str(d.get("source") or ""), "by": str(d.get("by") or "")}
+
+
+def pc_db_set(c, **patch):
+    """PC DB 서버 상태 저장 — 화면 자료가 아니라 서버 설정이므로 rev 는 올리지 않는다."""
+    cur = pc_db_state(c)
+    cur.update(patch or {})
+    cur["on"] = bool(cur.get("on"))
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        set_state(c, PC_DB_KEY, dumps(cur))
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+    return cur
+
+
+def pc_db_log(c, entry):
+    """가져오기·올리기 기록 한 줄(최근 20건). rev 는 올리지 않는다."""
+    hist = state_json(c, PC_DB_LOG_KEY, []) or []
+    if not isinstance(hist, list):
+        hist = []
+    hist = [h for h in hist if isinstance(h, dict)]
+    hist.insert(0, entry)
+    hist = hist[:PC_DB_LOG_KEEP]
+    c.execute("BEGIN IMMEDIATE")
+    try:
+        set_state(c, PC_DB_LOG_KEY, dumps(hist))
+        c.commit()
+    except Exception:
+        c.rollback()
+        raise
+    return hist
+
+
+def pc_db_counts(c):
+    out = {}
+    for kind in KINDS:
+        out[kind] = int(c.execute("SELECT COUNT(*) AS n FROM entities WHERE kind=?", (kind,)).fetchone()["n"])
+    try:
+        out["blobs"] = int(c.execute("SELECT COUNT(*) AS n FROM blobs").fetchone()["n"])
+    except Exception:
+        out["blobs"] = 0
+    return out
+
+
+def pc_db_devices(c):
+    """이 매장 DB 에 등록된 기기(meta id='devices') — 화면의 '연결된 기기'."""
+    rec = find(c, "meta", "devices") or {}
+    lst = rec.get("list") if isinstance(rec.get("list"), list) else []
+    out = []
+    for d in lst:
+        if not isinstance(d, dict):
+            continue
+        out.append({"devId": str(d.get("devId") or ""), "name": str(d.get("name") or ""),
+                    "at": str(d.get("at") or ""), "lastAt": str(d.get("lastAt") or ""),
+                    "role": str(d.get("role") or ""), "revoked": bool(d.get("revoked"))})
+    out.sort(key=lambda x: x.get("lastAt") or x.get("at") or "", reverse=True)
+    return out
+
+
+def pc_db_store_name(c, tid):
+    want = str(tid or "").strip().upper()
+    if not want:
+        return ""
+    try:
+        for st in all_of(c, "stores"):
+            if str(ensure_license(st)["license"].get("storeCode") or "").upper() == want:
+                return str(st.get("name") or "")
+    except Exception:
+        pass
+    return ""
+
+
+def rows_demo_only(rows_by_kind, seeded_flag=True):
+    """행 목록이 손대지 않은 데모 시드 그대로인가(id 규칙) — 시드 기록이 없는 예전 DB 를 위한 판단."""
+    if not seeded_flag:
+        return False
+    for kind, rx in (("orders", SEED_ORDER_RE), ("settles", SEED_SETTLE_RE), ("extras", SEED_EXTRA_RE)):
+        for r in (rows_by_kind.get(kind) or []):
+            rid = str((r or {}).get("id") or "")
+            if not rx.match(rid):
+                return False
+    return True
+
+
+def pc_db_demo_only(c):
+    """이 PC DB 가 아직 데모 시드 그대로인가 — 그러면 첫 가져오기에 덮어쓰기 확인을 묻지 않는다."""
+    if not seeded(c):
+        return False
+    hist = state_json(c, PC_DB_LOG_KEY, []) or []
+    if isinstance(hist, list) and any(isinstance(h, dict) and h.get("kind") in ("pull", "push") for h in hist):
+        return False
+    ids = state_json(c, "seed_ids", None)
+    if isinstance(ids, dict):
+        for kind in ("orders", "settles", "extras"):
+            allowed = set(str(x) for x in (ids.get(kind) or []))
+            for row in c.execute("SELECT id FROM entities WHERE kind=?", (kind,)).fetchall():
+                if str(row["id"]) not in allowed:
+                    return False
+        return True
+    # 예전 버전에서 시드된 DB(seed_ids 없음) — id 규칙으로 판단한다
+    rows = {}
+    for kind in ("orders", "settles", "extras"):
+        rows[kind] = [{"id": r["id"]} for r in c.execute(
+            "SELECT id FROM entities WHERE kind=?", (kind,)).fetchall()]
+    return rows_demo_only(rows, True)
+
+
+def pc_db_status(c):
+    tid = tenant_id()
+    pc = pc_db_state(c)
+    local = _host_is_local(_request_hostname())
+    devs = pc_db_devices(c)
+    log = state_json(c, PC_DB_LOG_KEY, []) or []
+    if not isinstance(log, list):
+        log = []
+    host = _request_host()
+    return {
+        "ok": True,
+        "tenant": tid,
+        "storeName": pc_db_store_name(c, tid),
+        "active": bool(pc.get("on")),
+        "pc": pc,
+        "server": {
+            "kind": "python", "local": local, "cloud": (not local),
+            "host": host, "port": _request_port(),
+            "url": (("http://" + host) if (local and host) else ""),
+            "lanUrl": _lan_url(tid),
+            "db": ("postgresql" if DB_KIND == "postgresql" else os.path.basename(db_path_for(tid))),
+            "dbType": DB_KIND, "rev": get_rev(c),
+        },
+        "counts": pc_db_counts(c),
+        "devices": {"count": len(devs), "list": devs[:12]},
+        "log": [h for h in log if isinstance(h, dict)][:8],
+        "demoOnly": pc_db_demo_only(c),
+        "defaults": {"port": PC_DB_PORT_DEFAULT, "cloud": PC_DB_CLOUD_DEFAULT},
+        "now": now_iso(),
+    }
+
+
+def remote_counts(source, tid):
+    """다른 서버의 이 매장 기록 수 + 데모 여부(덮어쓰기 전에 보여 준다). 못 읽으면 None.
+
+    v20.78 · 상대도 우리 서버(PC DB 서버 기능이 있는 v20.78)면 /api/pc-server/status 로 가볍게 묻고,
+    예전 서버면 /api/load 로 건수만 세고 데모 여부는 id 규칙으로 판단한다.
+    """
+    src = normalize_source(source)
+    if not src:
+        return None
+    tail = ("?tenant=" + tid) if tid else ""
+    try:
+        d = http_get_json(src + "/api/pc-server/status" + tail)
+        if isinstance(d, dict) and d.get("ok") and isinstance(d.get("counts"), dict):
+            cnt = d.get("counts") or {}
+            return {"stores": int(cnt.get("stores") or 0), "menus": int(cnt.get("menus") or 0),
+                    "orders": int(cnt.get("orders") or 0), "extras": int(cnt.get("extras") or 0),
+                    "settles": int(cnt.get("settles") or 0), "meta": int(cnt.get("meta") or 0),
+                    "rev": (d.get("server") or {}).get("rev"),
+                    "demo": bool(d.get("demoOnly")), "via": "status"}
+    except Exception:
+        pass
+    try:
+        d = http_get_json(src + "/api/load" + tail)
+    except Exception:
+        return None
+    if not isinstance(d, dict):
+        return None
+    out = {}
+    rows = {}
+    for kind in KINDS:
+        v = d.get(kind)
+        rows[kind] = v if isinstance(v, list) else []
+        out[kind] = len(rows[kind])
+    out["rev"] = d.get("rev")
+    out["demo"] = rows_demo_only(rows, bool(d.get("seeded")))
+    out["via"] = "load"
+    return out
+
+
+def fetch_backup_from(source, tid):
+    """다른 서버(클라우드)의 이 매장 백업 JSON → (payload, error)."""
+    src = normalize_source(source)
+    if not src:
+        return None, "가져올 서버 주소가 없습니다"
+    try:
+        payload = http_get_json(src + "/api/backup" + (("?tenant=" + tid) if tid else ""))
+    except Exception as e:
+        return None, "클라우드에서 백업을 받지 못했습니다(%s)" % _err_text(e)
+    if not isinstance(payload, dict) or not isinstance(payload.get("data"), dict):
+        return None, "받은 백업 파일을 읽지 못했습니다"
+    return payload, ""
+
+
+@app.get("/api/pc-server/status")
+def api_pc_db_status():
+    c = db()
+    try:
+        init_db(c)
+        return jsonify(pc_db_status(c))
+    finally:
+        c.close()
+
+
+@app.post("/api/pc-server/activate")
+def api_pc_db_activate():
+    """이 매장을 PC DB 서버로 켜기/끄기 — 접속 주소(같은 와이파이)와 연결 기기를 함께 돌려준다."""
+    d = body()
+    tid = tenant_id()
+    on = d.get("on") is not False
+    c = db()
+    try:
+        init_db(c)
+        if on:
+            st = pc_db_set(c, on=True, at=now_iso(), url=str(d.get("url") or _lan_url(tid)),
+                           host=_request_host(), name=pc_db_store_name(c, tid),
+                           source=str(d.get("source") or ""), by=str(d.get("by") or "manual"))
+        else:
+            st = pc_db_set(c, on=False, at=now_iso(), by=str(d.get("by") or "manual"))
+        pc_db_log(c, {"kind": ("on" if on else "off"), "at": now_iso(), "tenant": tid,
+                      "url": st.get("url") or "", "by": st.get("by") or ""})
+        out = pc_db_status(c)
+    finally:
+        c.close()
+    return jsonify(out)
+
+
+@app.post("/api/pc-server/pull")
+def api_pc_db_pull():
+    """클라우드(다른 서버)의 이 매장 자료를 이 PC DB 로 가져와 고정 저장한다(그리고 PC DB 서버로 켠다)."""
+    d = body()
+    tid = tenant_id()
+    source = normalize_source(d.get("source") or PC_DB_CLOUD_DEFAULT)
+    confirm = bool(d.get("confirm"))
+    activate = d.get("activate") is not False
+
+    payload = d.get("backup") if isinstance(d.get("backup"), dict) else None
+    if payload is None:
+        if not source:
+            return jsonify(ok=False, error="가져올 클라우드 주소가 없습니다"), 400
+        if _same_server(source):
+            return jsonify(ok=False, error="지금 이 서버 자신에서는 가져올 수 없습니다 · 클라우드 주소를 확인해 주세요"), 400
+        payload, err = fetch_backup_from(source, tid)
+        if payload is None:
+            return jsonify(ok=False, error=err, source=source), 502
+    try:
+        kinds, blobs, bills, want_seed, stg = parse_backup_payload(payload)
+    except ValueError as e:
+        return jsonify(ok=False, error=str(e), source=source), 400
+    remote = {k: len(v) for k, v in kinds.items()}
+
+    c = db()
+    try:
+        init_db(c)
+        local = pc_db_counts(c)
+        demo = pc_db_demo_only(c)
+        if not confirm and not demo and (local.get("orders", 0) or local.get("settles", 0)):
+            return jsonify(ok=False, needConfirm=True,
+                           error="이 PC DB 에 이미 주문 %d건 · 정산 %d건이 있습니다 · 그래도 클라우드 자료로 바꿀까요?" % (
+                               local.get("orders", 0), local.get("settles", 0)),
+                           local=local, remote=remote, source=source), 409
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            rev = bump(c)
+            restore_into(c, rev, kinds, blobs, bills, want_seed, stg)
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+        counts = pc_db_counts(c)
+        entry = {"kind": "pull", "at": now_iso(), "source": source, "rev": rev,
+                 "counts": counts, "from": remote}
+        pc_db_log(c, entry)
+        if activate:
+            pc_db_set(c, on=True, at=now_iso(), url=_lan_url(tid), host=_request_host(),
+                      name=pc_db_store_name(c, tid), source=source, by="pull")
+        st = pc_db_status(c)
+    finally:
+        c.close()
+    return jsonify(ok=True, rev=rev, tenant=tid, source=source, counts=counts, remote=remote,
+                   status=st, message="%s 매장 자료를 이 PC 로 가져왔습니다 · 주문 %d건 · 정산 %d건" % (
+                       tid or "이", counts.get("orders", 0), counts.get("settles", 0)))
+
+
+@app.post("/api/pc-server/push")
+def api_pc_db_push():
+    """이 PC DB 의 이 매장 자료를 클라우드에 올려 백업한다(클라우드 자료를 이 PC 자료로 바꾼다)."""
+    d = body()
+    tid = tenant_id()
+    target = normalize_source(d.get("target") or PC_DB_CLOUD_DEFAULT)
+    confirm = bool(d.get("confirm"))
+    if not target:
+        return jsonify(ok=False, error="올릴 클라우드 주소가 없습니다"), 400
+    if _same_server(target):
+        return jsonify(ok=False, error="지금 이 서버 자신에는 올릴 수 없습니다 · 클라우드 주소를 확인해 주세요"), 400
+
+    c = db()
+    try:
+        init_db(c)
+        local = pc_db_counts(c)
+        if not (local.get("orders", 0) or local.get("settles", 0) or local.get("menus", 0)):
+            return jsonify(ok=False, error="이 PC DB 에 올릴 자료가 없습니다"), 400
+        payload = build_backup(c)
+    finally:
+        c.close()
+
+    remote = remote_counts(target, tid)
+    if not confirm and remote is not None and not remote.get("demo") and (
+            remote.get("orders", 0) or remote.get("settles", 0)):
+        return jsonify(ok=False, needConfirm=True,
+                       error="클라우드에 이미 주문 %d건 · 정산 %d건이 있습니다 · 이 PC 자료로 바꿀까요?" % (
+                           remote.get("orders", 0), remote.get("settles", 0)),
+                       local=local, remote=remote, target=target), 409
+    url = target + "/api/restore" + (("?tenant=" + tid) if tid else "")
+    try:
+        res = http_post_json(url, {"backup": payload})
+    except Exception as e:
+        return jsonify(ok=False, error="클라우드에 올리지 못했습니다(%s)" % _err_text(e), target=target), 502
+    if not isinstance(res, dict) or not res.get("ok"):
+        return jsonify(ok=False, error=str((res or {}).get("error") or "클라우드가 백업을 받지 않았습니다"),
+                       target=target), 502
+
+    c = db()
+    try:
+        init_db(c)
+        entry = {"kind": "push", "at": now_iso(), "target": target,
+                 "rev": res.get("rev"), "counts": local, "to": remote}
+        pc_db_log(c, entry)
+        st = pc_db_status(c)
+    finally:
+        c.close()
+    return jsonify(ok=True, tenant=tid, target=target, rev=res.get("rev"), counts=local,
+                   remote=remote, status=st,
+                   message="이 PC 자료를 클라우드에 올렸습니다 · 주문 %d건 · 정산 %d건" % (
+                       local.get("orders", 0), local.get("settles", 0)))
+
+
+@app.get("/api/pc-server/files/<path:name>")
+def api_pc_db_file(name):
+    """새 폴더에서 PC 서버를 켤 때 필요한 파일만 내려 준다(app.py · index.html · seed_data.py · requirements.txt)."""
+    base = str(name or "").replace("\\", "/").split("/")[-1]
+    if base not in PC_DB_FILES:
+        return jsonify(ok=False, error="내려 줄 수 없는 파일입니다"), 404
+    if not os.path.exists(os.path.join(BASE_DIR, base)):
+        return jsonify(ok=False, error="이 서버에 그 파일이 없습니다"), 404
+    resp = send_from_directory(BASE_DIR, base, mimetype="text/plain; charset=utf-8")
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+# ── PC 서버 실행 파일(run_pc_db_server) ──────────────────────
+PC_DB_BAT = r"""@echo off
+chcp 65001 >nul
+setlocal
+title 홀주문 SaaS · PC DB 서버 (__TENANT__)
+cd /d "%~dp0"
+set "PORT=__PORT__"
+set "PC_DB_TENANT=__TENANT__"
+set "PC_DB_PULL_FROM=__SOURCE__"
+
+echo ========================================
+echo   홀주문 SaaS · 내 PC 를 매장 DB 서버로 켭니다
+echo   매장 아이디: __TENANT__
+echo ========================================
+echo.
+
+set "PYEXE="
+python --version >nul 2>&1
+if not errorlevel 1 set "PYEXE=python"
+if not defined PYEXE (
+  py -3 --version >nul 2>&1
+  if not errorlevel 1 set "PYEXE=py -3"
+)
+if not defined PYEXE (
+  echo [오류] 파이썬이 설치되어 있지 않습니다.
+  echo   1. https://www.python.org/downloads/windows/ 에서 설치하세요.
+  echo   2. 설치 첫 화면에서 "Add python.exe to PATH" 를 꼭 체크하세요.
+  echo   3. 설치 뒤 이 파일을 다시 더블클릭하세요.
+  echo.
+  pause
+  exit /b 1
+)
+
+if not exist ".venv\Scripts\python.exe" (
+  echo [1/4] 처음 실행이라 파이썬 환경을 만듭니다... 1~2분 걸립니다.
+  %PYEXE% -m venv .venv
+)
+set "VPY=.venv\Scripts\python.exe"
+if not exist "%VPY%" (
+  echo [오류] 파이썬 환경 .venv 를 만들지 못했습니다. 위에 뜬 메시지를 확인하세요.
+  pause
+  exit /b 1
+)
+
+echo [2/4] 서버 파일을 확인합니다...
+if exist "app.py" goto havefiles
+echo      서버 파일을 __SOURCE__ 에서 내려받습니다...
+"%VPY%" -c "import urllib.request; [urllib.request.urlretrieve('__SOURCE__/api/pc-server/files/'+n, n) for n in ('app.py','index.html','seed_data.py','requirements.txt')]"
+:havefiles
+if not exist "app.py" (
+  echo [오류] 서버 파일을 받지 못했습니다. 인터넷 연결을 확인한 뒤 다시 실행하세요.
+  pause
+  exit /b 1
+)
+
+echo [3/4] 필요한 패키지를 확인합니다...
+"%VPY%" -c "import flask" >nul 2>&1
+if errorlevel 1 (
+  "%VPY%" -m pip install --upgrade pip >nul 2>&1
+  "%VPY%" -m pip install flask waitress
+)
+if exist "requirements.txt" "%VPY%" -m pip install -r requirements.txt >nul 2>&1
+
+echo [4/4] PC DB 서버를 켭니다 · 클라우드(__SOURCE__)의 이 매장 자료를 시작할 때 자동으로 가져옵니다.
+echo.
+echo   이 PC 화면        : http://localhost:__PORT__/?tenant=__TENANT__
+echo   같은 와이파이 기기 : http://(이 PC 의 IPv4 주소):__PORT__/?tenant=__TENANT__   (ipconfig 로 확인)
+echo   * 화면의 "접속 주소 QR" 을 기기로 찍으면 바로 붙습니다.
+echo   * 이 창을 닫으면 서버가 꺼집니다. 자료는 이 폴더(tenants)에 남습니다.
+echo.
+start "" /b "%VPY%" -c "import time,webbrowser;time.sleep(6);webbrowser.open('http://localhost:__PORT__/?tenant=__TENANT__')"
+"%VPY%" app.py
+
+echo.
+echo 서버가 멈췄습니다. 창을 닫으려면 아무 키나 누르세요.
+pause >nul
+exit /b 0
+"""
+
+PC_DB_SH = r"""#!/bin/bash
+# 홀주문 SaaS · PC DB 서버 (매장 __TENANT__)
+cd "$(dirname "$0")" || exit 1
+export PORT=__PORT__
+export PC_DB_TENANT=__TENANT__
+export PC_DB_PULL_FROM=__SOURCE__
+
+echo "========================================"
+echo "  홀주문 SaaS · 내 Mac 을 매장 DB 서버로"
+echo "  매장 아이디: __TENANT__"
+echo "========================================"
+
+if [ ! -x "./.venv/bin/python" ]; then
+  echo "[1/4] 처음 실행이라 파이썬 환경을 만듭니다..."
+  python3 -m venv .venv || { echo "[오류] python3 가 없습니다. https://www.python.org/downloads/macos/ 에서 설치하세요."; read -r _; exit 1; }
+fi
+VPY="./.venv/bin/python"
+if [ ! -x "$VPY" ]; then echo "[오류] 파이썬 환경 .venv 를 만들지 못했습니다."; read -r _; exit 1; fi
+
+echo "[2/4] 서버 파일을 확인합니다..."
+if [ ! -f "app.py" ]; then
+  echo "     서버 파일을 __SOURCE__ 에서 내려받습니다..."
+  "$VPY" -c "import urllib.request
+for n in ('app.py','index.html','seed_data.py','requirements.txt'):
+    try:
+        urllib.request.urlretrieve('__SOURCE__/api/pc-server/files/'+n, n)
+    except Exception as e:
+        print('skip', n, e)"
+fi
+if [ ! -f "app.py" ]; then echo "[오류] 서버 파일을 받지 못했습니다. 인터넷 연결을 확인하세요."; read -r _; exit 1; fi
+
+echo "[3/4] 필요한 패키지를 확인합니다..."
+"$VPY" -c "import flask" 2>/dev/null || "$VPY" -m pip install flask waitress
+[ -f "requirements.txt" ] && "$VPY" -m pip install -r requirements.txt >/dev/null 2>&1
+
+echo "[4/4] PC DB 서버를 켭니다 · 클라우드(__SOURCE__)의 이 매장 자료를 시작할 때 자동으로 가져옵니다."
+echo "   이 Mac 화면 : http://localhost:__PORT__/?tenant=__TENANT__"
+echo "   * 화면의 '접속 주소 QR' 을 기기로 찍으면 바로 붙습니다."
+echo "   * 이 창을 닫으면 서버가 꺼집니다. 자료는 이 폴더(tenants/)에 남습니다."
+( sleep 6; open "http://localhost:__PORT__/?tenant=__TENANT__" >/dev/null 2>&1 ) &
+exec "$VPY" app.py
+"""
+
+
+def pc_db_script_win(tid, source, port):
+    return (PC_DB_BAT.replace("__TENANT__", str(tid or ""))
+            .replace("__SOURCE__", normalize_source(source) or PC_DB_CLOUD_DEFAULT)
+            .replace("__PORT__", str(int(port)))).replace("\n", "\r\n")
+
+
+def pc_db_script_mac(tid, source, port):
+    return (PC_DB_SH.replace("__TENANT__", str(tid or ""))
+            .replace("__SOURCE__", normalize_source(source) or PC_DB_CLOUD_DEFAULT)
+            .replace("__PORT__", str(int(port)))).replace("\r\n", "\n")
+
+
+@app.get("/api/pc-server/script")
+def api_pc_db_script():
+    """내 PC 에서 서버를 켜는 실행 파일 — 매장 아이디와 클라우드 주소가 미리 들어 있다."""
+    tid = tenant_id()
+    src = normalize_source(request.args.get("source") or PC_DB_CLOUD_DEFAULT)
+    want = (request.args.get("os") or "win").strip().lower()
+    try:
+        port = int(request.args.get("port") or PC_DB_PORT_DEFAULT)
+    except (TypeError, ValueError):
+        port = PC_DB_PORT_DEFAULT
+    if not 1 <= port <= 65535:
+        port = PC_DB_PORT_DEFAULT
+    if want in ("mac", "macos", "osx", "sh", "command"):
+        text, fname = pc_db_script_mac(tid, src, port), "run_pc_db_server.command"
+    else:
+        text, fname = pc_db_script_win(tid, src, port), "run_pc_db_server.bat"
+    resp = Response(text, mimetype="text/plain")
+    resp.headers["Content-Type"] = "text/plain; charset=utf-8"
+    resp.headers["Content-Disposition"] = 'attachment; filename="%s"' % fname
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+def pc_db_boot_pull(tid=None, source=None):
+    """run_pc_db_server 가 켠 PC 서버가 시작하자마자 클라우드의 이 매장 자료를 가져온다.
+
+    환경변수 PC_DB_PULL_FROM(클라우드 주소) · PC_DB_TENANT(매장 아이디) 가 있을 때만.
+    """
+    src = normalize_source(source if source is not None else os.environ.get("PC_DB_PULL_FROM") or "")
+    t = str(tid if tid is not None else os.environ.get("PC_DB_TENANT") or "").strip().upper()
+    if not src or not TENANT_ARG_RE.match(t):
+        return None
+    payload, err = fetch_backup_from(src, t)
+    if payload is None:
+        print("PC DB · 클라우드 가져오기 실패:", err)
+        return None
+    try:
+        kinds, blobs, bills, want_seed, stg = parse_backup_payload(payload)
+    except ValueError as e:
+        print("PC DB · 백업 형식 오류:", e)
+        return None
+    c = db_for_tenant(t)
+    try:
+        init_db(c, t)
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            rev = bump(c)
+            restore_into(c, rev, kinds, blobs, bills, want_seed, stg)
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+        counts = pc_db_counts(c)
+        pc_db_log(c, {"kind": "pull", "at": now_iso(), "source": src, "rev": rev,
+                      "counts": counts, "auto": True})
+        pc_db_set(c, on=True, at=now_iso(), url="", host="", name=pc_db_store_name(c, t),
+                  source=src, by="boot")
+    finally:
+        c.close()
+    print("PC DB · %s 매장 자료를 %s 에서 가져왔습니다 (rev %s · 주문 %s건 · 정산 %s건)" % (
+        t, src, rev, counts.get("orders", 0), counts.get("settles", 0)))
+    return counts
+
+
+PC_DB_BOOT = {"started": False}
+
+
+def pc_db_boot_thread():
+    """시작할 때 한 번만 — PC_DB_PULL_FROM·PC_DB_TENANT 가 있으면 자동 가져오기 스레드를 띄운다."""
+    if PC_DB_BOOT["started"]:
+        return None
+    if not (os.environ.get("PC_DB_PULL_FROM") and os.environ.get("PC_DB_TENANT")):
+        return None
+    PC_DB_BOOT["started"] = True
+
+    def run():
+        time.sleep(1.5)   # 서버가 먼저 뜨고, 화면이 붙을 틈을 준다
+        try:
+            pc_db_boot_pull()
+        except Exception as e:  # 자동 가져오기가 실패해도 서버는 그대로 쓴다
+            print("PC DB · 자동 가져오기 오류:", e)
+
+    th = threading.Thread(target=run, name="pc-db-boot-pull", daemon=True)
+    th.start()
+    return th
+
+
 # ────────────────────────────────────────────────────────────
 # 페이지 서빙 (공개 웹서버 배포팩에서 사용 / 미니앱에서는 그냥 무해)
 # ────────────────────────────────────────────────────────────
@@ -2825,6 +3612,11 @@ def too_large(e):
 # 실행
 # ────────────────────────────────────────────────────────────
 init_db()
+
+try:  # v20.78 · run_pc_db_server 로 켠 PC DB 서버는 시작하자마자 클라우드의 이 매장 자료를 가져온다
+    pc_db_boot_thread()
+except Exception:  # pragma: no cover - 자동 가져오기가 실패해도 서버는 그대로 뜬다
+    pass
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT") or 8000)

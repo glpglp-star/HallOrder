@@ -1277,6 +1277,18 @@ body.device-locked .clock{font-size:12.5px;padding:3px 6px 2px;letter-spacing:.5
   color:var(--pine);font-size:10.5px;font-weight:800;letter-spacing:.01em;white-space:nowrap;
   box-shadow:var(--shadow);
 }
+/* v20.78 · 🖥️ PC DB 서버 가동 중 배지(눌러서 관리) */
+.pcdbbadge{
+  display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 9px;border-radius:9px;
+  background:#e8f5ee;border:1px solid #9ecbb2;color:#0f5132;font-size:10.5px;font-weight:800;
+  letter-spacing:.01em;white-space:nowrap;box-shadow:var(--shadow);cursor:pointer;
+}
+.pcdbbadge .pdtxt{font-family:ui-monospace,Menlo,monospace;overflow:hidden;text-overflow:ellipsis}
+/* v20.78 · PC DB 서버 시트 — 긴 버튼 이름도 작은 화면에서 잘리지 않게 줄을 바꾼다 */
+.pcdbflow .btn{white-space:normal;height:auto;min-height:42px;line-height:1.25;padding:9px 12px;text-align:center}
+.pcdbflow .btn.small{min-height:34px;padding:7px 10px;font-size:12.5px}
+.pcdbflow .actions{flex-wrap:wrap}
+@media (max-width:470px){ .pcdbbadge{padding:0 7px} .pcdbbadge .pdtxt{max-width:64px} }
 .devbadge svg{width:12px;height:12px;flex:none}
 .devbadge .dbtxt{overflow:hidden;text-overflow:ellipsis}
 .devlogout{
@@ -2870,6 +2882,7 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
   <div class="appbar-right">
     <!-- v7 · 전용 모드(주방/카운터)에서만 보이는 잠금 배지 · 관리자 비번을 거쳐야 모드 변경/로그아웃
          v20.61 · #9427 상단 로그아웃 버튼은 뺐다 — 로그아웃은 🔄 모드변경 시트 안(🚪 매장 로그아웃)에만 둔다 -->
+    <button class="pcdbbadge" id="pcDbBadge" data-act="pcdb" hidden aria-label="PC DB 서버 상태 · 눌러서 관리"></button>
     <button class="devbadge" id="devBadge" data-act="devlogin" hidden aria-label="기기 모드 변경"></button>
     <button class="lockbtn" id="btnLock" data-act="locknow" hidden aria-label="화면 잠그기" title="화면 잠그기">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/></svg>
@@ -3085,6 +3098,7 @@ main{width:100%;max-width:100%;box-sizing:border-box;padding-left:clamp(8px,2.4v
         <summary><b>🔗 연결·서버 설정</b><span class="n">매장 연결 · 앱 서버 주소</span><span class="car">▾</span></summary>
         <div class="advbody"><div class="adminutils" id="adminUtils">
           <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
+          <button class="btn tiny" data-act="pcdb" aria-label="내 PC를 DB 서버로">🖥️ 서버용 (내 PC를 DB 서버로)</button>
           <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
           <button class="btn tiny" data-act="hqlogout" aria-label="로그아웃하고 회사 첫 화면 보기">🚪 로그아웃 (회사 첫 화면 보기)</button>
         </div>
@@ -4655,6 +4669,7 @@ function svrStart(){
         '<label style="' + LBL + '">① 매장 아이디 (같은 매장이면 같은 값)</label>' +
         '<input id="hpId" value="' + esc(code) + '" placeholder="예) HS-1001" autocomplete="off" style="' + BOX + 'text-transform:uppercase;letter-spacing:.06em;font-family:ui-monospace,monospace">' +
         '<button id="hpGo" style="' + BTN + 'background:#0f5132;color:#fff">이 매장 아이디로 연결</button>' +
+        '<button id="hpPcdb" style="' + BTN + 'background:#e8f5ee;color:#0f5132;border:1px solid #9ecbb2">🖥️ 서버용 (내 PC를 DB 서버로)</button>' +
         '<div id="hpGoMsg" style="font-size:11.5px;color:#0f5132;min-height:15px;margin-top:5px"></div>' +
       '</div>' +
       '<div style="background:#f7f6f2;border-radius:12px;padding:12px;margin-bottom:10px">' +
@@ -4694,6 +4709,13 @@ function svrStart(){
     }
     q('#hpGo').onclick = applyId;
     q('#hpId').onkeydown = function(e){ if(e && e.key === 'Enter') applyId(); };
+    if(q('#hpPcdb')){
+      q('#hpPcdb').onclick = function(){
+        try{ w.remove(); }catch(e){}
+        try{ if(typeof openPcDb === 'function'){ openPcDb(); return; } }catch(e){}
+        toast('PC DB 서버 화면을 열지 못했습니다');
+      };
+    }
 
     if(q('#hpLink')){
       q('#hpLink').onclick = function(){
@@ -12173,6 +12195,356 @@ function bkRestHTML(){
 
   return card2+card2b+card3+card4;
 }
+/* ═════════════════════ v20.78 · 🖥️ PC DB 서버 모드 ═════════════════════
+   내 PC(app.py)를 이 매장(아이디) 하나의 '메인 DB 서버'로 만든다.
+   · 이미 내 PC 서버에서 열었으면 : 클라우드의 이 매장 자료를 이 PC DB 로 가져와 고정 저장 +
+                                    이 PC 를 매장 DB 서버로 켜고 + 기기가 스캔할 접속 주소·QR 표시
+   · 아직 클라우드에서 열었으면   : 이 매장 자료 백업 파일 + PC 서버 실행 파일(run_pc_db_server)
+                                    내려주기 + 이미 켠 내 PC 서버(127.0.0.1:8787)로 지금 전환
+   · 어느 쪽이든 1탭으로 클라우드에 백업 올리기 / 클라우드에서 가져오기(덮어쓰기 전 2단계 확인). */
+var PCDB={ loaded:false, loading:false, st:null, err:'', ok:'', busy:'', pend:null, asked:false };
+function pcdbHost(){
+  try{
+    if(location.hostname) return String(location.hostname).toLowerCase();
+    if(location.host) return String(location.host).split(':')[0].toLowerCase();
+    var m=/^[a-z]+:\/\/([^\/:?#]+)/i.exec(String(location.href||''));
+    return m?m[1].toLowerCase():'';
+  }catch(e){ return ''; }
+}
+/* 이 화면이 이 PC(또는 같은 와이파이) 안 서버에서 열렸는가 */
+function pcdbIsLocal(){
+  var h=pcdbHost();
+  if(!h) return false;
+  if(h==='localhost'||h==='127.0.0.1'||h==='::1'||h==='0.0.0.0') return true;
+  if(/^127\./.test(h)||/^10\./.test(h)||/^192\.168\./.test(h)) return true;
+  if(/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return true;
+  return /\.local$/.test(h);
+}
+function pcdbCloud(){ return (typeof HO_CLOUD==='string'&&HO_CLOUD)?HO_CLOUD:'https://hallorder.onrender.com'; }
+function pcdbTenant(){
+  var t='';
+  try{ t=tenantIdOf()||''; }catch(e){ t=''; }
+  if(!t){ try{ t=activeStoreCode()||''; }catch(e){ t=''; } }
+  return String(t||'').trim().toUpperCase();
+}
+function pcdbStoreName(){
+  try{ var st=storeById(ui.store); return st?String(st.name||''):''; }catch(e){ return ''; }
+}
+function pcdbPort(){
+  try{ if(PCDB.st&&PCDB.st.defaults&&PCDB.st.defaults.port) return Number(PCDB.st.defaults.port)||8787; }catch(e){}
+  return 8787;
+}
+function pcdbLogWhat(kind){
+  return kind==='pull'?'☁️ → 💻 클라우드에서 가져오기'
+    :(kind==='push'?'💻 → ☁️ 클라우드에 올리기'
+    :(kind==='on'?'🖥️ PC DB 서버 켜기':'⏹ PC DB 서버 끄기'));
+}
+function pcdbLogHTML(st){
+  var log=(st&&st.log)||[];
+  if(!log.length) return '<p class="bkhint">아직 가져오기·올리기 기록이 없습니다.</p>';
+  return '<div class="bklist">'+log.slice(0,5).map(function(h){
+    var where=h.kind==='push'?(h.target||''):(h.source||'');
+    return '<div class="bkitem"><div class="bi-d">'+(h.kind==='push'?'⬆️':(h.kind==='pull'?'⬇️':'🖥️'))+'</div>'
+      +'<div class="bi-t"><b>'+esc(pcdbLogWhat(h.kind))+' · '+esc(bkWhen(h.at))+'</b>'
+      +'<span>'+esc(bkCountsText(h.counts||{}))+(where?(' · '+esc(String(where).replace(/^https?:\/\//i,''))):'')+'</span></div>'
+      +'<div class="bi-s">'+(h.rev!=null?('rev '+esc(String(h.rev))):'')+'</div></div>';
+  }).join('')+'</div>';
+}
+function pcdbDevicesHTML(st){
+  var d=(st&&st.devices)||{}, list=d.list||[];
+  if(!list.length) return '<p class="bkhint">아직 이 매장 서버에 등록된 기기가 없습니다 · 기기에서 아래 QR 을 찍고 매장 아이디를 넣으면 여기에 나타납니다.</p>';
+  return '<div class="bklist">'+list.map(function(x){
+    return '<div class="bkitem"><div class="bi-d">'+(x.revoked?'🔒':'📱')+'</div>'
+      +'<div class="bi-t"><b>'+esc(x.name||x.devId||'기기')+'</b>'
+      +'<span>'+esc(bkWhen(x.lastAt||x.at))+' 마지막 접속'+(x.revoked?' · 해제됨':'')+'</span></div></div>';
+  }).join('')+'</div>';
+}
+function pcdbConfirmHTML(){
+  var p=PCDB.pend; if(!p) return '';
+  var d=p.d||{}, loc=d.local||{}, rem=d.remote||{};
+  var other=(p.kind==='push'?'클라우드에 지금 있는 자료':'가져올 클라우드 자료');
+  var mine=(p.kind==='push'?'이 PC DB 에서 올릴 자료':'이 PC DB 에 지금 있는 자료');
+  var yes=(p.kind==='push'?'그래도 올리기':(p.kind==='switch'?'그래도 가져와 전환':'그래도 가져오기'));
+  return '<div class="bkconf"><b>이미 자료가 있습니다 · 한 번 더 확인해 주세요</b>'
+    +'<span class="bc-meta">'+esc(mine)+' · '+esc(bkCountsText(loc))+'</span>'
+    +'<span class="bc-meta">'+esc(other)+' · '+esc(bkCountsText(rem))+'</span>'
+    +(d.error?('<span class="bc-meta">'+esc(d.error)+'</span>'):'')
+    +'<div class="actions"><button class="btn primary" data-act="pcdbconfirm">'+yes+'</button>'
+    +'<button class="btn" data-act="pcdbcancel">취소</button></div></div>';
+}
+function pcdbSheetHTML(){
+  var st=PCDB.st, tid=pcdbTenant(), nm=pcdbStoreName(), local=pcdbIsLocal();
+  var pcOn=!!(st&&st.pc&&st.pc.on);
+  var cnt=(st&&st.counts)||{};
+  var lanUrl=(st&&st.server&&st.server.lanUrl)||'';
+  var host=(st&&st.server&&st.server.host)||pcdbHost()||'';
+  var db=(st&&st.server&&st.server.db)||'';
+  var cloud=pcdbCloud().replace(/^https?:\/\//i,'');
+  var h='<div class="sheet-head"><div><h3>🖥️ 서버용 · 내 PC를 DB 서버로</h3>'
+    +'<div class="sub">'+esc(nm||'매장')+' · 매장 아이디 '+esc(tid||'없음')+'</div></div>'
+    +'<button class="x" data-act="closesheet">✕</button></div>';
+  h+='<div class="pcdbflow" style="padding:0 12px 4px">';
+  /* 지금 이 화면 */
+  h+='<div class="bkcard" style="margin-bottom:10px">'
+    +'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">'
+    +'<span class="badge '+(local?'ok':'warn')+'">'+(local?'💻 내 PC 서버 위에서 열림':'☁️ 클라우드에서 열림')+'</span>'
+    +'<span class="badge '+(pcOn?'ok':'')+'">'+(pcOn?('🖥️ PC DB 서버 가동 중 (ID: '+esc(tid||'-')+')'):'○ 아직 PC DB 서버 아님')+'</span>'
+    +'</div>'
+    +'<div class="bkhint" style="margin:0">이 서버 <b>'+esc(host||'-')+'</b>'+(db?(' · DB '+esc(db)):'')
+    +' · '+esc(bkCountsText(cnt))
+    +(st&&st.now?(' · '+esc(bkWhen(st.now))):'')+'</div>'
+    +'</div>';
+  h+=PCDB.err?('<div class="bkerr">'+esc(PCDB.err)+'</div>'):'';
+  h+=PCDB.ok?('<div class="bkok">'+esc(PCDB.ok)+'</div>'):'';
+  if(!st&&PCDB.loading) h+='<div class="bkcard"><p class="bkhint" style="margin:0">PC 서버 상태를 확인하는 중…</p></div>';
+
+  if(local){
+    /* ① 이미 내 PC 서버 위 — 1클릭으로 클라우드 자료를 가져와 DB 서버로 켠다 */
+    h+='<div class="sec-title">① 이 PC 를 매장 DB 서버로 켜기</div>'
+      +'<div class="bkcard">'
+      +'<p class="bkhint" style="margin:0 0 7px">클라우드(<b>'+esc(cloud)+'</b>)에 있는 <b>'+esc(tid||'이 매장')+'</b> 자료'
+      +' — 메뉴·테이블·주문·정산·선결제·외상·설정 — 를 이 PC DB 로 가져와 고정 저장하고, 이 PC 를 매장 메인 DB 서버로 켭니다.</p>'
+      +'<button class="btn primary" data-act="pcdbpull">☁️ → 💻 클라우드에서 가져와 이 PC 를 DB 서버로 켜기</button>'
+      +'<div class="actions" style="margin-top:6px">'
+      +'<button class="btn small" data-act="pcdbactivate">🖥️ 가져오지 않고 서버만 켜기</button>'
+      +'<button class="btn small" data-act="pcdbdeactivate"'+(pcOn?'':' disabled')+'>⏹ PC DB 서버 모드 끄기</button>'
+      +'</div></div>';
+    /* ② 접속 주소 · QR */
+    h+='<div class="sec-title">② 기기 접속 주소 · QR <span class="n">같은 와이파이 기기가 스캔</span></div>'
+      +'<div class="bkcard">';
+    if(lanUrl){
+      h+='<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">'
+        +'<div style="width:132px;height:132px;flex:none;background:#fff;border:1px solid #e0d7c7;border-radius:12px;padding:6px;box-sizing:border-box">'+qrSVG(lanUrl)+'</div>'
+        +'<div style="min-width:0;flex:1">'
+        +'<div style="font-family:ui-monospace,monospace;font-size:12px;color:#10503e;word-break:break-all;font-weight:800">'+esc(lanUrl)+'</div>'
+        +'<button class="btn tiny" data-act="pcdbcopy" data-v="'+esc(lanUrl)+'" style="margin-top:7px">주소 복사</button>'
+        +'</div></div>'
+        +'<p class="bkhint">주방·카운터·서빙 기기는 위 QR 을 찍거나 주소를 열면 이 PC 서버에 매장 아이디 <b>'+esc(tid||'-')+'</b> 로 붙습니다. (다른 와이파이·LTE 에서는 클라우드 주소를 쓰세요.)</p>';
+    }else{
+      h+='<p class="bkhint" style="margin:0">이 PC 의 와이파이 주소를 찾지 못해 기기용 주소를 만들지 못했습니다 · 같은 공유기(와이파이)에 연결한 뒤 이 화면을 다시 열어 주세요.</p>';
+    }
+    h+='</div>';
+    /* 연결된 기기 */
+    h+='<div class="sec-title">연결된 기기 <span class="n">'+esc(String((st&&st.devices&&st.devices.count)||0))+'대</span></div>'
+      +'<div class="bkcard">'+pcdbDevicesHTML(st)+'</div>';
+    /* 안전장치 — 양방향 백업 */
+    h+='<div class="sec-title">☁️ 클라우드 백업 · 양방향 동기화 <span class="n">덮어쓰기 전 2단계 확인</span></div>'
+      +'<div class="bkcard">'
+      +'<button class="btn" data-act="pcdbpush">⬆️ 클라우드에 지금 백업 올리기</button>'
+      +'<button class="btn" data-act="pcdbpull2">⬇️ 클라우드에서 가져오기</button>'
+      +pcdbConfirmHTML()
+      +'<p class="bkhint">PC DB 서버로 쓰는 동안에도 원할 때 클라우드에 한 부 올려 두거나 클라우드 자료를 다시 가져올 수 있습니다. '
+      +'이미 자료가 있는 쪽을 덮어쓸 때는 무엇이 몇 건 바뀌는지 보여 주고 한 번 더 확인합니다.</p>'
+      +pcdbLogHTML(st)
+      +'</div>';
+  }else{
+    /* 클라우드에서 열림 — 내 PC 서버를 켜는 길을 안내한다 */
+    h+='<div class="bkcard" style="border-color:#cdd8d1">'
+      +'<p class="bkhint" style="margin:0">지금은 <b>클라우드</b> 화면입니다. 이 매장 자료를 내 PC 에 고정하려면 아래 ① → ② → ③ 순서로 하세요. '
+      +'(내 PC 에서 <b>run_pc_db_server</b> 를 켜면 그때부터 이 매장의 DB 서버는 내 PC 가 됩니다.)</p></div>';
+    h+='<div class="sec-title">① 이 매장 자료 내보내기</div>'
+      +'<div class="bkcard">'
+      +'<button class="btn primary" data-act="pcdbexport">⬇️ 이 매장 자료 백업 파일(.json) 내려받기</button>'
+      +'<p class="bkhint">지금 이 화면의 <b>'+esc(tid||'이 매장')+'</b> 자료 전부(메뉴·테이블·주문·정산·선결제·외상·설정·사진)를 한 파일로 받습니다.</p>'
+      +'</div>';
+    h+='<div class="sec-title">② 내 PC 서버 실행 파일 (run_pc_db_server)</div>'
+      +'<div class="bkcard">'
+      +'<button class="btn" data-act="pcdbscript" data-v="win">🖥️ Windows · run_pc_db_server.bat 내려받기</button>'
+      +'<button class="btn" data-act="pcdbscript" data-v="mac">🍎 Mac · run_pc_db_server.command 내려받기</button>'
+      +'<p class="bkhint">받은 파일을 <b>빈 폴더</b>에 넣고 더블클릭하면 파이썬 환경과 서버 파일을 스스로 준비한 뒤, '
+      +'클라우드의 이 매장 자료를 자동으로 가져와 <b>http://localhost:'+esc(String(pcdbPort()))+'</b> 에서 DB 서버를 켭니다. '
+      +'주소·매장 아이디·파일 다운로드 주소가 파일 안에 미리 들어 있습니다.</p>'
+      +'</div>';
+    h+='<div class="sec-title">③ 이미 켠 내 PC 서버로 전환</div>'
+      +'<div class="bkcard">'
+      +'<button class="btn primary" data-act="pcdbswitch">💻 127.0.0.1:'+esc(String(pcdbPort()))+' 로 지금 전환</button>'
+      +pcdbConfirmHTML()
+      +'<p class="bkhint">내 PC 에서 <b>run_pc_db_server</b> 를 먼저 켜 두었다면, 이 버튼이 그 서버로 이 매장 자료를 보내고 화면을 그쪽으로 옮깁니다. '
+      +'안 되면 PC 브라우저에서 <b>http://localhost:'+esc(String(pcdbPort()))+'/?tenant='+esc(tid||'')+'</b> 를 직접 열고 거기서 같은 버튼을 누르세요.</p>'
+      +'</div>';
+    h+='<div class="sec-title">가져오기 · 올리기 기록</div><div class="bkcard">'+pcdbLogHTML(st)+'</div>';
+  }
+  h+='</div>';
+  return h;
+}
+function pcdbPaint(){
+  try{ if(typeof sheetKind==='undefined'||sheetKind!=='pcdb') return; }catch(e){ return; }
+  var c=$('#sheetContent'); if(c) c.innerHTML=pcdbSheetHTML();
+}
+function pcdbBadgePaint(st){
+  var el=$('#pcDbBadge'); if(!el) return;
+  var on=!!(st&&st.pc&&st.pc.on)&&!!(st&&st.server&&st.server.local);
+  if(!on){ el.hidden=true; el.innerHTML=''; return; }
+  var n=(st&&st.devices&&st.devices.count)||0;
+  el.hidden=false;
+  el.innerHTML='🖥️ PC DB 서버 가동 중<span class="pdtxt"> · '+esc(st.tenant||'-')+'</span>';
+  el.title='이 PC 가 '+(st.tenant||'')+' 매장의 DB 서버입니다 · 연결된 기기 '+n+'대 · 눌러서 관리';
+}
+function pcdbLoad(force,quiet){
+  if(PCDB.loading) return;
+  if(PCDB.loaded&&!force) return;
+  PCDB.loading=true;
+  try{
+    fetch(apiUrl('api/pc-server/status'),{cache:'no-store'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){
+        PCDB.loading=false; PCDB.loaded=true;
+        if(d&&d.ok){ PCDB.st=d; if(!quiet) PCDB.err=''; }
+        else if(!quiet){ PCDB.err='PC 서버 상태를 읽지 못했습니다 · 서버 연결을 확인해 주세요'; }
+        try{ pcdbBadgePaint(PCDB.st); }catch(e){}
+        if(!quiet) pcdbPaint();
+      })['catch'](function(){
+        PCDB.loading=false; PCDB.loaded=true;
+        if(!quiet){ PCDB.err='PC 서버에 연결하지 못했습니다 · 서버 연결을 확인해 주세요'; }
+        try{ pcdbBadgePaint(PCDB.st); }catch(e){}
+        if(!quiet) pcdbPaint();
+      });
+  }catch(e){ PCDB.loading=false; PCDB.loaded=true; if(!quiet) pcdbPaint(); }
+}
+function openPcDb(){
+  PCDB.err=''; PCDB.ok=''; PCDB.pend=null;
+  try{ openSheet(pcdbSheetHTML(),'pcdb'); }catch(e){ toast('PC DB 서버 화면을 열지 못했습니다'); return; }
+  pcdbLoad(true);
+}
+function pcdbPost(path,payload,ms){
+  return hoFetch(apiUrl(path),{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload||{})},ms||120000)
+    .then(function(r){ return r.json().then(function(d){ return {status:r.status,d:d}; },
+                                            function(){ return {status:r.status,d:null}; }); });
+}
+function pcdbDone(d){
+  PCDB.pend=null;
+  if(d&&d.status) PCDB.st=d.status;
+  PCDB.ok=(d&&d.message)||'완료했습니다';
+  try{ pcdbBadgePaint(PCDB.st); }catch(e){}
+  pcdbPaint();
+  try{ svrPoll(); }catch(e){}
+}
+function pcdbDoPull(confirm){
+  if(PCDB.busy) return;
+  PCDB.busy='pull'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  pcdbPost('api/pc-server/pull',{source:pcdbCloud(),tenant:pcdbTenant(),activate:true,confirm:!!confirm},120000)
+    .then(function(x){
+      PCDB.busy='';
+      var d=x.d||{};
+      if(x.status===409||d.needConfirm){ PCDB.pend={kind:'pull',d:d}; pcdbPaint(); toast('이 PC DB 에 이미 자료가 있습니다 · 한 번 더 확인해 주세요'); return; }
+      if(d.ok){ pcdbDone(d); toast('☁️ → 💻 '+(d.message||'가져왔습니다'),'ok'); }
+      else{ PCDB.err=d.error||'클라우드에서 가져오지 못했습니다'; pcdbPaint(); toast(PCDB.err); }
+    })['catch'](function(){ PCDB.busy=''; PCDB.err='PC 서버에 연결하지 못했습니다 · 잠시 뒤 다시 시도해 주세요'; pcdbPaint(); toast(PCDB.err); });
+}
+function pcdbDoPush(confirm){
+  if(PCDB.busy) return;
+  PCDB.busy='push'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  pcdbPost('api/pc-server/push',{target:pcdbCloud(),tenant:pcdbTenant(),confirm:!!confirm},120000)
+    .then(function(x){
+      PCDB.busy='';
+      var d=x.d||{};
+      if(x.status===409||d.needConfirm){ PCDB.pend={kind:'push',d:d}; pcdbPaint(); toast('클라우드에 이미 자료가 있습니다 · 한 번 더 확인해 주세요'); return; }
+      if(d.ok){ pcdbDone(d); toast('💻 → ☁️ '+(d.message||'클라우드에 올렸습니다'),'ok'); }
+      else{ PCDB.err=d.error||'클라우드에 올리지 못했습니다'; pcdbPaint(); toast(PCDB.err); }
+    })['catch'](function(){ PCDB.busy=''; PCDB.err='PC 서버에 연결하지 못했습니다 · 잠시 뒤 다시 시도해 주세요'; pcdbPaint(); toast(PCDB.err); });
+}
+function pcdbDoActivate(on){
+  if(PCDB.busy) return;
+  PCDB.busy='activate'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  pcdbPost('api/pc-server/activate',{on:on!==false,source:pcdbCloud()},20000)
+    .then(function(x){
+      PCDB.busy='';
+      var d=x.d||{};
+      if(d&&d.ok){
+        /* activate 는 상태(pc_db_status) 자체를 돌려준다 — 그대로 받아 배지·시트를 다시 그린다 */
+        PCDB.st=d; PCDB.pend=null;
+        PCDB.ok=on===false?'PC DB 서버 모드를 껐습니다':('이 PC 를 '+(pcdbTenant()||'이 매장')+' 매장 DB 서버로 켰습니다');
+        try{ pcdbBadgePaint(PCDB.st); }catch(e){}
+        pcdbPaint(); toast(PCDB.ok,'ok');
+      }
+      else{ PCDB.err=(d&&d.error)||'서버 모드를 바꾸지 못했습니다'; pcdbPaint(); toast(PCDB.err); }
+    })['catch'](function(){ PCDB.busy=''; PCDB.err='PC 서버에 연결하지 못했습니다'; pcdbPaint(); toast(PCDB.err); });
+}
+function pcdbDoExport(){
+  if(PCDB.busy) return;
+  PCDB.busy='export'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  fetch(apiUrl('api/backup'),{cache:'no-store'}).then(function(r){ return r.ok?r.text():null; })
+    .then(function(txt){
+      PCDB.busy='';
+      if(!txt){ PCDB.err='백업 파일을 만들지 못했습니다'; pcdbPaint(); toast(PCDB.err); return; }
+      var name=bkFileName(), ok=fileDownload(name,txt,'application/json');
+      PCDB.ok=ok?('이 매장 자료를 내려받았습니다 · '+name):'이 화면에서는 파일 저장을 지원하지 않습니다';
+      pcdbPaint(); toast(PCDB.ok,ok?'ok':'');
+    })['catch'](function(){ PCDB.busy=''; PCDB.err='서버에 연결하지 못했습니다'; pcdbPaint(); toast(PCDB.err); });
+}
+function pcdbDoScript(os){
+  if(PCDB.busy) return;
+  var want=(String(os||'win').toLowerCase()==='mac')?'mac':'win';
+  PCDB.busy='script'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  fetch(apiUrl('api/pc-server/script?os='+want),{cache:'no-store'})
+    .then(function(r){ return r.ok?r.text():null; })
+    .then(function(txt){
+      PCDB.busy='';
+      if(!txt){ PCDB.err='PC 서버 실행 파일을 받지 못했습니다'; pcdbPaint(); toast(PCDB.err); return; }
+      var name=(want==='mac')?'run_pc_db_server.command':'run_pc_db_server.bat';
+      var ok=fileDownload(name,txt,'text/plain;charset=utf-8');
+      PCDB.ok=ok?('실행 파일을 저장했습니다 · '+name+' · 빈 폴더에 넣고 더블클릭하세요'):'이 화면에서는 파일 저장을 지원하지 않습니다';
+      pcdbPaint(); toast(PCDB.ok,ok?'ok':'');
+    })['catch'](function(){ PCDB.busy=''; PCDB.err='실행 파일을 받지 못했습니다'; pcdbPaint(); toast(PCDB.err); });
+}
+function pcdbDoSwitch(confirm){
+  if(PCDB.busy) return;
+  PCDB.busy='switch'; PCDB.err=''; PCDB.ok=''; pcdbPaint();
+  var base='http://127.0.0.1:'+pcdbPort(), tid=pcdbTenant();
+  fetch(base+'/api/health',{cache:'no-store'})
+    .then(function(r){ return r.json(); })
+    .then(function(hd){
+      if(!hd||hd.ok!==true) throw new Error('내 PC 서버가 답하지 않습니다');
+      return fetch(base+'/api/pc-server/pull',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({source:pcdbCloud(),tenant:tid,activate:true,confirm:!!confirm})})
+        .then(function(r){ return r.json().then(function(d){ return {status:r.status,d:d}; },
+                                               function(){ return {status:r.status,d:null}; }); });
+    })
+    .then(function(x){
+      PCDB.busy='';
+      var d=(x&&x.d)||{};
+      if(x&&x.status===409||(d&&d.needConfirm)){ PCDB.pend={kind:'switch',d:d}; pcdbPaint(); toast('내 PC DB 에 이미 자료가 있습니다 · 한 번 더 확인해 주세요'); return; }
+      if(!d||!d.ok) throw new Error((d&&d.error)||'내 PC 서버로 옮기지 못했습니다');
+      var to=base+'/?tenant='+encodeURIComponent(tid);
+      PCDB.ok='내 PC DB 서버로 전환합니다 · '+to;
+      pcdbPaint(); toast('💻 내 PC 서버로 전환합니다','ok');
+      try{ location.replace(to); return; }catch(e){}
+      try{ location.href=to; }catch(e2){}
+    })['catch'](function(e){
+      PCDB.busy='';
+      PCDB.err='내 PC 서버(127.0.0.1:'+pcdbPort()+')를 찾지 못했습니다 · 먼저 run_pc_db_server 를 켜 주세요';
+      pcdbPaint(); toast('내 PC 서버를 먼저 켜 주세요');
+    });
+}
+function pcdbConfirmGo(){
+  var p=PCDB.pend; if(!p) return;
+  var k=p.kind; PCDB.pend=null;
+  if(k==='push'){ pcdbDoPush(true); return; }
+  if(k==='switch'){ pcdbDoSwitch(true); return; }
+  pcdbDoPull(true);
+}
+function pcdbCopy(text){
+  var t=String(text||''); if(!t) return;
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(t).then(function(){ toast('주소를 복사했습니다 · '+t,'ok'); },
+        function(){ toast('복사가 안 되면 주소를 길게 눌러 복사하세요 · '+t); });
+      return;
+    }
+  }catch(e){}
+  toast('이 화면에서는 자동 복사가 안 됩니다 · '+t);
+}
+/* 켜질 때 — 내 PC(또는 같은 와이파이) 서버에서 열렸으면 상태를 받아 배지를 단다 */
+function pcdbBootCheck(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(q.get('pcdb')&&!PCDB.asked){ PCDB.asked=true; toast('🖥️ PC DB 서버에 연결되었습니다','ok'); }
+  }catch(e){}
+  if(!pcdbIsLocal()) return;
+  try{ pcdbLoad(true,true); }catch(e){}
+  try{ setInterval(function(){ try{ pcdbLoad(true,true); }catch(e){} },60000); }catch(e){}
+}
 function adminTabsHTML(){
   var sched=bkSchedule(), on=!!sched.on, pend=0;
   S.stores.forEach(function(s){ if(licState(s).key!=='approved') pend++; });
@@ -15346,6 +15718,18 @@ function handleClick(e){
     try{ if(window.HOS_FB && typeof window.HOS_FB.openPair==='function'){ window.HOS_FB.openPair(); return; } }catch(e){}
     toast('앱에서만 앱 서버 연결 창을 열 수 있어요'); return;
   }
+  /* v20.78 · 🖥️ 서버용(내 PC를 DB 서버로) — 전용 시트 */
+  if(act==='pcdb'){ openPcDb(); return; }
+  if(act==='pcdbpull'||act==='pcdbpull2'){ pcdbDoPull(false); return; }
+  if(act==='pcdbpush'){ pcdbDoPush(false); return; }
+  if(act==='pcdbconfirm'){ pcdbConfirmGo(); return; }
+  if(act==='pcdbcancel'){ PCDB.pend=null; PCDB.err=''; pcdbPaint(); toast('취소했습니다'); return; }
+  if(act==='pcdbactivate'){ pcdbDoActivate(true); return; }
+  if(act==='pcdbdeactivate'){ pcdbDoActivate(false); return; }
+  if(act==='pcdbexport'){ pcdbDoExport(); return; }
+  if(act==='pcdbscript'){ pcdbDoScript(v); return; }
+  if(act==='pcdbswitch'){ pcdbDoSwitch(false); return; }
+  if(act==='pcdbcopy'){ pcdbCopy(v); return; }
   if(act==='backuptoggle'){ bkToggle(); return; }
   if(act==='backuptime'){ bkSetTime(v); return; }
   if(act==='backuptarget'){ bkSetTarget(v); return; }
@@ -17089,7 +17473,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.77', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.78', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -17153,6 +17537,8 @@ function boot(){
   render();
   soundBaselineAll();   /* v5 · 지금 있는 대기주문은 알림음 없이 기준값으로만 잡는다 */
   svrStart();           /* v10 · 서버 모드면 2.5초 폴링 + 화면 복귀 시 동기화 시작 */
+  /* v20.78 · 내 PC(같은 와이파이) 서버에서 열렸으면 PC DB 서버 상태를 받아 배지를 단다 */
+  try{ pcdbBootCheck(); }catch(e){}
   /* v5 · 지금 화면의 메뉴·지점 설정을 앱(폰) 안 백업에도 한 번 맞춰 둔다 */
   try{ hoBackupSoon(); }catch(e){}
   try{ window.addEventListener('pagehide',function(){ try{ hoBackupNow(); }catch(e){} }); }catch(e){}
