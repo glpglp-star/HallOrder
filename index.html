@@ -3323,6 +3323,63 @@ body:not(.tbmode-tablet) .tblgrid:not(.tblgrid-tablet) > .tbl .sum .a{font-size:
 .kvol-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
 .kvol-chip{height:26px;padding:0 8px;font-size:11px;font-weight:800}
 .kvol-chip.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+
+/* ═════════════ v20.87 · 🖥️ 화면 크기 5단계 (1·플립5~430 ↔ 5·24인치 1920) — 기본 1단계
+   localStorage hos.screenSize · CSS 변수 --app-max-w 로 앱 컨테이너·헤더·하단 바가 즉시 확장된다.
+   1단계(430px)는 기존 폰 레이아웃과 같고, 손님 QR(body.guest-mode)은 항상 1단계로 둔다. */
+:root{--app-max-w:430px}
+html[data-screen-size="1"],body[data-screen-size="1"]{--app-max-w:430px}
+html[data-screen-size="2"],body[data-screen-size="2"]{--app-max-w:600px}
+html[data-screen-size="3"],body[data-screen-size="3"]{--app-max-w:960px}
+html[data-screen-size="4"],body[data-screen-size="4"]{--app-max-w:1280px}
+html[data-screen-size="5"],body[data-screen-size="5"]{--app-max-w:1920px}
+main>.wrap{max-width:var(--app-max-w);margin-left:auto;margin-right:auto}
+.appbar{max-width:var(--app-max-w);margin-left:auto;margin-right:auto}
+.tabbar-inner{max-width:var(--app-max-w)}
+.orderer{max-width:var(--app-max-w)}
+.cartbar-inner{max-width:var(--app-max-w)}
+.settlebar{max-width:var(--app-max-w);margin-left:auto;margin-right:auto}
+.updatebanner{max-width:var(--app-max-w)}
+@media (min-width:760px){
+  .sheet{width:min(max(var(--app-max-w), 600px), 92vw)}
+}
+/* 1~2단계(폰 폭) — 넓은 모니터에서도 폰 화면처럼 한 줄·두 줄로 보이게 미디어 규칙을 되돌린다 */
+html[data-screen-size="1"] .tickets,html[data-screen-size="1"] .kds-big .tickets,html[data-screen-size="1"] #v-kitchen .tickets{grid-template-columns:1fr}
+html[data-screen-size="1"] .tblgrid{grid-template-columns:1fr}
+html[data-screen-size="1"] .menu-grid{grid-template-columns:1fr}
+html[data-screen-size="1"] .stats:not(.ctsum):not(.ctsum2){grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-screen-size="2"] .tickets,html[data-screen-size="2"] .kds-big .tickets,html[data-screen-size="2"] #v-kitchen .tickets{grid-template-columns:1fr}
+html[data-screen-size="2"] .tblgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-screen-size="2"] .menu-grid{grid-template-columns:1fr}
+html[data-screen-size="2"] .stats:not(.ctsum):not(.ctsum2){grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 3~5단계(태블릿·노트북·24인치) — 테이블·주문·메뉴·통계·지점 카드를 가로로 시원하게 펼친다 */
+html[data-screen-size="3"] .tickets,html[data-screen-size="3"] .kds-big .tickets,html[data-screen-size="3"] #v-kitchen .tickets{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+html[data-screen-size="4"] .tickets,html[data-screen-size="5"] .tickets,html[data-screen-size="4"] .kds-big .tickets,html[data-screen-size="5"] .kds-big .tickets,html[data-screen-size="4"] #v-kitchen .tickets,html[data-screen-size="5"] #v-kitchen .tickets{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+html[data-screen-size="3"] .tblgrid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+html[data-screen-size="4"] .tblgrid,html[data-screen-size="5"] .tblgrid{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+html[data-screen-size="3"] .menu-grid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+html[data-screen-size="4"] .menu-grid,html[data-screen-size="5"] .menu-grid{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+html[data-screen-size="3"] .stats{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+html[data-screen-size="4"] .stats,html[data-screen-size="5"] .stats{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+html[data-screen-size="3"] .storecards{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+html[data-screen-size="4"] .storecards,html[data-screen-size="5"] .storecards{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+/* 🖥️ 화면 크기 5단계 선택 컨트롤 (최종관리자·카운터·주방 설정) */
+.screensz-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.screensz-ic{flex:none;font-size:18px}
+.screensz-tx{flex:1;min-width:120px;display:flex;flex-direction:column;line-height:1.3}
+.screensz-tx b{font-size:13px;font-weight:800;color:var(--ink)}
+.screensz-tx span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.screensz-btns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:8px}
+.screensz-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:0;min-height:44px;padding:3px 2px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-size:11px;font-weight:800;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.screensz-btn small{font-family:var(--mono);font-size:9px;font-weight:700;color:var(--faint)}
+.screensz-btn.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.screensz-btn.on small{color:var(--pine-ink);opacity:.85}
+.stgscreen{margin:2px 0 8px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+@media (max-width:360px){ .screensz-btns{grid-template-columns:repeat(3,minmax(0,1fr))} }
+/* v20.87 · 최종관리자 탭의 .viewhead(제목·🔍 설정 찾기 버튼)가 admin-mode 에서도 보이게 —
+   v17 규칙(body.admin-mode #v-admin .viewhead{display:none!important}) 때문에 실제 브라우저에서
+   🔍 설정 찾기 버튼이 숨겨져 있었음. 기기 전용 모드(body.device-locked)에서는 예전처럼 숨긴다. */
+body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:flex!important}
 </style>
 </head>
 <body>
@@ -4292,8 +4349,13 @@ function menuById(id){ for(var i=0;i<S.menu.length;i++){ if(S.menu[i].id===id) r
 function apiUrl(u){
   var t='';
   try{ t=tenantIdOf(); }catch(e){ t=''; }
-  if(!t||typeof u!=='string'||u.indexOf('api/')<0) return u;
-  return u+(u.indexOf('?')<0?'?':'&')+'tenant='+encodeURIComponent(t);
+  if(typeof u!=='string'||u.indexOf('api/')<0) return u;
+  var add=[];
+  if(t) add.push('tenant='+encodeURIComponent(t));
+  /* v20.87 · 손님 QR(?guest=1) 요청에는 guest=1 을 붙여, 서버가 PIN 동기화 레코드(meta id='pins')를 내려보내지 않게 한다 */
+  try{ if(ui&&ui.guest) add.push('guest=1'); }catch(e){}
+  if(!add.length) return u;
+  return u+(u.indexOf('?')<0?'?':'&')+add.join('&');
 }
 
 /* ═════════════════════ v6 · 클라우드 서버 기본 연결 ═════════════════════
@@ -4433,6 +4495,8 @@ function svrHook(k,mode,v){
   if(!syncOn()||SYNC.applying) return;
   var info=svrInfoOf(k);
   if(!info||!info.id) return;
+  /* v20.87 · 손님 QR 화면은 PIN 동기화 레코드를 서버로 올리지 않는다 */
+  if(info.kind==='meta'&&info.id==='pins'&&guestAppNow()) return;
   var qk=info.kind+'|'+info.id;
   /* v4 · 큐에 들어간 순서(q). 못 올린 묶음을 되돌려 넣을 때 **더 새 것이 이긴다** —
      낡은 변경이 나중에 되돌아와 새 변경(예: 주방 확인)을 덮어쓰지 않게. */
@@ -4534,6 +4598,8 @@ function svrLostCheck(){
 }
 function svrWrite(kind,obj){
   if(!obj||!obj.id) return;
+  /* v20.87 · 손님 QR 화면에는 PIN 동기화 레코드를 저장/노출하지 않는다 */
+  if(kind==='meta'&&String(obj.id)==='pins'&&guestAppNow()) return;
   var key=svrKeyOf(kind);
   if(!key) return;
   key=key+obj.id;
@@ -4626,7 +4692,11 @@ function svrApply(d,quiet){
     }
     for(i=0;i<SYNC_KINDS.length;i++){
       kind=SYNC_KINDS[i];
-      (d[kind]||[]).forEach(function(o){ svrWrite(kind,o); changed=true; });
+      (d[kind]||[]).forEach(function(o){
+        /* v20.87 · 손님 QR 화면에는 PIN 동기화 레코드를 쓰지 않는다 */
+        if(kind==='meta'&&o&&String(o.id)==='pins'&&guestAppNow()) return;
+        svrWrite(kind,o); changed=true;
+      });
     }
     (d.deleted||[]).forEach(function(x){
       var key=svrKeyOf(x&&x.kind);
@@ -6610,6 +6680,8 @@ function staffNoticeCheck(){
 
 /* 손님 전용(게스트) 화면: 역할 탭을 숨기고 주문자만 보여준다 */
 function paintGuest(){
+  /* v20.87 · 손님 QR·미리보기는 화면 크기 1단계(430px) 고정 — 나가면 저장된 단계로 돌아간다 */
+  try{ screenSizeApply(); }catch(e){}
   var nav=$('#tabbarNav');
   if(nav) nav.hidden=!!ui.guest||(deviceLocked()&&!ui.guest);
   if(document.body&&document.body.classList){
@@ -8385,6 +8457,7 @@ function kitchenSettingsSheetHTML(){
   return '<div class="sheet-head"><div><h3>⚙️ 주방 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="stglist">'
+    +screenSizeSheetHTML()
     +'<button class="stgrow'+(ui.kdsBig?' on':'')+'" data-act="kdsmode"><span class="stgic">🖥️</span><span class="stgtx"><b>화면 크기 · '+(ui.kdsBig?'큰 화면':'기본')+'</b><span>태블릿에서는 큰 화면, 휴대폰은 기본을 권장합니다</span></span><span class="stgck">'+(ui.kdsBig?'✓':'›')+'</span></button>'
     +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>새 주문 알림음</b><span>'+esc(cur==='off'?'무음':soundLabel(cur))+'</span></span></div>'
     +sndRows
@@ -8403,6 +8476,7 @@ function counterSettingsSheetHTML(){
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="stglist">'
+    +screenSizeSheetHTML()
     +'<div class="stgrow"><span class="stgic">🖥️</span><span class="stgtx"><b>테이블 화면 · '+(tablet?'태블릿 큰 화면':'폰 화면')+'</b><span>카드 크기·글자를 화면에 맞춰 바꿉니다</span></span></div>'
     +'<div class="seg" style="margin:0 2px 8px"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'" aria-pressed="'+(tablet?'false':'true')+'">폰 모드</button>'
     +'<button data-act="ctmode" data-v="tablet" class="'+(tablet?'on':'')+'" aria-pressed="'+(tablet?'true':'false')+'">태블릿 큰 화면</button></div>'
@@ -14031,6 +14105,8 @@ function adfindEntries(){
       if(isStaffCard) sSub=(sSub?sSub+' · ':'')+'영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)';
       /* v20.84 · 🎚️ 버튼 크기 카드는 카드 자체(#uiBtnScaleCard)로 바로 이동·하이라이트 */
       if(sTitle.indexOf('자주 쓰는 버튼 크기')>=0) sId='uiBtnScaleCard';
+      /* v20.87 · 🖥️ 화면 크기 카드는 카드 자체(#screenSizeCard)로 바로 이동·하이라이트 */
+      if(sTitle.indexOf('화면 크기')>=0) sId='screenSizeCard';
       add(src.tab,fold,sId,sTitle,sSub,'sec');
     }
     reLab.lastIndex=0;
@@ -14123,6 +14199,8 @@ function adfindGo(i){
   var target=e.fold||e.id||'adminPanel', el=adfindEl(target);
   /* v20.84 · 🎚️ 버튼 크기 카드 — advFoldOrder 를 연 뒤 카드 자체를 목표로 잡아 하이라이트 */
   if(e.id==='uiBtnScaleCard'){ target='uiBtnScaleCard'; el=adfindEl(target); }
+  /* v20.87 · 🖥️ 화면 크기 카드 — 접힌 주문·요금·화면 설정을 연 뒤 카드로 이동 */
+  if(e.id==='screenSizeCard'){ target='screenSizeCard'; el=adfindEl(target); }
   if(!el) el=adfindEl('adminPanel');
   if(el&&e.fold){ try{ el.open=true; }catch(err){} }
   try{
@@ -15773,6 +15851,100 @@ function uiBtnScaleControlHTML(){
     +'</div>';
 }
 
+/* ═════════════════════ v20.87 · 🖥️ 화면 크기 5단계 (1·플립5~430 ↔ 5·24인치 1920 · 기본 1단계) ═════════════════════
+   localStorage hos.screenSize · 앱 전역 CSS 변수 --app-max-w 로 앱 컨테이너·헤더·하단 바가 즉시 확장된다.
+   · 1단계는 기존 폰과 같은 폭(430px)이고, 5단계는 100%(최대 1920px)다.
+   · 손님 QR·손님 화면 미리보기(guestAppNow)는 무조건 1단계 고정 — 매장 모니터 설정이 손님 화면을 바꾸지 않는다. */
+var SCREEN_SIZE_DEFAULT=1;
+var SCREEN_SIZES=[
+  {n:1,max:'430px',label:'1 · 플립5~',desc:'작은폰 (플립5~ · 430px)'},
+  {n:2,max:'600px',label:'2 · 큰폰',desc:'큰 폰 (600px)'},
+  {n:3,max:'960px',label:'3 · 태블릿',desc:'태블릿·아이패드 (960px)'},
+  {n:4,max:'1280px',label:'4 · 노트북',desc:'노트북 (1280px)'},
+  {n:5,max:'1920px',label:'5 · 24인치',desc:'24인치 모니터 (100% · 최대 1920px)'}
+];
+function screenSizeClamp(n){
+  n=Math.round(Number(n));
+  if(!isFinite(n)) n=SCREEN_SIZE_DEFAULT;
+  if(n<1) n=1; if(n>5) n=5;
+  return n;
+}
+function screenSizeGet(){
+  var v=SCREEN_SIZE_DEFAULT;
+  try{
+    var raw=localStorage.getItem('hos.screenSize');
+    if(raw!==null&&raw!==undefined&&String(raw)!==''){ var n=parseInt(String(raw),10); if(isFinite(n)) v=n; }
+  }catch(e){}
+  return screenSizeClamp(v);
+}
+function screenSizeSpec(level){
+  level=screenSizeClamp(level===undefined?screenSizeGet():level);
+  for(var i=0;i<SCREEN_SIZES.length;i++){ if(SCREEN_SIZES[i].n===level) return SCREEN_SIZES[i]; }
+  return SCREEN_SIZES[0];
+}
+function screenSizeLabel(level){ return screenSizeSpec(level).label; }
+function screenSizeDesc(level){ return screenSizeSpec(level).desc; }
+function screenSizeApply(level){
+  var lv=screenSizeClamp(level===undefined?screenSizeGet():level);
+  if(guestAppNow()) lv=1;   /* v20.87 · 손님 QR 화면은 무조건 폰 폭 1단계 */
+  var w=screenSizeSpec(lv).max;
+  try{
+    var els=[document.documentElement, document.body];
+    for(var i=0;i<els.length;i++){
+      var el=els[i]; if(!el) continue;
+      if(el.style&&el.style.setProperty) el.style.setProperty('--app-max-w',w); else if(el.style) el.style['--app-max-w']=w;
+      if(el.setAttribute) el.setAttribute('data-screen-size',String(lv));
+    }
+  }catch(e){}
+  return lv;
+}
+function screenSizePaint(){
+  var lv=screenSizeGet(), eff=guestAppNow()?1:lv, sp=screenSizeSpec(eff);
+  try{
+    var btns=document.querySelectorAll('.screensz-btn');
+    for(var i=0;i<btns.length;i++){
+      var b=btns[i], on=String(b.getAttribute('data-v'))===String(eff);
+      if(b.classList) b.classList.toggle('on',on);
+      if(b.setAttribute) b.setAttribute('aria-pressed',on?'true':'false');
+    }
+    var labs=document.querySelectorAll('[data-screensz-label]');
+    for(var j=0;j<labs.length;j++) labs[j].textContent=(sp.label+' · '+sp.desc);
+  }catch(e){}
+  return lv;
+}
+function screenSizeSet(level){
+  var lv=screenSizeClamp(level);
+  try{ localStorage.setItem('hos.screenSize', String(lv)); }catch(e){}
+  screenSizeApply(lv);
+  screenSizePaint();
+  var sp=screenSizeSpec(lv);
+  try{ toast('🖥️ 화면 크기 · '+sp.label+' ('+sp.desc+')','ok'); }catch(e){}
+  return lv;
+}
+function screenSizeBtnsHTML(){
+  var eff=guestAppNow()?1:screenSizeGet();
+  return '<div class="screensz-btns" role="group" aria-label="화면 크기 5단계">'+SCREEN_SIZES.map(function(s){
+    return '<button type="button" class="screensz-btn'+(s.n===eff?' on':'')+'" data-act="screensizeset" data-v="'+s.n+'" aria-pressed="'+(s.n===eff?'true':'false')+'" aria-label="화면 크기 '+esc(s.label)+' ('+esc(s.max)+')">'
+      +esc(s.label)+'<small>'+esc(s.max)+'</small></button>';
+  }).join('')+'</div>';
+}
+function screenSizeControlHTML(){
+  var eff=guestAppNow()?1:screenSizeGet(), sp=screenSizeSpec(eff);
+  return '<div class="card" id="screenSizeCard" style="padding:11px 12px">'
+    +'<div class="screensz-row"><span class="screensz-ic">🖥️</span><span class="screensz-tx"><b>화면 크기 (5단계)</b>'
+    +'<span data-screensz-label>'+esc(sp.label+' · '+sp.desc)+'</span></span></div>'
+    +screenSizeBtnsHTML()
+    +'<p class="hint" style="margin-top:6px">1단계는 기존 폰 화면과 같습니다. 3~5단계는 태블릿·노트북·24인치 모니터처럼 넓게 펼쳐 메뉴·테이블·주방·카운터·관리자 영역이 화면을 가득 씁니다. 손님 QR 화면은 항상 1단계(플립5~ 폰 폭)로 열립니다.</p>'
+    +'</div>';
+}
+function screenSizeSheetHTML(){
+  var eff=guestAppNow()?1:screenSizeGet(), sp=screenSizeSpec(eff);
+  return '<div class="stgscreen" id="screenSizeSheetBox">'
+    +'<div class="screensz-row"><span class="screensz-ic">🖥️</span><span class="screensz-tx"><b>화면 크기 (5단계)</b>'
+    +'<span data-screensz-label>'+esc(sp.label+' · '+sp.desc)+'</span></span></div>'
+    +screenSizeBtnsHTML()+'</div>';
+}
+
 /* ═════════════════════ v20.83 · 👤 직원별 주문 실적 집계 (순수 함수 + 관리자 카드) ═════════════════════
    선택한 영업일(bizDateFor(ts, store)) 기준으로 그 지점 주문을 담당 직원별로 묶는다.
    · o.staffName 이 있으면 → 그 직원 이름
@@ -16046,6 +16218,9 @@ function adminPanelHTML(){
   /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 + 🔔 주방 알림음 볼륨 0~300% */
   var V_UIBTN = '<div class="sec-title">🎚️ 자주 쓰는 버튼 크기 (1~10단계) <span class="n">UI 버튼 크기 · 확인·계산·품절·주문·테이블</span></div>'
     +uiBtnScaleControlHTML();
+  /* v20.87 · 🖥️ 화면 크기 5단계 (1·플립5~430 ↔ 5·24인치 1920) */
+  var V_SCR = '<div class="sec-title">🖥️ 화면 크기 (5단계) <span class="n">화면 사이즈 · 폰(플립5~)·큰폰·태블릿·아이패드·노트북·24인치 모니터</span></div>'
+    +screenSizeControlHTML();
   var V_KSND = '<div class="sec-title">🔔 주방 알림음 볼륨 <span class="n">소리 0~300% 부스트 · 알림음 · 볼륨 테스트</span></div>'
     +'<div class="card" style="padding:11px 12px">'+kitchenVolControlHTML('admKds')+'</div>';
   var V_NOTICE = '<div class="sec-title">주문자 공지 문구</div>'
@@ -16098,7 +16273,7 @@ function adminPanelHTML(){
     + V_DEVS
     + V_STAFFNOTICE
     + V_HQ
-    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금 · 버튼 크기 · 주방 소리', V_ORDER+V_TIER+V_PERM+V_MODE+V_UIBTN+V_KSND)
+    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금 · 화면 크기 · 버튼 크기 · 주방 소리', V_ORDER+V_TIER+V_PERM+V_MODE+V_SCR+V_UIBTN+V_KSND)
     + fold('advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록', V_CADJ)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
     + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
@@ -16140,23 +16315,54 @@ function renderAdmin(){
 /* ═════════════════════ 관리자 잠금 (PIN) ═════════════════════ */
 var DEFAULT_PIN={counter:'1234',admin:'0000'};
 var pinDraft={counter:{n:'',c:''},admin:{n:'',c:''}};
+/* v20.87 · PIN 서버 동기화 레코드(meta id='pins') — { id:'pins', adminPin, counterPin, updatedAt }
+   · 같은 매장 아이디면 서버 meta 컬렉션으로 함께 동기화되어, 새 PC·다른 기기(localStorage 가 비어 있어도)
+     에서는 바꿔 둔 관리자/카운터 PIN 이 바로 적용된다(기본값 0000/1234 로 열리지 않는다).
+   · 손님 QR(?guest=1) 화면은 서버(guest=1 snapshot 필터)·화면(svrApply/svrWrite/svrHook) 양쪽에서 이 레코드를 받지도 올리지도 않는다. */
+function pinMetaRec(){
+  var a=null,b=null;
+  try{ a=LS.get(K.meta+'pins',null); }catch(e){ a=null; }
+  try{ b=(S.meta&&S.meta['pins'])?S.meta['pins']:null; }catch(e){ b=null; }
+  a=(a&&typeof a==='object')?a:null; b=(b&&typeof b==='object')?b:null;
+  if(!a) return b; if(!b) return a;
+  return (String(b.updatedAt||'')>String(a.updatedAt||''))?b:a;
+}
+function pinValidStr(v){
+  if(typeof v!=='string') v=(v==null?'':String(v));
+  return (v.length>=1&&v.length<=32&&/^[0-9]+$/.test(v))?v:'';
+}
+function pinFromMeta(role){
+  var m=pinMetaRec(); if(!m) return '';
+  var v=(role==='admin')?(m.adminPin||m.admin):(m.counterPin||m.counter);   /* 예전 레코드(admin/counter)도 읽는다 */
+  return pinValidStr(v);
+}
 function getPin(role){
-  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null);
-  if(m&&typeof m[role]==='string'&&m[role]) return m[role];
+  /* 1) 서버에서 동기화된 meta PIN → 2) 이 기기 localStorage → 3) 기본값 */
+  var mv=pinFromMeta(role);
+  if(mv){
+    try{ if(LS.get(K.pin+role,null)!==mv) LS.set(K.pin+role,mv); }catch(e){}   /* 로컬 캐시 */
+    return mv;
+  }
   var v=LS.get(K.pin+role,null); return (typeof v==='string'&&v)?v:(DEFAULT_PIN[role]||'0000');
 }
 function hasPin(role){
-  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null);
-  if(m&&typeof m[role]==='string'&&m[role].length>0) return true;
+  if(pinFromMeta(role)) return true;
   var v=LS.get(K.pin+role,null); return typeof v==='string'&&v.length>0;
 }
 function setPin(role,pin){
-  LS.set(K.pin+role,pin);
-  var m=(S.meta&&S.meta['pins'])||LS.get(K.meta+'pins',null)||{};
-  m=Object.assign({},m); m[role]=String(pin||'');
+  var v=String(pin||'');
+  LS.set(K.pin+role,v);
+  var cur=pinMetaRec()||{};
+  var a=(role==='admin')?v:String(cur.adminPin||cur.admin||'');
+  var c=(role==='counter')?v:String(cur.counterPin||cur.counter||'');
+  var rec={ id:'pins' };
+  if(pinValidStr(a)) rec.adminPin=a;
+  if(pinValidStr(c)) rec.counterPin=c;
+  rec.updatedAt=new Date().toISOString();
   if(!S.meta) S.meta={};
-  S.meta['pins']=m;
-  LS.set(K.meta+'pins',m);
+  S.meta['pins']=rec;
+  LS.set(K.meta+'pins',rec);   /* LS 훅 → SYNC.queue(meta|pins) → 서버 /api/push */
+  try{ if(typeof svrNow==='function') svrNow(); }catch(e){}   /* PIN 변경은 곧바로 서버로 올린다 */
 }
 /* v17 · 잠금 화면 비밀번호 힌트 — 최종관리자가 직접 쓴 문구만 표시(기본 비어 있음) · meta 로 함께 동기화 */
 function pinHintAll(){
@@ -17891,6 +18097,16 @@ function handleClick(e){
   if(act==='staffstatstoggle'){ staffStatsOpen=!staffStatsOpen; try{ renderAdmin(); }catch(e){} return; }
   /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 · 🔊 주방 알림음 볼륨 */
   if(act==='uibtnset'){ uiBtnScaleSet(v); return; }
+  /* v20.87 · 🖥️ 화면 크기 5단계 (1·플립5~430 ↔ 5·24인치 1920) — 설정 시트 안에서도 바로 바뀐다 */
+  if(act==='screensizeset'){
+    if(ui.guest){ toast('손님 QR 화면은 항상 폰 크기(1단계)로 열립니다'); return; }
+    var slv=screenSizeSet(v);
+    if(sheetKind==='countersets'){ var scS=$('#sheetContent'); if(scS) scS.innerHTML=counterSettingsSheetHTML(); }
+    else if(sheetKind==='kitchensets'){ var scK=$('#sheetContent'); if(scK) scK.innerHTML=kitchenSettingsSheetHTML(); }
+    else if(sheetKind==='staffsettings'){ try{ paintStaffSettings(); }catch(eS){} }
+    try{ screenSizePaint(); }catch(eP){}
+    return;
+  }
   if(act==='kdsvolset'){ var kvp=kitchenVolSet(v); toast('🔊 주방 알림음 볼륨 '+kvp+'%'+(kvp===0?' · 무음':''), kvp?'ok':''); return; }
   if(act==='kdsvoltest'){ kitchenVolTest(); return; }
   /* v20.82 · 🚫 품절 빠른 관리 시트(주방·카운터·관리자) */
@@ -19847,6 +20063,25 @@ document.addEventListener('toggle',function(e){
 document.addEventListener('click',function(){ if(!actx&&canAudio()) audioCtx(); },{once:true});
 $('#adClose').addEventListener('click',function(){ if(!$('#adClose').disabled) endAd(); });
 document.addEventListener('keydown',function(e){
+  /* v20.87 · 🔄 모드변경 PIN 창(devlogin) — PC 키보드 숫자 0~9 · Backspace · Delete · Enter · Escape 지원.
+     글자를 입력하는 <input>/<textarea>/contenteditable 에 포커스가 있으면 가로채지 않는다. */
+  try{
+    if(sheetKind==='devlogin'&&devLogin&&devLogin.step==='pin'){
+      var te=e&&e.target, tg=String((te&&te.tagName)||'').toUpperCase();
+      var typing=(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT'||!!(te&&te.isContentEditable));
+      if(!typing){
+        var kk=String((e&&e.key)||'');
+        if(kk.length===1&&kk>='0'&&kk<='9'){
+          if(e.preventDefault) e.preventDefault();
+          devKey(kk); return;
+        }
+        if(kk==='Backspace'){ if(e.preventDefault) e.preventDefault(); devDel(); return; }
+        if(kk==='Delete'){ if(e.preventDefault) e.preventDefault(); devClr(); return; }
+        if(kk==='Enter'){ if(e.preventDefault) e.preventDefault(); devCheck(); return; }
+        if(kk==='Escape'){ if(e.preventDefault) e.preventDefault(); closeSheet(); return; }
+      }
+    }
+  }catch(eK){}
   /* v20.84 · 직원별 주문 실적 접기/펼치기 헤더 — Enter/Space 로도 토글 */
   if((e.key==='Enter'||e.key===' ') && e.target && e.target.closest){
     var ssT=e.target.closest('[data-act="staffstatstoggle"]');
@@ -19883,12 +20118,13 @@ if($('#lightbox')){
 function boot(){
   loadUI();
   try{ uiBtnScaleApply(uiBtnScaleGet()); }catch(e){}   /* v20.84 · 저장된 버튼 UI 크기(1~10) 즉시 적용 */
+  try{ screenSizeApply(); }catch(e){}   /* v20.87 · 저장된 화면 크기(1~5단계) 즉시 적용 · 손님 QR은 1단계 고정 */
   var q=new URLSearchParams(location.search);
   /* v20.86 · boot 첫머리부터 손님 앱(?guest=1)을 인식 — 이 기기 백업 되살리기·백업 저장을 손님 모드에서 막는다 */
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.86', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.87', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

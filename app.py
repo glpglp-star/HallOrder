@@ -594,8 +594,23 @@ def out_rows(kind, rows):
     return [ensure_license(r) for r in rows]
 
 
-def snapshot(c, since=None):
-    """전체 상태(또는 since 이후 바뀐 것만). 현재 시각·난수를 넣지 않는다."""
+def _is_guest_req():
+    """v20.87 · 손님 QR 화면(?guest=1 → api 호출에 guest=1)은 PIN 동기화 레코드를 받지 않는다."""
+    try:
+        return str(request.args.get("guest") or "").strip().lower() in ("1", "true", "yes")
+    except Exception:
+        return False
+
+
+def _guest_meta_hide(rows):
+    """손님 응답에서 meta id='pins'(관리자·카운터 PIN 동기화 레코드)를 뺀다."""
+    return [r for r in rows if str((r or {}).get("id") or "") != "pins"]
+
+
+def snapshot(c, since=None, guest=False):
+    """전체 상태(또는 since 이후 바뀐 것만). 현재 시각·난수를 넣지 않는다.
+
+    v20.87 · guest=True(손님 QR 요청)면 meta id='pins' 를 빼고 내려보낸다."""
     cur_rev = get_rev(c)
     out = {"rev": cur_rev}
     if since is not None:
@@ -608,14 +623,20 @@ def snapshot(c, since=None):
         out["full"] = True
         out["seeded"] = seeded(c)
         for kind in KINDS:
-            out[kind] = out_rows(kind, all_of(c, kind))
+            rows = out_rows(kind, all_of(c, kind))
+            if guest and kind == "meta":
+                rows = _guest_meta_hide(rows)
+            out[kind] = rows
         out["deleted"] = []
     else:
         out["full"] = False
         since = int(since)
         for kind in KINDS:
-            out[kind] = out_rows(kind, [json.loads(r["json"]) for r in c.execute(
+            rows = out_rows(kind, [json.loads(r["json"]) for r in c.execute(
                 "SELECT json FROM entities WHERE kind=? AND rev>? ORDER BY id", (kind, since))])
+            if guest and kind == "meta":
+                rows = _guest_meta_hide(rows)
+            out[kind] = rows
         out["deleted"] = [{"kind": r["kind"], "id": r["id"]} for r in c.execute(
             "SELECT kind,id FROM tombstones WHERE rev>? ORDER BY kind,id", (since,))]
     return out
@@ -626,9 +647,9 @@ def reply_dict(c, rev, saved=None):
     since = request.args.get("since")
     out = {"ok": True, "rev": rev, "saved": saved or []}
     try:
-        out["data"] = snapshot(c, None if since in (None, "") else int(since))
+        out["data"] = snapshot(c, None if since in (None, "") else int(since), guest=_is_guest_req())
     except (TypeError, ValueError):
-        out["data"] = snapshot(c)
+        out["data"] = snapshot(c, guest=_is_guest_req())
     return out
 
 
@@ -1232,6 +1253,29 @@ def _hq_accounts_merge(cur, new):
     return out
 
 
+def _pins_merge(cur, new):
+    """v20.87 · 관리자·카운터 PIN 동기화 레코드(meta id='pins') 합치기.
+
+    { id:'pins', adminPin, counterPin, updatedAt } — updatedAt 이 더 늦은 쪽이 이기고,
+    한쪽에만 있는 PIN 값(예전 레코드의 admin/counter 키 포함)은 비어 있지 않으면 보충한다."""
+    cur = cur if isinstance(cur, dict) else {}
+    new = new if isinstance(new, dict) else {}
+
+    def _t(x):
+        return str(x.get("updatedAt") or "")
+
+    win, lose = (new, cur) if _t(new) >= _t(cur) else (cur, new)
+    out = {"id": "pins"}
+    for key, old in (("adminPin", "admin"), ("counterPin", "counter")):
+        v = win.get(key) or win.get(old) or lose.get(key) or lose.get(old)
+        if isinstance(v, str) and v:
+            out[key] = v
+    t = _t(win) or _t(lose)
+    if t:
+        out["updatedAt"] = t
+    return out
+
+
 def merge_meta(c, rec):
     """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다.
 
@@ -1252,6 +1296,9 @@ def merge_meta(c, rec):
     # v20.60 · 본사 어드민 계정(meta id='hqAccounts') — 가맹점 코드별로 합치고, 마스터 계정은 더 늦은 수정이 이긴다
     if str(rec.get("id") or "") == "hqAccounts":
         out = _hq_accounts_merge(cur if isinstance(cur, dict) else {}, out)
+    # v20.87 · 관리자·카운터 PIN(meta id='pins') — updatedAt 이 더 늦은 쪽이 이기고, 예전 admin/counter 키도 살린다
+    if str(rec.get("id") or "") == "pins":
+        out = _pins_merge(cur if isinstance(cur, dict) else {}, out)
     return out
 
 
@@ -1264,7 +1311,7 @@ def api_load():
     c = db()
     try:
         init_db(c)
-        return jsonify(snapshot(c))
+        return jsonify(snapshot(c, guest=_is_guest_req()))
     finally:
         c.close()
 
@@ -1275,14 +1322,15 @@ def api_sync():
     c = db()
     try:
         init_db(c)
+        guest = _is_guest_req()
         since = request.args.get("since")
         if since in (None, ""):
-            return jsonify(snapshot(c))
+            return jsonify(snapshot(c, guest=guest))
         try:
             since = int(since)
         except (TypeError, ValueError):
-            return jsonify(snapshot(c))
-        return jsonify(snapshot(c, since))
+            return jsonify(snapshot(c, guest=guest))
+        return jsonify(snapshot(c, since, guest=guest))
     finally:
         c.close()
 
@@ -2148,6 +2196,8 @@ def api_push():
     if not changes:
         return jsonify(ok=False, error="changes 가 필요합니다"), 400
 
+    guest = _is_guest_req()
+
     def run(c, rev):
         saved = []
         for ch in changes:
@@ -2157,6 +2207,9 @@ def api_push():
             obj = ch.get("obj") if isinstance(ch.get("obj"), dict) else None
             eid = str(ch.get("id") or (obj or {}).get("id") or "")
             if not kind or not eid:
+                continue
+            # v20.87 · 손님 QR 요청(guest=1)은 PIN 동기화 레코드를 올리거나 지우지 못한다
+            if guest and kind == "meta" and eid == "pins":
                 continue
             op = str(ch.get("op") or "set").lower()
             if op in ("del", "delete", "rm"):
