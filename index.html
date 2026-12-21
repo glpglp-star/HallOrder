@@ -3448,6 +3448,28 @@ html[data-screen-size="4"] .storecards,html[data-screen-size="5"] .storecards{gr
 .ds-sec .kvolbox{margin-top:0;padding-top:0;border-top:0}
 .ds-sec .uibtn-row .uibtn-ic{font-size:16px}
 .ds-sheet-embed{margin:2px 0 8px}
+/* ═════════════ v20.95 · ⚙️ 설정 시트(카운터·주문자·주방) 접힘 섹션 + 토글·접기 스크롤 완전 고정
+   · #sheet/#sheetContent 는 overflow-anchor:none — 내용이 늘고 줄어도 브라우저가 스크롤을 대신 밀지 않는다.
+   · 모든 설정 섹션은 details.advfold.stgfold — 기본 닫힘, summary 를 누르면 열고 닫는다. */
+#sheet,#sheetContent{overflow-anchor:none}
+.stgfoldlist{gap:8px}
+.sheet .stgfold{margin:0;border-radius:13px;background:var(--card);box-shadow:none;border:1px solid var(--line)}
+.sheet .stgfold>summary{min-height:44px;padding:11px 12px;gap:7px}
+.sheet .stgfold>summary b{font-size:13px;letter-spacing:-.01em}
+.sheet .stgfold>summary .n{font-size:10.5px;line-height:1.35}
+.sheet .stgfold>summary .car{transition:transform .15s ease}
+.sheet .stgfold[open]>summary .car{transform:rotate(180deg)}
+.sheet .stgfold>.advbody{padding:9px 11px 11px}
+.stgfold .ds-card.ds-flat{border:0;border-radius:0;box-shadow:none;background:transparent;margin:0}
+.stgfold .ds-card.ds-flat>.ds-sec{padding:9px 1px;border-top:1px dashed var(--line)}
+.stgfold .ds-card.ds-flat>.ds-sec:first-child{padding-top:0;border-top:0}
+.stgfold .ds-card.ds-flat>.ds-sec:last-child{padding-bottom:0}
+.stgfold .stgrow{box-shadow:none;background:var(--bg)}
+.stgfold .stgrow.on{background:var(--pine-soft)}
+.stgfold .stgrow.off{background:var(--bg)}
+.stgfold .hallalert,.stgfold .tvox{margin:0}
+.stgfold .stgchips{margin-top:6px}
+@media (max-width:400px){ .sheet .stgfold>summary{padding:10px 10px} }
 /* v20.88 · 🏷️ 메뉴 카테고리 관리 카드(최종관리자 메뉴 관리) */
 .catadm{margin:8px 0 10px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--card2)}
 .catadm-head{display:flex;align-items:baseline;gap:7px;flex-wrap:wrap;margin-bottom:7px}
@@ -6556,6 +6578,96 @@ function toast(msg,kind){
   w.appendChild(el);
   setTimeout(function(){ el.remove(); },2700);
 }
+/* ═════════════════════ v20.95 · ⚙️ 설정 시트(카운터·주문자·주방) 공통 — 접힘 섹션 + 스크롤 완전 고정
+   · 모든 설정 섹션은 <details class="advfold stgfold" data-stgfold="..."> 접힘 카드(기본 닫힘)다.
+   · 섹션을 열어 둔 상태에서 내부 토글(주방 제외 알림·화면 크기·버튼 크기·볼륨·호출어 등)을 눌러도
+     열어 둔 섹션이 그대로 유지되고, 시트 스크롤(#sheet/#sheetContent)은 1px 도 튀지 않는다(ΔscrollTop = 0).
+   · 접힘 상태는 STG_FOLD_OPEN[id] 에 기억하고, 설정 시트를 새로 열 때(openSettingsSheet)만 초기화한다. */
+var STG_FOLD_OPEN={};
+function stgFoldCapture(){
+  try{
+    var ds=document.querySelectorAll('#sheetContent details[data-stgfold]')||[];
+    for(var i=0;i<ds.length;i++){
+      var id=(ds[i].getAttribute&&ds[i].getAttribute('data-stgfold'))||'';
+      if(id) STG_FOLD_OPEN[id]=!!ds[i].open;
+    }
+  }catch(e){}
+}
+function stgFoldReset(kind){
+  /* 설정 시트를 새로 열면 접힘 상태를 모두 비운다(기본 닫힘) — 어느 시트든 한 번에 하나만 열리므로 전부 삭제 */
+  try{ Object.keys(STG_FOLD_OPEN).forEach(function(k){ delete STG_FOLD_OPEN[k]; }); }catch(e){}
+}
+function stgFoldDetails(id,title,sub,body){
+  var open=!!STG_FOLD_OPEN[id];
+  return '<details class="advfold stgfold" data-stgfold="'+esc(id)+'"'+(open?' open':'')+'>'
+    +'<summary><b>'+title+'</b><span class="n">'+sub+'</span><span class="car">▾</span></summary>'
+    +'<div class="advbody">'+body+'</div></details>';
+}
+function sheetScrollSnap(){
+  var s=$('#sheet'), c=$('#sheetContent');
+  return { sheet:(s&&s.scrollTop)||0, content:(c&&c.scrollTop)||0 };
+}
+function sheetScrollRestore(snap){
+  if(!snap) return;
+  function ap(){
+    var s=$('#sheet'), c=$('#sheetContent');
+    if(s) s.scrollTop=snap.sheet;
+    if(c) c.scrollTop=snap.content;
+  }
+  ap();
+  try{ if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ ap(); requestAnimationFrame(ap); }); }catch(e){}
+  try{ setTimeout(ap,0); }catch(e){}
+}
+function settingsSheetHTML(kind){
+  if(kind==='countersets') return counterSettingsSheetHTML();
+  if(kind==='kitchensets') return kitchenSettingsSheetHTML();
+  if(kind==='staffsettings') return staffSettingsSheetHTML();
+  return '';
+}
+/* 같은 설정 시트를 제자리에서 다시 그린다 — 열어 둔 접힘 섹션 유지 + 스크롤 위치 고정 */
+function repaintSettingsSheet(kind){
+  try{
+    if(!kind) return false;
+    if(typeof sheetKind!=='undefined' && sheetKind && sheetKind!==kind) return false;
+    var el=$('#sheetContent'); if(!el) return false;
+    stgFoldCapture();
+    var snap=sheetScrollSnap();
+    var html=settingsSheetHTML(kind);
+    if(!html) return false;
+    el.innerHTML=html;
+    sheetScrollRestore(snap);
+    return true;
+  }catch(e){ return false; }
+}
+/* 설정 시트를 처음부터 새로 연다 — 접힘 섹션은 모두 기본 닫힘으로 초기화 */
+function openSettingsSheet(kind){
+  stgFoldReset(kind);
+  openSheet(settingsSheetHTML(kind), kind);
+}
+/* 섹션을 여닫는 클릭 순간의 스크롤을 기억 → toggle 이벤트에서 그대로 복원(ΔscrollTop = 0)
+   · 프로그램으로 다시 그려서 새로 만들어진 details(open 속성 포함)도 toggle 이벤트를 보내므로,
+     summary 를 직접 누른 직후(stgFoldClickArm)에만 스크롤을 되돌린다 — 아니면 예전에 기억한 엉뚱한 위치로 튄다. */
+var stgFoldTop=0, stgFoldClickArm=false;
+try{
+  if(document&&document.addEventListener){
+    document.addEventListener('click',function(ev){
+      var t=ev&&ev.target;
+      var el=t&&t.closest?t.closest('#sheetContent details[data-stgfold]>summary'):null;
+      if(el){ var s=$('#sheet'); stgFoldTop=(s&&s.scrollTop)||0; stgFoldClickArm=true; }
+    },true);
+    document.addEventListener('toggle',function(ev){
+      var d=ev&&ev.target;
+      if(!d||!d.getAttribute||!d.getAttribute('data-stgfold')) return;
+      STG_FOLD_OPEN[d.getAttribute('data-stgfold')]=!!d.open;
+      if(!stgFoldClickArm) return;
+      stgFoldClickArm=false;
+      var s=$('#sheet'), c=$('#sheetContent');
+      if(s) s.scrollTop=stgFoldTop;
+      if(c) c.scrollTop=stgFoldTop;
+      try{ if(typeof requestAnimationFrame==='function') requestAnimationFrame(function(){ var s2=$('#sheet'); if(s2) s2.scrollTop=stgFoldTop; }); }catch(e){}
+    },true);
+  }
+}catch(e){}
 var sheetScroll=0;
 function openSheet(html,kind){
   /* #8385 · 같은 시트(카운터 테이블 상세)를 다시 그릴 때는 스크롤 위치를 기억했다가 그대로 되돌린다
@@ -9035,7 +9147,8 @@ function staffTopCornerHTML(){
   return (editOn?'<button class="svmini svordchip on" data-act="orderedit" aria-pressed="true" aria-label="내 탭 메뉴 순서 편집 끝내기">↕ 편집 끝내기</button>':'')
     +'<button class="svmini stgchip" data-act="staffsettings" aria-label="서빙 화면 설정 · 순서편집 · 공지 · 소리 · 담당 직원">⚙️ 설정</button>';
 }
-/* ⚙️ 설정 시트 — 예전 상단 칩들(순서편집·공지·소리·담당 직원)을 한 곳에 모았다 */
+/* ⚙️ 설정 시트 — 예전 상단 칩들(순서편집·공지·소리·담당 직원)을 한 곳에 모았다
+   v20.95 · 모든 섹션을 접힘 카드(stgFoldDetails · 기본 닫힘)로 묶었다 — 열어 둔 채로 토글해도 유지·스크롤 고정 */
 function staffSettingsSheetHTML(){
   var st=storeById(ui.store);
   var nm=(typeof staffNickname==='function'?staffNickname():'')||'';
@@ -9049,37 +9162,43 @@ function staffSettingsSheetHTML(){
   var staffRow=locked&&nm
     ? '<div class="stgrow"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원 · '+esc(nm)+'</b><span>등록된 닉네임은 이 기기에서 바꿀 수 없습니다 · 최종관리자가 변경합니다</span></span><span class="stglk">🔒 관리자 변경</span></div>'
     : '<button class="stgrow" data-act="staffedit" aria-label="담당 직원 이름 등록 또는 변경"><span class="stgic">👤</span><span class="stgtx"><b>담당 직원'+(nm?' · '+esc(nm):'')+'</b><span>'+(nm?((typeof staffNeedAdmin==='function'&&staffNeedAdmin())?'이미 등록됨 · 변경은 최종관리자 비밀번호가 필요합니다':'이 기기에서 넣는 주문에 담당 직원으로 남습니다'):'닉네임을 등록하면 주문에 누가 넣었는지 남습니다')+'</span></span><span class="stgck">'+(nm?'🔒':'›')+'</span></button>';
+  var fDevice=stgFoldDetails('stf-device','🖥️ 화면·버튼·소리','화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨',deviceSettingsCardHTML('stf',true));
+  var fHall=stgFoldDetails('stf-hall','🥤 주방 제외 메뉴 알림','전체 ON/OFF · 메뉴별로 받을지',hallAlertSettingsHTML('orderer'));
+  var fVoice=stgFoldDetails('stf-voice','🎤 음성주문 테이블 호출어','프리셋 · 직접 입력 · 지점 공통',tableVoiceSettingHTML(st,'orderer'));
+  var fMenu=stgFoldDetails('stf-menu','🍱 메뉴 설정 · 순서편집','내 탭 만들기 · 메뉴 담기 · 순서 · 표시명'
+    ,'<div class="stglist">'
+      +'<button class="stgrow" data-act="servemenuopen" aria-label="서빙 메뉴 설정 · 내 탭 만들기 · 메뉴 담기 · 순서 · 표시명 · 표시/숨김">'
+        +'<span class="stgic">🍱</span><span class="stgtx"><b>메뉴 설정</b><span>내 탭(☆1·☆2) 만들기 · 메뉴 담기 · 순서 · 표시명 · 표시/숨김 — 이 직원(기기)에게만</span></span><span class="stgck">›</span></button>'
+      +ordRow+'</div>');
+  var fStaff=stgFoldDetails('stf-staff','📢 공지 · 🔊 소리 · 👤 담당 직원','공지 보기 · 주문 접수 소리 · 담당 직원'
+    ,'<div class="stglist">'
+      +'<button class="stgrow" data-act="staffnoticeview"'+(hasNotice?'':' disabled')+'><span class="stgic">📢</span><span class="stgtx"><b>공지 보기</b><span>'+(hasNotice?'최종관리자가 보낸 직원 공지':'지금은 등록된 공지가 없습니다')+'</span></span><span class="stgck">›</span></button>'
+      +'<button class="stgrow" data-act="staffsndsheet"><span class="stgic">'+(staffSoundId()==='off'?'🔇':'🔊')+'</span><span class="stgtx"><b>주문 접수 소리</b><span>'+esc(staffSoundLabel())+' · 무음 / 똑똑 / 딩 / 톡</span></span><span class="stgck">›</span></button>'
+      +staffRow+'</div>');
   return '<div class="sheet-head"><div><h3>⚙️ 서빙 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist">'
-    +deviceSettingsCardHTML('stf')
-    +hallAlertSettingsHTML('orderer')
-    +tableVoiceSettingHTML(st,'orderer')
-    +ordRow
-    +'<button class="stgrow" data-act="servemenuopen" aria-label="서빙 메뉴 설정 · 내 탭 만들기 · 메뉴 담기 · 순서 · 표시명 · 표시/숨김">'
-      +'<span class="stgic">🍱</span><span class="stgtx"><b>메뉴 설정</b><span>내 탭(☆1·☆2) 만들기 · 메뉴 담기 · 순서 · 표시명 · 표시/숨김 — 이 직원(기기)에게만</span></span><span class="stgck">›</span></button>'
-    +'<button class="stgrow" data-act="staffnoticeview"'+(hasNotice?'':' disabled')+'><span class="stgic">📢</span><span class="stgtx"><b>공지 보기</b><span>'+(hasNotice?'최종관리자가 보낸 직원 공지':'지금은 등록된 공지가 없습니다')+'</span></span><span class="stgck">›</span></button>'
-    +'<button class="stgrow" data-act="staffsndsheet"><span class="stgic">'+(staffSoundId()==='off'?'🔇':'🔊')+'</span><span class="stgtx"><b>주문 접수 소리</b><span>'+esc(staffSoundLabel())+' · 무음 / 똑똑 / 딩 / 톡</span></span><span class="stgck">›</span></button>'
-    +staffRow
-    +'</div>'
+    +'<div class="stglist stgfoldlist">'+fDevice+fHall+fVoice+fMenu+fStaff+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
-function openStaffSettings(){ openSheet(staffSettingsSheetHTML(),'staffsettings'); }
+function openStaffSettings(){ openSettingsSheet('staffsettings'); }
 /* ═════════════ v20.60 · 작은 화면 주방·카운터 ⚙️ 설정 시트 (서빙 화면과 같은 방식) ═════════════ */
 function kitchenSettingsSheetHTML(){
   var st=storeById(ui.kdsStore);
   var cur=(st&&st.kdsSound)||'voice_kitchen';
   var sndRows=_soundPickRowsHTML(cur,'kdsetsound','kds');
+  var fDevice=stgFoldDetails('kds-device','🖥️ 화면·버튼·소리','화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨',deviceSettingsCardHTML('kds',true));
+  var fScreen=stgFoldDetails('kds-screen','📺 화면 크기 · 주문 넣기','기본/큰 화면 · 카운터 없이 주문 넣기'
+    ,'<div class="stglist">'
+      +'<button class="stgrow'+(ui.kdsBig?' on':'')+'" data-act="kdsmode"><span class="stgic">🖥️</span><span class="stgtx"><b>화면 크기 · '+(ui.kdsBig?'큰 화면':'기본')+'</b><span>태블릿에서는 큰 화면, 휴대폰은 기본을 권장합니다</span></span><span class="stgck">'+(ui.kdsBig?'✓':'›')+'</span></button>'
+      +'<button class="stgrow" data-act="kdsaddopen"><span class="stgic">＋</span><span class="stgtx"><b>주문 넣기</b><span>카운터 없이 주방에서 바로 주문을 붙입니다</span></span><span class="stgck">›</span></button>'
+      +'</div>');
+  var fSound=stgFoldDetails('kds-sound','🔔 새 주문 알림음','맑은 띵동 · 큰 종 · 주방 주문이요 등'
+    ,'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>새 주문 알림음</b><span>'+esc(cur==='off'?'무음':soundLabel(cur))+'</span></span></div>'+sndRows);
+  var fStore=stgFoldDetails('kds-store','🏪 지점','지점 고정'
+    ,'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 주방 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist">'
-    +deviceSettingsCardHTML('kds')
-    +'<button class="stgrow'+(ui.kdsBig?' on':'')+'" data-act="kdsmode"><span class="stgic">🖥️</span><span class="stgtx"><b>화면 크기 · '+(ui.kdsBig?'큰 화면':'기본')+'</b><span>태블릿에서는 큰 화면, 휴대폰은 기본을 권장합니다</span></span><span class="stgck">'+(ui.kdsBig?'✓':'›')+'</span></button>'
-    +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>새 주문 알림음</b><span>'+esc(cur==='off'?'무음':soundLabel(cur))+'</span></span></div>'
-    +sndRows
-    +'<button class="stgrow" data-act="kdsaddopen"><span class="stgic">＋</span><span class="stgtx"><b>주문 넣기</b><span>카운터 없이 주방에서 바로 주문을 붙입니다</span></span><span class="stgck">›</span></button>'
-    +'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>'
-    +'</div>'
+    +'<div class="stglist stgfoldlist">'+fDevice+fScreen+fSound+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 function counterSettingsSheetHTML(){
@@ -9089,20 +9208,24 @@ function counterSettingsSheetHTML(){
   /* v20.61 · #9427 카운터 화면 조정(테이블 화면 크기·매출 가림)과 QR 세션·매장 인증 테스트를 모두 이 설정 안으로 모았다 */
   var tablet=ctModeOf(ui.ctStore)==='tablet';
   var gs=guardState();
+  var fDevice=stgFoldDetails('ct-device','🖥️ 화면·버튼·소리','화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨',deviceSettingsCardHTML('ct',true));
+  var fHall=stgFoldDetails('ct-hall','🥤 주방 제외 메뉴 알림','전체 ON/OFF · 메뉴별로 받을지',hallAlertSettingsHTML('counter'));
+  var fScreen=stgFoldDetails('ct-screen','📺 테이블 화면 · 매출 가림','테이블 화면 모드(폰/태블릿) · 매출 가리기'
+    ,'<div class="stglist">'
+      +'<div class="stgrow"><span class="stgic">🖥️</span><span class="stgtx"><b>테이블 화면 · '+(tablet?'태블릿 큰 화면':'폰 화면')+'</b><span>카드 크기·글자를 화면에 맞춰 바꿉니다</span></span></div>'
+      +'<div class="seg" style="margin:0 2px 8px"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'" aria-pressed="'+(tablet?'false':'true')+'">폰 모드</button>'
+      +'<button data-act="ctmode" data-v="tablet" class="'+(tablet?'on':'')+'" aria-pressed="'+(tablet?'true':'false')+'">태블릿 큰 화면</button></div>'
+      +'<button class="stgrow'+(ui.hideSales?' on':'')+'" data-act="hidesales"><span class="stgic">'+(ui.hideSales?'🙈':'👁️')+'</span><span class="stgtx"><b>'+(ui.hideSales?'매출 가림 (🙈)':'매출 보임 (👁️)')+'</b><span>손님/직원에게 매출이 보이지 않게 가립니다</span></span><span class="stgck">'+(ui.hideSales?'✓':'›')+'</span></button>'
+      +'</div>');
+  var fSound=stgFoldDetails('ct-sound','🔔 카운터 반영 소리','똑똑 · 딩 · 톡 · 무음'
+    ,'<div class="stglist"><div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>카운터 반영 소리</b><span>'+esc(cur==='off'?'무음':staffSoundLabel(cur))+'</span></span></div>'+sndRows+'</div>');
+  var fSession=stgFoldDetails('ct-session','🔐 QR 세션 · 매장 인증 테스트','남은 시간 · 매장 인증 · 만료·위조 토큰 시험'
+    ,'<div class="stglist"><button class="stgrow" data-act="session"><span class="stgic">🔐</span><span class="stgtx"><b>QR 세션 · 매장 인증 테스트</b><span>'+esc(leftLabel(sessLeftMs()))+' 남음 · '+esc(gs.label)+' · 만료·위조 토큰·위치 반경 시험</span></span><span class="stgck">›</span></button></div>');
+  var fStore=stgFoldDetails('ct-store','🏪 지점','지점 고정'
+    ,'<div class="stglist"><div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist">'
-    +deviceSettingsCardHTML('ct')
-    +hallAlertSettingsHTML('counter')
-    +'<div class="stgrow"><span class="stgic">🖥️</span><span class="stgtx"><b>테이블 화면 · '+(tablet?'태블릿 큰 화면':'폰 화면')+'</b><span>카드 크기·글자를 화면에 맞춰 바꿉니다</span></span></div>'
-    +'<div class="seg" style="margin:0 2px 8px"><button data-act="ctmode" data-v="phone" class="'+(tablet?'':'on')+'" aria-pressed="'+(tablet?'false':'true')+'">폰 모드</button>'
-    +'<button data-act="ctmode" data-v="tablet" class="'+(tablet?'on':'')+'" aria-pressed="'+(tablet?'true':'false')+'">태블릿 큰 화면</button></div>'
-    +'<button class="stgrow'+(ui.hideSales?' on':'')+'" data-act="hidesales"><span class="stgic">'+(ui.hideSales?'🙈':'👁️')+'</span><span class="stgtx"><b>'+(ui.hideSales?'매출 가림 (🙈)':'매출 보임 (👁️)')+'</b><span>손님/직원에게 매출이 보이지 않게 가립니다</span></span><span class="stgck">'+(ui.hideSales?'✓':'›')+'</span></button>'
-    +'<div class="stgrow"><span class="stgic">🔔</span><span class="stgtx"><b>카운터 반영 소리</b><span>'+esc(cur==='off'?'무음':staffSoundLabel(cur))+'</span></span></div>'
-    +sndRows
-    +'<button class="stgrow" data-act="session"><span class="stgic">🔐</span><span class="stgtx"><b>QR 세션 · 매장 인증 테스트</b><span>'+esc(leftLabel(sessLeftMs()))+' 남음 · '+esc(gs.label)+' · 만료·위조 토큰·위치 반경 시험</span></span><span class="stgck">›</span></button>'
-    +'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>'
-    +'</div>'
+    +'<div class="stglist stgfoldlist">'+fDevice+fHall+fScreen+fSound+fSession+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 /* 알림음 선택 줄 — 주방은 실제 주방 알림음(SOUNDS), 카운터는 짧은 단음 4종 */
@@ -9116,8 +9239,7 @@ function _soundPickRowsHTML(cur,act,kind){
 }
 function paintStaffSettings(){
   if(sheetKind!=='staffsettings') return;
-  var el=$('#sheetContent');
-  if(el) el.innerHTML=staffSettingsSheetHTML();
+  repaintSettingsSheet('staffsettings');
 }
 function serveVoiceBarHTML(){
   if(serveVoiceBlocked()) return '';   /* QR 손님 화면에는 큰 마이크를 아예 그리지 않는다 */
@@ -9178,8 +9300,20 @@ function tableVoiceSetSuffix(v,ctx){
 function tableVoiceAfterChange(ctx){
   try{
     if(ctx==='admin'){ renderAdmin(); }
-    else if(sheetKind==='staffsettings'){ openSheet(staffSettingsSheetHTML(),'staffsettings'); }
-    else if(sheetKind==='countersets'){ openSheet(counterSettingsSheetHTML(),'countersets'); }
+    else {
+      /* v20.95 · 카드만 제자리에서 바꿔 끼운다 — 열어 둔 접힘 섹션·스크롤 위치를 건드리지 않는다 */
+      var tvSt=tableVoiceStoreOf(ctx), tvDone=false;
+      var tvBox=$('#tableVoiceCard-'+String(ctx||'orderer'));
+      if(tvBox&&tvBox.parentNode&&tvBox.parentNode.replaceChild){
+        try{
+          var tbx=document.createElement('div');
+          tbx.innerHTML=tableVoiceSettingHTML(tvSt,ctx);
+          var tnw=tbx.firstElementChild||(tbx.children&&tbx.children[0])||null;
+          if(tnw){ tvBox.parentNode.replaceChild(tnw,tvBox); tvDone=true; }
+        }catch(eT){}
+      }
+      if(!tvDone && sheetKind==='staffsettings') repaintSettingsSheet('staffsettings');
+    }
     var c=$('#serveCap'); if(c) c.textContent=serveBarHintText();
   }catch(e){}
 }
@@ -10688,8 +10822,8 @@ function setCtMode(mode){
   st.tblMode=(mode==='tablet')?'tablet':'phone';
   save('store',st);
   paintCtMode();
-  /* v20.61 · 설정 시트 안에서 바꿔도 그 자리에서 바로 바뀌게 */
-  if(sheetKind==='countersets'){ var sc=$('#sheetContent'); if(sc) sc.innerHTML=counterSettingsSheetHTML(); }
+  /* v20.61 · 설정 시트 안에서 바꿔도 그 자리에서 바로 바뀌게 · v20.95 스크롤·접힘 상태 유지 */
+  if(sheetKind==='countersets') repaintSettingsSheet('countersets');
   if(ui.role==='counter') renderCounter(); else renderAdmin();
   toast('테이블 화면 · '+(st.tblMode==='tablet'?'태블릿 큰 화면 모드':'폰 모드'),'ok');
 }
@@ -10701,8 +10835,8 @@ function paintEye(){
 }
 function toggleSalesEye(){
   ui.hideSales=!ui.hideSales; saveUI(); paintEye();
-  /* v20.61 · ⚙️ 설정 시트에서 눌렀을 때도 줄 상태가 바로 바뀌게 */
-  if(sheetKind==='countersets'){ var sc=$('#sheetContent'); if(sc) sc.innerHTML=counterSettingsSheetHTML(); }
+  /* v20.61 · ⚙️ 설정 시트에서 눌렀을 때도 줄 상태가 바로 바뀌게 · v20.95 스크롤·접힘 상태 유지 */
+  if(sheetKind==='countersets') repaintSettingsSheet('countersets');
   if(ui.role==='counter') renderCounter();
   toast(ui.hideSales?'카운터 · 👁️ 정상 화면 (전체 표시)':'카운터 · 🙈 심플 화면 (주방에 오더 넣기 + 테이블 합계)');
 }
@@ -13225,6 +13359,19 @@ function hallAlertToggleMenu(m,mid){
   if(i>=0){ list.splice(i,1); on=true; } else { list.push(mid); on=false; }
   try{ LS.set('hos.hallAlertOff.'+hallAlertModeOf(m),list); }catch(e){}
   return on;
+}
+/* v20.95 · 주방 제외 알림 카드만 제자리에서 바꿔 끼운다 — 시트 재렌더·스크롤 튐 없음(열어 둔 섹션 유지) */
+function paintHallAlertCard(m){
+  try{
+    var el=$('#hallAlertCard-'+hallAlertModeOf(m));
+    if(!el||!el.parentNode||!el.parentNode.replaceChild) return false;
+    var box=document.createElement('div');
+    box.innerHTML=hallAlertSettingsHTML(m);
+    var nw=box.firstElementChild||(box.children&&box.children[0])||null;
+    if(!nw) return false;
+    el.parentNode.replaceChild(nw,el);
+    return true;
+  }catch(e){ return false; }
 }
 /* 이 주문의 주방 제외 항목 중 알림 받기로 된 메뉴가 하나라도 있으면 true */
 function hallAlertItemsOn(m,items){
@@ -17538,13 +17685,13 @@ function screenSizeSheetHTML(){
    · 화면 크기 5단계(hos.screenSize) · 자주 쓰는 버튼 크기 1~10단계(hos.uiBtnScale) · 알림음 볼륨 0~300%+소리 테스트(hos.kitchenVol)
    · 셋 다 이 기기(사람) localStorage 에만 즉시 적용·유지된다 — 서버 동기화로 다른 직원 기기를 덮어쓰지 않는다.
    · 손님 QR(guestAppNow)에서는 절대 그리지 않는다. */
-function deviceSettingsCardHTML(mode){
+function deviceSettingsCardHTML(mode, flat){
   if(guestAppNow()) return '';
   var m=String(mode||'dev');
   var prefix=((m==='adm'||m==='admin'))?'admKds':(m==='ct'?'ctDev':(m==='kds'?'kdsDev':(m==='stf'?'stfDev':'devKds')));
-  return '<div class="ds-card" id="deviceSettingsCard">'
-    +'<div class="ds-head"><span class="ds-ic">⚙️</span><span class="ds-tx"><b>이 기기 화면·소리 설정</b>'
-    +'<span>이 기기(사람)에게만 적용 · 화면 크기 · 자주 쓰는 버튼 크기 · 알림음 볼륨</span></span></div>'
+  return '<div class="ds-card'+(flat?' ds-flat':'')+'" id="deviceSettingsCard">'
+    +(flat?'':'<div class="ds-head"><span class="ds-ic">⚙️</span><span class="ds-tx"><b>이 기기 화면·소리 설정</b>'
+    +'<span>이 기기(사람)에게만 적용 · 화면 크기 · 자주 쓰는 버튼 크기 · 알림음 볼륨</span></span></div>')
     +'<div class="ds-sec" id="screenSizeCard">'+screenSizeSheetHTML()+'</div>'
     +'<div class="ds-sec" id="uiBtnScaleCard">'+uiBtnScaleInnerHTML()+'</div>'
     +'<div class="ds-sec" id="kitchenVolCard">'+kitchenVolControlHTML(prefix)+'</div>'
@@ -19762,9 +19909,10 @@ function handleClick(e){
   if(act==='screensizeset'){
     if(ui.guest){ toast('손님 QR 화면은 항상 폰 크기(1단계)로 열립니다'); return; }
     var slv=screenSizeSet(v);
-    if(sheetKind==='countersets'){ var scS=$('#sheetContent'); if(scS) scS.innerHTML=counterSettingsSheetHTML(); }
-    else if(sheetKind==='kitchensets'){ var scK=$('#sheetContent'); if(scK) scK.innerHTML=kitchenSettingsSheetHTML(); }
-    else if(sheetKind==='staffsettings'){ try{ paintStaffSettings(); }catch(eS){} }
+    /* v20.95 · 설정 시트는 제자리에서 다시 그린다 — 열어 둔 접힘 섹션 유지 · 스크롤 고정 */
+    if(sheetKind==='countersets') repaintSettingsSheet('countersets');
+    else if(sheetKind==='kitchensets') repaintSettingsSheet('kitchensets');
+    else if(sheetKind==='staffsettings') { try{ paintStaffSettings(); }catch(eS){} }
     try{ screenSizePaint(); }catch(eP){}
     return;
   }
@@ -20186,18 +20334,19 @@ function handleClick(e){
   if(act==='voice'){ voiceParsed=[]; openSheet(voiceSheetHTML(),'voice'); return; }
   /* v8 · 서빙 음성 주문 — 큰 마이크·테이블 카드에서 열리고, 음성·예시·직접 입력으로 주방 직행 */
   if(act==='ctsndsheet'){ openSheet(ctSoundSheetHTML(),'ctsnd'); return; }
-  if(act==='kitchensets'){ openSheet(kitchenSettingsSheetHTML(),'kitchensets'); return; }
-  if(act==='countersets'){ openSheet(counterSettingsSheetHTML(),'countersets'); return; }
-  /* v20.94 · 🥤 주방 제외 메뉴 알림 ON/OFF · 메뉴별 받을지 (주문자·카운터 설정 안) */
+  if(act==='kitchensets'){ openSettingsSheet('kitchensets'); return; }
+  if(act==='countersets'){ openSettingsSheet('countersets'); return; }
+  /* v20.94 · 🥤 주방 제외 메뉴 알림 ON/OFF · 메뉴별 받을지 (주문자·카운터 설정 안)
+     v20.95 · 카드만 제자리에서 바꿔 끼운다 — 열어 둔 접힘 섹션 유지 · 스크롤 위치 고정(ΔscrollTop = 0) */
   if(act==='hallalerto'){
     var haM=hallAlertModeOf(v); hallAlertSetOn(haM, !hallAlertOn(haM));
-    if(haM==='counter') openSheet(counterSettingsSheetHTML(),'countersets'); else openSheet(staffSettingsSheetHTML(),'staffsettings');
+    if(!paintHallAlertCard(haM)) repaintSettingsSheet(haM==='counter'?'countersets':'staffsettings');
     return;
   }
   if(act==='hallalertmenu'){
     var haP=String(v||'').split('|'), haMode=hallAlertModeOf(haP[0]), haMid=haP.slice(1).join('|');
     hallAlertToggleMenu(haMode, haMid);
-    if(haMode==='counter') openSheet(counterSettingsSheetHTML(),'countersets'); else openSheet(staffSettingsSheetHTML(),'staffsettings');
+    if(!paintHallAlertCard(haMode)) repaintSettingsSheet(haMode==='counter'?'countersets':'staffsettings');
     return;
   }
   /* v20.94 · 🎤 음성주문 테이블 호출어 선택/직접 저장 */
@@ -20219,8 +20368,8 @@ function handleClick(e){
     toast('음성주문 테이블 호출어 · “'+tableVoiceExample(tvSfx)+'”','ok');
     return;
   }
-  if(act==='kdsetsound'){ setKdsSound(v); openSheet(kitchenSettingsSheetHTML(),'kitchensets'); return; }
-  if(act==='ctsetsnd'){ ui.ctSound=v||'off'; saveUI(); if(ui.ctSound!=='off') playStaffSound(ui.ctSound); paintDevice(); openSheet(counterSettingsSheetHTML(),'countersets'); return; }
+  if(act==='kdsetsound'){ setKdsSound(v); repaintSettingsSheet('kitchensets'); return; }
+  if(act==='ctsetsnd'){ ui.ctSound=v||'off'; saveUI(); if(ui.ctSound!=='off') playStaffSound(ui.ctSound); paintDevice(); repaintSettingsSheet('countersets'); return; }
   if(act==='setctsnd'){
     ui.ctSound=v||'off'; saveUI();
     if(ui.ctSound!=='off') playStaffSound(ui.ctSound);
@@ -21099,7 +21248,7 @@ function handleClick(e){
     return;
   }
   if(act==='ctmode'){ setCtMode(v); return; }
-  if(act==='kdsmode'){ toggleKdsMode(); return; }
+  if(act==='kdsmode'){ toggleKdsMode(); if(sheetKind==='kitchensets') repaintSettingsSheet('kitchensets'); return; }
   if(act==='settables'){ applyTables(Number(v)); return; }
   if(act==='tablestep'){ applyTables(tablesWant(editStore().id)+Number(d)); return; }
   if(act==='tablepaid'){ togglePaid(); return; }
@@ -21988,7 +22137,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.94', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.95', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

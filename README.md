@@ -641,3 +641,15 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 - **🥤 주방 제외 메뉴 알림 ON/OFF + 메뉴별로 받을지** — 주문자(서빙) `⚙️ 설정`과 카운터 `⚙️ 설정` 시트에 `주방 제외 메뉴 알림` 섹션을 넣었습니다. 전체 마스터 토글(`hos.hallAlert.orderer` / `hos.hallAlert.counter`, 기본 `true`)과 관리자가 주방 제외(`kitchen=false`)로 둔 메뉴 목록의 메뉴별 토글(`hos.hallAlertOff.orderer` / `hos.hallAlertOff.counter`, 꺼 둔 메뉴 id 목록 · 기본 `[]` = 모두 ON)이 들어갑니다. 꺼 둔 목록만 저장하므로 새로 추가된 주방 제외 메뉴는 기본 알림 ON입니다. ON이면 새로 올라온 주방 제외 항목 주문에 알림음 + `🥤 주방 제외 메뉴 확인` 토스트가 뜨고, 마스터 OFF이거나 꺼 둔 메뉴만 올라온 경우에는 알림음·토스트가 울리지 않습니다. 확인 목록(`#counterHallBox` / `#ordererHallBox`) 표시와 `✓ 확인 완료`는 설정과 관계없이 그대로 동작하고 주문자·카운터 설정은 서로 영향을 주지 않습니다.
 - **🎤 음성주문 테이블 호출어** — 음성 주문에서 테이블을 부르는 말을 주문자(서빙) `⚙️ 설정`과 최종관리자 `📱 주문 규칙 · 테이블 수량·요금`에서 고릅니다. 프리셋 `N번에`(기본 · `3번에`) / `N번 테이블` / `N번` + 직접 입력(`번 자리`, `번 손님` 등, 최대 16자). 지점 `store.tableVoiceSuffix`에 저장되어 서버 동기화·백업(`data.stores` + `backupSettings.app.tableVoiceSuffix`, `/api/backup/schedule` `norm_app_settings`)·복원에 포함되고, 서빙 하단 안내문·음성 주문 예시·입력창 안내가 선택한 호출어로 즉시 바뀝니다. 파서 `serveTableOf`는 설정 호출어를 최우선 매칭(숫자 경계 검증 포함)하고 기존 `N번 테이블`·`테이블 N`·`N번`도 계속 인식합니다.
 - appVer `v20.94` (v20.93 기능 모두 보존)
+
+## 27. ⚙️ v20.95 — 설정 시트 토글·접기 시 스크롤 완전 고정(ΔscrollTop = 0) + 설정 섹션 모두 접기/펼치기(기본 접힘)
+
+- **원인** — 카운터 `⚙️ 설정` · 주문자(서빙) `⚙️ 설정` 시트에서 `🥤 주방 제외 메뉴 알림` 전체 ON/OFF(`hallalerto`) 나 메뉴별 토글(`hallalertmenu`)을 누를 때마다 핸들러가 `openSheet(...)` 로 시트 전체를 새로 그려 `#sheet.scrollTop` 이 `0` 으로 돌아갔다. 같은 방식으로 화면 크기 5단계(`screensizeset`), 테이블 화면 모드(`ctmode`), 매출 가림(`hidesales`), 카운터 반영 소리(`ctsetsnd`), 주방 알림음(`kdsetsound`), 음성주문 테이블 호출어(`tvoxset`)도 시트를 다시 그리며 스크롤이 튀었다.
+- **스크롤 고정(ΔscrollTop = 0)** — 설정 시트 공통 도우미 `repaintSettingsSheet(kind)` 가 다시 그리기 전에 `#sheet`·`#sheetContent` 의 `scrollTop` 을 기억(`sheetScrollSnap`)하고 `innerHTML` 교체 뒤 즉시 + `requestAnimationFrame` 2중 + `setTimeout 0` 으로 복원(`sheetScrollRestore`)합니다. `#sheet,#sheetContent{overflow-anchor:none}` 로 브라우저 스크롤 앵커링도 껐습니다. 주방 제외 메뉴 알림 토글(`paintHallAlertCard`)과 음성 호출어 카드(`tableVoiceAfterChange`)는 카드 한 장만 제자리에서 `replaceChild` 로 바꿔 끼워 시트를 아예 다시 그리지 않습니다. `ctmode`·`hidesales`·`ctsetsnd`·`kdsetsound`·`kdsmode`·`screensizeset`·`uibtnset`·`kdsvol` 도 모두 같은 방식으로 스크롤이 1px도 움직이지 않습니다.
+- **설정 섹션 접기/펼치기(기본 접힘)** — 카운터(`countersets`) · 주문자/서빙(`staffsettings`) · 주방(`kitchensets`) `⚙️ 설정` 시트의 모든 논리 섹션을 `<details class="advfold stgfold" data-stgfold="...">` 접힘 카드로 묶었습니다(`stgFoldDetails`). 시트를 새로 열 때(`openSettingsSheet`)는 전부 닫힘으로 시작하고, 섹션을 열어 둔 채 내부 토글을 눌러도 `STG_FOLD_OPEN` 기억으로 **그 섹션이 다시 닫히지 않습니다**. `summary` 를 누를 때의 스크롤 위치를 기억해 `toggle` 이벤트에서 되돌려 열고 닫는 순간에도 `ΔscrollTop = 0` 입니다.
+  - 카운터: `🖥️ 화면·버튼·소리`(화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨 0~300%) / `🥤 주방 제외 메뉴 알림` / `📺 테이블 화면 · 매출 가림` / `🔔 카운터 반영 소리` / `🔐 QR 세션 · 매장 인증 테스트` / `🏪 지점`
+  - 주문자(서빙): `🖥️ 화면·버튼·소리` / `🥤 주방 제외 메뉴 알림` / `🎤 음성주문 테이블 호출어` / `🍱 메뉴 설정 · 순서편집` / `📢 공지 · 🔊 소리 · 👤 담당 직원`
+  - 주방: `🖥️ 화면·버튼·소리` / `📺 화면 크기 · 주문 넣기` / `🔔 새 주문 알림음` / `🏪 지점`
+  - `deviceSettingsCardHTML(mode, flat)` 에 `flat` 인자를 더해 접힘 카드 안에서는 중복 머리글 없이 `ds-flat` 로 담습니다(최종관리자 카드는 그대로).
+- **앞으로 만드는 앱 기본 규칙**: ① 설정·토글을 누를 때 스크롤 위치 고정(`ΔscrollTop = 0` — `overflow-anchor:none` + snap/restore + 가능하면 제자리 갱신) ② 설정 섹션은 접힘 카드(기본 닫힘)로 정리하고 열어 둔 섹션은 내부 조작 후에도 유지.
+- appVer `v20.95` (v20.94 기능 모두 보존)
