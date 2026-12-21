@@ -20159,22 +20159,12 @@ function handleClick(e){
     var xm=menuById(v);
     if(!xm||xm.soldout){ toast('담을 수 없는 메뉴입니다'); return; }
     var xline=addExtra(xm.name,xm.price,1,tsheet.table,{type:'extra_add'});
-    var xsess=xSessBump(xm.name,xm.price,1);
-    var tileEl=(typeof document!=='undefined'&&document.querySelector)?document.querySelector('#sheetContent .xtile[data-v="'+xm.id+'"]'):null;
-    if(tileEl&&xline){
-      tileEl.classList.add('on');
-      var qSp=tileEl.querySelector('.xq');
-      if(!qSp){ qSp=document.createElement('span'); qSp.className='xq'; tileEl.appendChild(qSp); }
-      qSp.textContent=String(xsess);
-      var td=tableData(ui.ctStore,tsheet.table);
-      var totEl=document.querySelector('#sheetContent .paybox .val');
-      if(totEl) totEl.textContent=won(td.total);
-      var xb=document.querySelector('#sheetContent [data-act="xtoggle"]');
-      if(xb&&xb.previousElementSibling) xb.previousElementSibling.textContent=num(td.extras.length)+'건';
-      renderCounter();
-    }else{
-      renderTableSheet();
-    }
+    xSessBump(xm.name,xm.price,1);
+    /* v20.92 · 타일을 누르는 즉시 renderTableSheet() 로 한 번에 다시 그린다 —
+       '주문 항목 합산'(.mgsum-block/.mglist · 같은 메뉴는 수량만 합산) · 시트 헤더(개수·합계) · '카운터 추가' 배지/목록 ·
+       타일 ×N · 결제 금액 · 뒤쪽 카운터 테이블 카드가 모두 바로 갱신된다.
+       (예전에는 타일 부분 갱신만 해서 합산 목록이 빠져 시트를 닫았다 열어야 반영됐다) · 스크롤은 renderTableSheet() 가 그대로 되돌린다 */
+    renderTableSheet();
     toast('테이블 '+tsheet.table+' · '+xm.name+' ×1 추가'+(xline?' · 이 테이블 '+num(xline.qty)+'개':''),'ok');
     return;
   }
@@ -21722,7 +21712,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.91', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.92', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
