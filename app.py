@@ -1700,6 +1700,12 @@ def api_extra():
     x = d.get("extra") if isinstance(d.get("extra"), dict) else d
     if not isinstance(x, dict):
         return jsonify(ok=False, error="extra 가 필요합니다"), 400
+    # v20.88 · 0원 추가 항목은 허용하지만 음수(-) 금액은 거부한다
+    try:
+        if int(x.get("price") or 0) < 0:
+            return jsonify(ok=False, error="음수(-) 금액은 저장할 수 없습니다"), 400
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="price 가 올바르지 않습니다"), 400
 
     def run(c, rev):
         xid = str(x.get("id") or "").strip()
@@ -2033,6 +2039,14 @@ def api_menu():
     m = d.get("menu") if isinstance(d.get("menu"), dict) else d
     if not isinstance(m, dict) or not m.get("id"):
         return jsonify(ok=False, error="menu.id 가 필요합니다"), 400
+    # v20.88 · 0원 메뉴 저장 허용 · 음수(-) 금액은 거부한다
+    if "price" in m:
+        try:
+            _pv = int(float(m.get("price") or 0))
+        except (TypeError, ValueError):
+            return jsonify(ok=False, error="가격이 올바르지 않습니다"), 400
+        if _pv < 0:
+            return jsonify(ok=False, error="음수(-) 금액은 저장할 수 없습니다"), 400
 
     def run(c, rev):
         mid = str(m["id"])
@@ -2288,6 +2302,8 @@ LAST_GOOD_KEY = "backup_last_good"
 GUARD_KEY = "backup_guard"
 LAST_GOOD_FILE = "last-good.json"   # backups/ 폴더 안 전용 슬롯 — prune_backups 대상이 아니다
 DEFAULT_SCHEDULE = {"on": True, "time": "04:00", "target": "drive"}
+# v20.88 · 📦 모든 설정 백업 — 메뉴 음성 말투(별칭) · 화면 크기 · 버튼 크기 · 주방 볼륨 · 직원 메뉴판(비밀값 제외)
+APP_SETTINGS_KEY = "backup_app_settings"
 # v20.87 · ☁️ 구글 드라이브 자동 백업 — Apps Script 웹 앱 URL 로 백업 JSON 을 POST 전송(서버 중계 · CORS 우회)
 GDRIVE_LAST_KEY = "backup_gdrive_last"
 GDRIVE_PREFIX = "https://script.google.com/macros/s/"
@@ -2392,6 +2408,15 @@ def gdrive_send_payload(c, payload, schedule=None, reason="manual"):
     return rec
 
 
+def fmt_num(v):
+    """v20.88 · 화면에 보이는 금액·건수 천단위 콤마(서버 메시지용)."""
+    try:
+        n = int(round(float(v or 0)))
+    except (TypeError, ValueError):
+        n = 0
+    return format(n, ",d")
+
+
 def hhmm(value):
     """'4:00' · '04:00' · '04:00:00' → '04:00'. 잘못된 값이면 None."""
     m = re.match(r"^\s*(\d{1,2})\s*:\s*(\d{1,2})", str(value or ""))
@@ -2448,8 +2473,80 @@ def backup_schedule(c):
     return _norm_schedule(d if isinstance(d, dict) else {})
 
 
-def backup_settings_public(schedule=None):
-    """v20.87 · 백업 파일 backupSettings — on/time/target + gdriveUrl/gdriveOn(설정된 경우만).
+def norm_app_settings(d):
+    """v20.88 · 앱 설정(appSettings) 정규화 — 허용된 비기밀 필드만 남긴다(토큰·비밀번호·PIN·키·전화번호는 애초에 통과하지 않는다).
+
+    허용: screenSize(1~5) · uiBtnScale(1~10) · kitchenVol(0~300) · smenu(직원 메뉴판 프로필 hos.smenu.v1.*)
+          · menuVoice({메뉴id: [평소 말투 별칭]})
+    """
+    out = {}
+    if not isinstance(d, dict):
+        return out
+    for k, lo, hi in (("screenSize", 1, 5), ("uiBtnScale", 1, 10), ("kitchenVol", 0, 300)):
+        if k in d:
+            try:
+                n = int(round(float(d.get(k))))
+            except (TypeError, ValueError):
+                continue
+            if k == "kitchenVol":
+                # 0~300% 범위 밖은 거부하고 버린다
+                if n < lo or n > hi:
+                    continue
+            else:
+                n = max(lo, min(hi, n))
+            out[k] = n
+    sm = d.get("smenu")
+    if isinstance(sm, dict):
+        o = {}
+        for k, v in list(sm.items())[:100]:
+            ks = str(k)
+            if not ks.startswith("hos.smenu.v1.") or len(ks) > 160 or not isinstance(v, dict):
+                continue
+            try:
+                if len(json.dumps(v, ensure_ascii=False)) > 40000:
+                    continue
+            except Exception:
+                continue
+            o[ks] = v
+        if o:
+            out["smenu"] = o
+    mv = d.get("menuVoice")
+    if isinstance(mv, dict):
+        o = {}
+        for mid, arr in list(mv.items())[:500]:
+            if not isinstance(arr, list):
+                continue
+            al = [str(a).strip()[:40] for a in arr if str(a).strip()][:20]
+            if al:
+                o[str(mid)[:80]] = al
+        if o:
+            out["menuVoice"] = o
+    return out
+
+
+def app_settings_public(c):
+    """v20.88 · 저장된 앱 설정 + 현재 메뉴의 음성 말투 별칭(항상 최신 메뉴에서)을 합쳐 돌려준다."""
+    d = norm_app_settings(state_json(c, APP_SETTINGS_KEY, None) or {})
+    mv = {}
+    try:
+        for m in all_of(c, "menus"):
+            if not isinstance(m, dict):
+                continue
+            mid = str(m.get("id") or "")
+            al = m.get("aliases")
+            if mid and isinstance(al, list):
+                al2 = [str(a).strip()[:40] for a in al if str(a).strip()][:20]
+                if al2:
+                    mv[mid] = al2
+    except Exception:
+        pass
+    if mv:
+        d["menuVoice"] = mv
+    return d
+
+
+def backup_settings_public(schedule=None, app=None):
+    """v20.88 · 백업 파일 backupSettings — on/time/target + gdriveUrl/gdriveOn(설정된 경우만) + app(모든 비기밀 설정).
 
     보안 키(gdriveToken)는 백업 파일에 담지 않는다."""
     s = _norm_schedule(schedule if isinstance(schedule, dict) else {})
@@ -2458,6 +2555,8 @@ def backup_settings_public(schedule=None):
     if gu or s.get("gdriveOn"):
         out["gdriveOn"] = bool(s.get("gdriveOn"))
         out["gdriveUrl"] = gu
+    if isinstance(app, dict) and app:
+        out["app"] = dict(app)
     return out
 
 
@@ -2484,7 +2583,8 @@ def build_backup(c, schedule=None):
         blobs[row["key"]] = {"mime": row["mime"] or "image/jpeg", "data": row["data"]}
     if not isinstance(schedule, dict):
         schedule = backup_schedule(c)
-    schedule_public = backup_settings_public(schedule)   # v20.87 · gdriveUrl/gdriveOn 포함(보안 키 토큰은 제외)
+    app_pub = app_settings_public(c)   # v20.88 · 모든 비기밀 설정(메뉴 음성 말투 · 화면/버튼/볼륨 · 직원 메뉴판)
+    schedule_public = backup_settings_public(schedule, app_pub)   # v20.87~88 · gdriveUrl/gdriveOn + app(보안 키 토큰은 제외)
     return {
         "version": BACKUP_VERSION,
         "app": "hall-order-saas",
@@ -2496,7 +2596,7 @@ def build_backup(c, schedule=None):
         "blobs": blobs,
         "billing": billing_events_list(c, BILLING_KEEP),
         "backupSettings": dict(schedule_public),
-        "settings": {"backup": dict(schedule_public)},
+        "settings": {"backup": dict(backup_settings_public(schedule)), "app": dict(app_pub)},
     }
 
 
@@ -2519,15 +2619,15 @@ def backup_guard_reason(new_counts, good_counts):
             return "지점·메뉴·주문·정산이 모두 0건입니다"
         return ""
     if n_st == 0 or n_mn == 0:
-        return "지점·메뉴가 비어 있습니다 (지점 %d · 메뉴 %d)" % (n_st, n_mn)
+        return "지점·메뉴가 비어 있습니다 (지점 %s · 메뉴 %s)" % (fmt_num(n_st), fmt_num(n_mn))
     if (g_or + g_se) > 0 and n_or == 0 and n_se == 0:
-        return "주문·정산이 0건입니다 · 직전 정상 백업은 주문 %d · 정산 %d건" % (g_or, g_se)
+        return "주문·정산이 0건입니다 · 직전 정상 백업은 주문 %s · 정산 %s건" % (fmt_num(g_or), fmt_num(g_se))
     if g_or >= 4 and n_or * 2 < g_or:
-        return "주문이 %d건 → %d건으로 급감했습니다" % (g_or, n_or)
+        return "주문이 %s건 → %s건으로 급감했습니다" % (fmt_num(g_or), fmt_num(n_or))
     if g_se >= 4 and n_se * 2 < g_se:
-        return "정산이 %d건 → %d건으로 급감했습니다" % (g_se, n_se)
+        return "정산이 %s건 → %s건으로 급감했습니다" % (fmt_num(g_se), fmt_num(n_se))
     if g_mn >= 4 and n_mn * 2 < g_mn:
-        return "메뉴가 %d개 → %d개로 급감했습니다" % (g_mn, n_mn)
+        return "메뉴가 %s개 → %s개로 급감했습니다" % (fmt_num(g_mn), fmt_num(n_mn))
     return ""
 
 
@@ -2823,10 +2923,19 @@ def parse_backup_payload(payload):
     bills = payload.get("billing") if isinstance(payload.get("billing"), list) else None
     want_seed = payload.get("seeded") is not False
     # v20.82 · 백업 설정 — backupSettings 를 먼저 읽고, 옛 파일은 settings.backup 을 읽는다(없으면 현재 설정 유지)
+    settings_all = payload.get("settings") if isinstance(payload.get("settings"), dict) else {}
     stg = payload.get("backupSettings")
     if not isinstance(stg, dict):
-        stg = payload.get("settings")
-        stg = stg.get("backup") if isinstance(stg, dict) else None
+        stg = settings_all.get("backup") if isinstance(settings_all.get("backup"), dict) else None
+    if isinstance(stg, dict):
+        stg = dict(stg)
+        # v20.88 · 모든 설정(app) — backupSettings.app 이 없으면 settings.app 에서 읽는다
+        if not isinstance(stg.get("app"), dict) and isinstance(settings_all.get("app"), dict):
+            stg["app"] = settings_all["app"]
+    elif isinstance(settings_all.get("app"), dict):
+        stg = {"app": settings_all["app"]}
+    if stg is None and isinstance(payload.get("appSettings"), dict):
+        stg = {"app": payload["appSettings"]}
     return kinds, blobs, bills, want_seed, stg
 
 
@@ -2890,6 +2999,14 @@ def restore_into(c, rev, kinds, blobs, bills=None, want_seed=True, stg=None):
             elif not gu:
                 cur.pop("gdriveUrl", None)
         set_state(c, SCHEDULE_KEY, dumps(_sched_stored(cur)))
+        # v20.88 · 백업에 모든 설정(app)이 있으면 서버에도 되살린다(구버전 백업처럼 app 이 없으면 현재 설정 유지)
+        app_in = stg.get("app") if isinstance(stg.get("app"), dict) else None
+        if app_in is None and isinstance(stg.get("settings_app"), dict):
+            app_in = stg.get("settings_app")
+        if isinstance(app_in, dict):
+            app_norm = norm_app_settings(app_in)
+            if app_norm or app_in:
+                set_state(c, APP_SETTINGS_KEY, dumps(app_norm))
     saved.append({"kind": "restore", "id": "all", "blobs": nblob,
                   "counts": dict((k, len(v)) for k, v in kinds.items())})
     # v20.80 · 복구가 끝났으니 빈 DB 보호 경고를 지운다 — 다음 자동 백업은 정상으로 다시 진행된다
@@ -2925,6 +3042,7 @@ def api_backup_schedule_get():
                        last_backup=last, snapshots=alive[:12],
                        last_good=last_good, guard=guard, protect=True,
                        gdrive_last=state_json(c, GDRIVE_LAST_KEY, None),
+                       app_settings=app_settings_public(c),
                        targets=[{"id": k, "label": v} for k, v in BACKUP_TARGETS],
                        folder=os.path.basename(BACKUP_DIR), keep_days=BACKUP_KEEP_DAYS,
                        now_iso=now_iso())
@@ -2963,21 +3081,84 @@ def api_backup_schedule_post():
         if "gdriveToken" in d:
             cur["gdriveToken"] = str(d.get("gdriveToken") or "").strip()[:200]
         cur = _norm_schedule(cur)
+        # v20.88 · 모든 설정(appSettings) — 화면 크기 · 버튼 크기 · 주방 볼륨 · 메뉴 음성 말투 · 직원 메뉴판
+        app_new = None
+        if "appSettings" in d or "app_settings" in d:
+            raw_app = d.get("appSettings") if "appSettings" in d else d.get("app_settings")
+            app_new = norm_app_settings(raw_app)
         c.execute("BEGIN IMMEDIATE")
         try:
             set_state(c, SCHEDULE_KEY, dumps(_sched_stored(cur)))
+            if app_new is not None:
+                set_state(c, APP_SETTINGS_KEY, dumps(app_new))
             c.commit()
         except Exception:
             c.rollback()
             raise
+        app_out = app_settings_public(c)
     finally:
         c.close()
-    out = {"ok": True, "schedule": cur, "saved": [{"kind": "backup_schedule", "id": "daily"}]}
+    out = {"ok": True, "schedule": cur, "app_settings": app_out,
+           "saved": [{"kind": "backup_schedule", "id": "daily"}]}
     if d.get("run_now"):
         info, _ = run_backup("manual")
         out["backup"] = info
         out["last_backup_at"] = info.get("created_at_iso")
     return jsonify(out)
+
+
+@app.post("/api/sales/reset")
+def api_sales_reset():
+    """v20.88 · 🧹 매출 초기화 — 최종관리자 PIN 확인 후 현재 지점의 주문·추가·정산만 삭제.
+
+    · 실행 직전 run_backup('restore') 안전 스냅샷을 자동 저장한다(복구 탭 이력·lastGood 에 남는다).
+    · 지점·메뉴·카테고리·옵션·음성 말투·영업시간·모든 설정(meta/PIN/백업 URL)은 건드리지 않는다.
+    · 손님(guest=1) 요청은 403, PIN 불일치도 403(데이터 무변경).
+    """
+    if _is_guest_req():
+        return jsonify(ok=False, error="손님 화면에서는 사용할 수 없습니다"), 403
+    d = body()
+    store_id = str(d.get("storeId") or "").strip()
+    pin = str(d.get("pin") or "")
+    if not store_id:
+        return jsonify(ok=False, error="storeId 가 필요합니다"), 400
+    c = db()
+    try:
+        init_db(c)
+        pins = find(c, "meta", "pins") or {}
+        expected = str(pins.get("adminPin") or pins.get("admin") or "0000")
+    finally:
+        c.close()
+    if pin != expected:
+        return jsonify(ok=False, error="관리자 PIN 이 일치하지 않습니다"), 403
+    try:
+        info, _ = run_backup("restore")
+    except Exception:
+        return jsonify(ok=False, error="안전 백업 스냅샷을 만들지 못해 초기화를 멈췄습니다"), 500
+
+    def run(c, rev):
+        saved = []
+        deleted = {}
+        for kind in ("orders", "extras", "settles"):
+            rows = c.execute("SELECT id,json FROM entities WHERE kind=?", (kind,)).fetchall()
+            n = 0
+            for row in rows:
+                try:
+                    obj = json.loads(row["json"])
+                except Exception:
+                    continue
+                if str(obj.get("storeId") or "") != store_id:
+                    continue
+                eid = str(row["id"])
+                drop(c, kind, eid, rev)
+                saved.append({"kind": kind, "id": eid, "op": "del"})
+                n += 1
+            deleted[kind] = n
+        return saved, {"deleted": deleted, "storeId": store_id,
+                       "snapshot": {"name": info.get("name") or "", "created_at_iso": info.get("created_at_iso") or "",
+                                    "reason": "restore", "counts": info.get("counts") or {}, "bytes": info.get("bytes") or 0}}
+
+    return write_extra(run)
 
 
 @app.post("/api/backup/gdrive")
@@ -3196,11 +3377,11 @@ def api_billing_webhook():
                              storeName=st.get("name") or "",
                              depositName=dep or lic.get("depositName") or "",
                              amount=amount, method=method, status="underpaid",
-                             note="입금액 부족 · 필요 %d원 / 입금 %d원" % (need, amount),
+                             note="입금액 부족 · 필요 %s원 / 입금 %s원" % (fmt_num(need), fmt_num(amount)),
                              source="웹훅", dedupe=dedupe)
             return [], {"matched": True, "approved": False, "store": ensure_license(st),
                         "needAmount": need, "event": ev,
-                        "message": "입금액이 이용료(%d원)보다 적어 승인하지 않았습니다" % need}
+                        "message": "입금액이 이용료(%s원)보다 적어 승인하지 않았습니다" % fmt_num(need)}
         today = _today()
         base = lic.get("expiresAt") or ""
         if not base or base < today:
@@ -3658,8 +3839,8 @@ def api_pc_db_pull():
         demo = pc_db_demo_only(c)
         if not confirm and not demo and (local.get("orders", 0) or local.get("settles", 0)):
             return jsonify(ok=False, needConfirm=True,
-                           error="이 PC DB 에 이미 주문 %d건 · 정산 %d건이 있습니다 · 그래도 클라우드 자료로 바꿀까요?" % (
-                               local.get("orders", 0), local.get("settles", 0)),
+                           error="이 PC DB 에 이미 주문 %s건 · 정산 %s건이 있습니다 · 그래도 클라우드 자료로 바꿀까요?" % (
+                               fmt_num(local.get("orders", 0)), fmt_num(local.get("settles", 0))),
                            local=local, remote=remote, source=source), 409
         c.execute("BEGIN IMMEDIATE")
         try:
@@ -3680,8 +3861,8 @@ def api_pc_db_pull():
     finally:
         c.close()
     return jsonify(ok=True, rev=rev, tenant=tid, source=source, counts=counts, remote=remote,
-                   status=st, message="%s 매장 자료를 이 PC 로 가져왔습니다 · 주문 %d건 · 정산 %d건" % (
-                       tid or "이", counts.get("orders", 0), counts.get("settles", 0)))
+                   status=st, message="%s 매장 자료를 이 PC 로 가져왔습니다 · 주문 %s건 · 정산 %s건" % (
+                       tid or "이", fmt_num(counts.get("orders", 0)), fmt_num(counts.get("settles", 0))))
 
 
 @app.post("/api/pc-server/push")
@@ -3710,8 +3891,8 @@ def api_pc_db_push():
     if not confirm and remote is not None and not remote.get("demo") and (
             remote.get("orders", 0) or remote.get("settles", 0)):
         return jsonify(ok=False, needConfirm=True,
-                       error="클라우드에 이미 주문 %d건 · 정산 %d건이 있습니다 · 이 PC 자료로 바꿀까요?" % (
-                           remote.get("orders", 0), remote.get("settles", 0)),
+                       error="클라우드에 이미 주문 %s건 · 정산 %s건이 있습니다 · 이 PC 자료로 바꿀까요?" % (
+                           fmt_num(remote.get("orders", 0)), fmt_num(remote.get("settles", 0))),
                        local=local, remote=remote, target=target), 409
     url = target + "/api/restore" + (("?tenant=" + tid) if tid else "")
     try:
@@ -3733,8 +3914,8 @@ def api_pc_db_push():
         c.close()
     return jsonify(ok=True, tenant=tid, target=target, rev=res.get("rev"), counts=local,
                    remote=remote, status=st,
-                   message="이 PC 자료를 클라우드에 올렸습니다 · 주문 %d건 · 정산 %d건" % (
-                       local.get("orders", 0), local.get("settles", 0)))
+                   message="이 PC 자료를 클라우드에 올렸습니다 · 주문 %s건 · 정산 %s건" % (
+                       fmt_num(local.get("orders", 0)), fmt_num(local.get("settles", 0))))
 
 
 @app.get("/api/pc-server/files/<path:name>")
