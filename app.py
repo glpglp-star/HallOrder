@@ -2521,6 +2521,12 @@ def norm_app_settings(d):
                 o[str(mid)[:80]] = al
         if o:
             out["menuVoice"] = o
+    # v20.94 · 🎤 음성주문 테이블 호출어(기본 '번에' · 최대 16자) — 비기밀 설정
+    tvs = d.get("tableVoiceSuffix")
+    if isinstance(tvs, str):
+        s_tv = " ".join(str(tvs).split())[:16]
+        if s_tv:
+            out["tableVoiceSuffix"] = s_tv
     return out
 
 
