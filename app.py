@@ -2229,6 +2229,10 @@ BACKUP_TARGETS = (("drive", "Google Drive"), ("server", "서버 로컬 스냅샷
 SCHEDULE_KEY = "backup_schedule"
 LAST_BACKUP_KEY = "backup_last"
 HISTORY_KEY = "backup_history"
+# v20.80 · 백업 보호 — 직전 정상 백업(lastGood) 별도 슬롯 + 빈 DB 덮어쓰기 방지
+LAST_GOOD_KEY = "backup_last_good"
+GUARD_KEY = "backup_guard"
+LAST_GOOD_FILE = "last-good.json"   # backups/ 폴더 안 전용 슬롯 — prune_backups 대상이 아니다
 DEFAULT_SCHEDULE = {"on": True, "time": "04:00", "target": "drive"}
 
 
@@ -2296,6 +2300,47 @@ def build_backup(c, schedule=None):
     }
 
 
+def backup_guard_reason(new_counts, good_counts):
+    """v20.80 · 빈 DB·급감 스냅샷인지 검사한다. 정상이면 '', 위험하면 이유 문장.
+
+    직전 정상 백업(good_counts)과 비교해 주문·정산이 0건이거나 주문/정산/메뉴가
+    급격히 줄었으면(서버 초기화 뒤 씨앗 데이터만 남은 상태 등) 자동 백업을 건너뛰게 한다.
+    """
+    def _n(d, k):
+        try:
+            return int((d or {}).get(k) or 0)
+        except (TypeError, ValueError):
+            return 0
+
+    n_st, n_mn, n_or, n_se = _n(new_counts, "stores"), _n(new_counts, "menus"), _n(new_counts, "orders"), _n(new_counts, "settles")
+    g_st, g_mn, g_or, g_se = _n(good_counts, "stores"), _n(good_counts, "menus"), _n(good_counts, "orders"), _n(good_counts, "settles")
+    if (g_st + g_mn + g_or + g_se) == 0:
+        if (n_st + n_mn + n_or + n_se) == 0:
+            return "지점·메뉴·주문·정산이 모두 0건입니다"
+        return ""
+    if n_st == 0 or n_mn == 0:
+        return "지점·메뉴가 비어 있습니다 (지점 %d · 메뉴 %d)" % (n_st, n_mn)
+    if (g_or + g_se) > 0 and n_or == 0 and n_se == 0:
+        return "주문·정산이 0건입니다 · 직전 정상 백업은 주문 %d · 정산 %d건" % (g_or, g_se)
+    if g_or >= 4 and n_or * 2 < g_or:
+        return "주문이 %d건 → %d건으로 급감했습니다" % (g_or, n_or)
+    if g_se >= 4 and n_se * 2 < g_se:
+        return "정산이 %d건 → %d건으로 급감했습니다" % (g_se, n_se)
+    if g_mn >= 4 and n_mn * 2 < g_mn:
+        return "메뉴가 %d개 → %d개로 급감했습니다" % (g_mn, n_mn)
+    return ""
+
+
+def save_last_good(payload):
+    """v20.80 · 직전 정상 백업을 backups/last-good.json 별도 슬롯에 보존한다(롤백용)."""
+    path = os.path.join(backup_folder(), LAST_GOOD_FILE)
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False)
+    os.replace(tmp, path)
+    return path
+
+
 def prune_backups():
     """서버 로컬 스냅샷은 최근 7일치만(많아도 30개) 남긴다."""
     bdir = backup_folder()
@@ -2338,17 +2383,46 @@ def save_backup_file(payload):
 
 
 def run_backup(reason="manual"):
-    """스냅샷을 만들어 서버 backups/ 에 저장하고 (정보, 스냅샷) 을 돌려준다."""
+    """스냅샷을 만들어 서버 backups/ 에 저장하고 (정보, 스냅샷) 을 돌려준다.
+
+    v20.80 · reason=='auto' 일 때만 빈 DB·급감 보호가 동작한다 — 직전 정상 백업보다
+    주문·정산이 0건이거나 급감하면 기존 정상 슬롯·이력을 건드리지 않고 건너뛴다(스냅샷 None).
+    수동(download·manual)과 복구 전 안전 스냅샷(restore)은 그대로 저장하되 경고를 남기고,
+    검사를 통과한 정상 스냅샷만 lastGood 별도 슬롯에 보존한다.
+    """
     c = db()
     try:
         init_db(c)
         schedule = backup_schedule(c)
+        good = state_json(c, LAST_GOOD_KEY, None)
+        good = good if isinstance(good, dict) and isinstance(good.get("counts"), dict) else None
+        good_counts = good.get("counts") if good else None
         payload = build_backup(c, schedule)
+        counts = payload["counts"]
+        warn = backup_guard_reason(counts, good_counts)
+        if reason == "auto" and warn:
+            guard = {"at": payload["created_at_iso"], "ts": time.time(), "reason": reason,
+                     "skipped": True, "message": warn, "counts": counts, "good": good_counts or {}}
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                set_state(c, GUARD_KEY, dumps(guard))
+                c.commit()
+            except Exception:
+                c.rollback()
+                raise
+            info = {"name": "", "bytes": 0, "created_at_iso": payload["created_at_iso"],
+                    "rev": payload["rev"], "counts": counts, "reason": reason,
+                    "target": schedule.get("target", "drive"), "skipped": True, "warning": warn}
+            return info, None
         meta = save_backup_file(payload)
         info = {"name": meta["name"], "bytes": meta["bytes"],
                 "created_at_iso": payload["created_at_iso"], "rev": payload["rev"],
-                "counts": payload["counts"], "reason": reason,
+                "counts": counts, "reason": reason,
                 "target": schedule.get("target", "drive")}
+        if warn:
+            info["warning"] = warn
+        total = sum(int(counts.get(k) or 0) for k in ("stores", "menus", "orders", "settles"))
+        promote = (not warn) and total > 0
         hist = state_json(c, HISTORY_KEY, []) or []
         if not isinstance(hist, list):
             hist = []
@@ -2358,12 +2432,21 @@ def run_backup(reason="manual"):
         # (rev 를 올리면 모든 기기가 전체를 다시 내려받는다).
         c.execute("BEGIN IMMEDIATE")
         try:
-            set_state(c, LAST_BACKUP_KEY, dumps(info))
+            if reason != "restore":   # 복구 전 안전 스냅샷은 '마지막 백업' 시각을 바꾸지 않는다
+                set_state(c, LAST_BACKUP_KEY, dumps(info))
             set_state(c, HISTORY_KEY, dumps(hist[:30]))
+            if promote:
+                set_state(c, LAST_GOOD_KEY, dumps(dict(info, slot="lastGood")))
+                set_state(c, GUARD_KEY, "")
             c.commit()
         except Exception:
             c.rollback()
             raise
+        if promote:
+            try:
+                save_last_good(payload)
+            except Exception:
+                pass
         prune_backups()
         return info, payload
     finally:
@@ -2398,6 +2481,9 @@ def maybe_auto_backup():
         t = datetime.now()
         if (t.hour, t.minute) < (hh, mm):
             return None  # 아직 오늘 백업 시각 전
+        guard = state_json(c, GUARD_KEY, None)
+        if isinstance(guard, dict) and guard.get("skipped") and (time.time() - float(guard.get("ts") or 0)) < 600:
+            return None  # v20.80 · 방금 빈 DB 보호로 건너뛰었다 — 10분에 한 번만 다시 확인
     finally:
         c.close()
     info, _ = run_backup("auto")
@@ -2454,10 +2540,24 @@ def api_restore():
     except ValueError as e:
         return jsonify(ok=False, error=str(e)), 400
 
+    # v20.80 · 복구 직전 현재 DB 상태를 안전 스냅샷(reason:'restore')으로 자동 저장한다.
+    # (실패해도 복구 자체는 진행한다.)
+    pre = None
+    try:
+        pre, _ = run_backup("restore")
+    except Exception:
+        pre = None
+
     def run(c, rev):
         return restore_into(c, rev, kinds, blobs, bills, want_seed, stg)
 
-    return write(run)
+    resp = write(run)
+    if pre and pre.get("name"):
+        try:
+            resp.headers["X-Pre-Restore"] = str(pre.get("name"))
+        except Exception:
+            pass
+    return resp
 
 
 def parse_backup_payload(payload):
@@ -2474,7 +2574,19 @@ def parse_backup_payload(payload):
     if ver > BACKUP_VERSION:
         raise ValueError("더 새 버전의 백업 파일입니다(v%d) · 앱을 업데이트해 주세요" % ver)
 
-    raw = payload.get("data") if isinstance(payload.get("data"), dict) else payload
+    # v20.80 · 스키마 검증 — data 객체와 필수 컬렉션(6종)이 모두 목록으로 있어야 한다.
+    # 검증에서 걸리면 복구(DB 변경) 전에 400 으로 돌려보내 기존 데이터를 건드리지 않는다.
+    raw = payload.get("data")
+    if not isinstance(raw, dict):
+        raise ValueError("이 파일은 홀주문 백업 파일이 아닙니다(data 객체 없음)")
+    have = set()
+    for key in raw.keys():
+        kind = KIND_ALIAS.get(str(key))
+        if kind:
+            have.add(kind)
+    missing = [k for k in KINDS if k not in have]
+    if missing:
+        raise ValueError("백업 파일에 필요한 항목이 빠져 있습니다(%s) · 백업 파일을 다시 확인해 주세요" % ", ".join(missing))
     kinds = {}
     for key, rows in raw.items():
         kind = KIND_ALIAS.get(str(key))
@@ -2560,6 +2672,11 @@ def restore_into(c, rev, kinds, blobs, bills=None, want_seed=True, stg=None):
         set_state(c, SCHEDULE_KEY, dumps(cur))
     saved.append({"kind": "restore", "id": "all", "blobs": nblob,
                   "counts": dict((k, len(v)) for k, v in kinds.items())})
+    # v20.80 · 복구가 끝났으니 빈 DB 보호 경고를 지운다 — 다음 자동 백업은 정상으로 다시 진행된다
+    try:
+        set_state(c, GUARD_KEY, "")
+    except Exception:
+        pass
     return saved
 
 
@@ -2579,9 +2696,14 @@ def api_backup_schedule_get():
                     continue
                 if os.path.exists(os.path.join(bdir, str(h["name"]))):
                     alive.append(h)
+        last_good = state_json(c, LAST_GOOD_KEY, None)
+        last_good = last_good if isinstance(last_good, dict) else None
+        guard = state_json(c, GUARD_KEY, None)
+        guard = guard if isinstance(guard, dict) and guard.get("skipped") else None
         return jsonify(ok=True, schedule=sched,
                        last_backup_at=str(last.get("created_at_iso") or ""),
                        last_backup=last, snapshots=alive[:12],
+                       last_good=last_good, guard=guard, protect=True,
                        targets=[{"id": k, "label": v} for k, v in BACKUP_TARGETS],
                        folder=os.path.basename(BACKUP_DIR), keep_days=BACKUP_KEEP_DAYS,
                        now_iso=now_iso())

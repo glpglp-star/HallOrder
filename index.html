@@ -2165,6 +2165,21 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .bkconf b{display:block;font-size:12.5px;font-weight:800;color:color-mix(in srgb,var(--brass) 66%,var(--ink))}
 .bkconf .bc-meta{display:block;font-size:11px;color:var(--muted);margin-top:3px;line-height:1.5}
 .bkconf .actions{margin-top:8px}
+/* v20.80 · 🛡️ 백업 보호 — 빈 DB 덮어쓰기 방지 상태 · 복구 전후 건수 비교 */
+.bkprot{margin-top:9px;padding:9px 10px;border-radius:11px;background:color-mix(in srgb,var(--pine) 9%,var(--card));border:1px solid color-mix(in srgb,var(--pine) 34%,transparent)}
+.bkprot.warn{background:#fff6e5;border-color:#d9a441}
+.bkprot .bp-t{font-size:12.5px;font-weight:800;color:var(--pine)}
+.bkprot.warn .bp-t{color:#8a5a00}
+.bkprot .bp-s{font-size:11px;color:var(--muted);margin-top:2px;line-height:1.5}
+.bkprot .bp-w{font-size:11.5px;color:#8a5a00;margin-top:4px;font-weight:700;line-height:1.45}
+.bkcmp{margin-top:7px;padding:7px 8px;border-radius:9px;background:color-mix(in srgb,var(--card) 72%,transparent);border:1px solid color-mix(in srgb,var(--brass) 28%,transparent);display:grid;gap:3px}
+.bkcmp .bc-row{display:flex;align-items:center;gap:7px;font-size:11.5px;line-height:1.4}
+.bkcmp .bc-k{width:34px;flex:none;font-weight:800;color:var(--ink)}
+.bkcmp .bc-now{color:var(--muted)}
+.bkcmp .bc-ar{color:var(--faint)}
+.bkcmp .bc-bk{margin-left:auto;font-weight:800;color:var(--pine);font-variant-numeric:tabular-nums}
+.bkcmp .bc-bk.less{color:var(--tomato)}
+.bkconf .bc-meta.bc-warn{color:#8a5a00;font-weight:700}
 .bkerr{margin-top:2px;padding:8px 10px;border-radius:10px;background:var(--tomato-soft);border:1px solid color-mix(in srgb,var(--tomato) 38%,transparent);
   font-size:11.5px;font-weight:700;color:color-mix(in srgb,var(--tomato) 68%,var(--ink));line-height:1.45}
 .bkok{margin-top:2px;padding:8px 10px;border-radius:10px;background:var(--ok-soft);border:1px solid color-mix(in srgb,var(--ok) 34%,transparent);
@@ -12845,7 +12860,8 @@ var BK_SCHED_KEY='hos.backup.schedule';
 var BK_HIST_KEY='hos.backup.history';
 var BK_KINDS=['stores','menus','orders','extras','settles','meta'];
 var BK={ loaded:false, loading:false, busy:false, err:'', ok:'',
-         schedule:{on:true,time:'04:00',target:'drive'}, lastAt:'', snaps:[], pend:null };
+         schedule:{on:true,time:'04:00',target:'drive'}, lastAt:'', snaps:[], pend:null,
+         lastGood:null, guard:null, deviceGuard:null };
 var BK_CLOUD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.4a3.6 3.6 0 0 1 .6 8.6"/><path d="M12 12.4V19M9.4 16.4 12 19l2.6-2.6"/></svg>';
 function bkServer(){ return svrOn(); }
 function bkSchedule(){
@@ -12870,12 +12886,44 @@ function bkCountsOf(obj){
   BK_KINDS.forEach(function(k){ var r=d[k]; out[k]=(r&&r.length)?r.length:0; });
   return out;
 }
+/* ═════════════════════ v20.80 · 🛡️ 백업 보호 — 빈 DB·급감 스냅샷이 정상 백업을 덮어쓰지 않게 ═════════════════════
+   직전 정상 백업(lastGood)과 견줘 주문·정산이 0건이거나 주문/정산/메뉴가 급감했으면(서버 초기화 뒤
+   씨앗 데이터만 남은 상태 등) 자동 백업은 건너뛰고 경고만 남긴다. 수동 저장·다운로드는 그대로 되되,
+   덮어쓰기 전 직전 정상 백업을 lastGood 별도 슬롯에 보존한다. */
+function bkGuardCheck(nc,gc){
+  nc=nc||{}; gc=gc||{};
+  function n(d,k){ var v=parseInt(d[k],10); return isFinite(v)?v:0; }
+  var nSt=n(nc,'stores'), nMn=n(nc,'menus'), nOr=n(nc,'orders'), nSe=n(nc,'settles');
+  var gSt=n(gc,'stores'), gMn=n(gc,'menus'), gOr=n(gc,'orders'), gSe=n(gc,'settles');
+  if((gSt+gMn+gOr+gSe)===0){
+    return (nSt+nMn+nOr+nSe)===0?'지점·메뉴·주문·정산이 모두 0건입니다':'';
+  }
+  if(nSt===0||nMn===0) return '지점·메뉴가 비어 있습니다 (지점 '+nSt+' · 메뉴 '+nMn+')';
+  if((gOr+gSe)>0&&nOr===0&&nSe===0) return '주문·정산이 0건입니다 · 직전 정상 백업은 주문 '+gOr+' · 정산 '+gSe+'건';
+  if(gOr>=4&&nOr*2<gOr) return '주문이 '+gOr+'건 → '+nOr+'건으로 급감했습니다';
+  if(gSe>=4&&nSe*2<gSe) return '정산이 '+gSe+'건 → '+nSe+'건으로 급감했습니다';
+  if(gMn>=4&&nMn*2<gMn) return '메뉴가 '+gMn+'개 → '+nMn+'개로 급감했습니다';
+  return '';
+}
+function bkCurrentCounts(){
+  var out={stores:0,menus:0,orders:0,extras:0,settles:0,meta:0};
+  try{
+    out.stores=(S.stores||[]).length;
+    out.menus=(S.menu||[]).length;
+    out.orders=Object.keys(S.orders||{}).length;
+    out.extras=Object.keys(S.extras||{}).length;
+    out.settles=Object.keys(S.settles||{}).length;
+    out.meta=Object.keys(S.meta||{}).length;
+  }catch(e){}
+  return out;
+}
 function bkLoadLocal(){
   BK.loaded=true;
   BK.schedule=bkSchedule();
   var h=LS.get(BK_HIST_KEY,[]);
   BK.snaps=(h&&h.length)?h:[];
   BK.lastAt=(BK.snaps[0]&&BK.snaps[0].created_at_iso)||'';
+  try{ BK.deviceGuard=deviceGuardRead(); }catch(e){}
 }
 function bkLoad(force){
   if(BK.loading) return;
@@ -12890,7 +12938,10 @@ function bkLoad(force){
           if(d.schedule) BK.schedule={on:!!d.schedule.on,time:d.schedule.time||'04:00',target:d.schedule.target||'drive'};
           BK.lastAt=d.last_backup_at||'';
           BK.snaps=d.snapshots||[];
+          BK.lastGood=d.last_good||null;
+          BK.guard=d.guard||null;
         }
+        try{ BK.deviceGuard=deviceGuardRead(); }catch(e){}
         bkPaint();
       })['catch'](function(){ BK.loading=false; BK.loaded=true; bkPaint(); });
   }catch(e){ BK.loading=false; BK.loaded=true; bkPaint(); }
@@ -12908,30 +12959,66 @@ function bkPaint(){
   if(body) body.innerHTML=bkDriveBodyHTML();
   if(rest) rest.innerHTML=bkRestHTML();
 }
+function bkCompareHTML(cur,bak){
+  var rows=[['stores','지점'],['menus','메뉴'],['orders','주문'],['settles','정산']];
+  return '<div class="bkcmp">'+rows.map(function(r){
+    var a=parseInt((cur||{})[r[0]],10)||0, b=parseInt((bak||{})[r[0]],10)||0;
+    return '<div class="bc-row"><span class="bc-k">'+r[1]+'</span><span class="bc-now">지금 '+esc(num(a))+'</span>'
+      +'<span class="bc-ar">→</span><span class="bc-bk'+(b<a?' less':'')+'">백업 '+esc(num(b))+'</span></div>';
+  }).join('')+'</div>';
+}
 function bkConfirmHTML(){
   var p=BK.pend; if(!p) return '';
   var b=p.backup||{};
+  var cur=bkCurrentCounts(), bak=p.counts||bkCountsOf(b);
+  var down=bkGuardCheck(bak,cur);
   return '<div class="bkconf"><b>이 백업으로 복구할까요?</b>'
     +'<span class="bc-meta">'+esc(p.name)+' · '+(b.created_at_iso?esc(bkWhen(b.created_at_iso)):'시각 없음')+'</span>'
-    +'<span class="bc-meta">'+esc(bkCountsText(p.counts))+'</span>'
-    +'<span class="bc-meta">복구하면 지금 이 화면의 지점·메뉴·주문·정산이 백업 내용으로 바뀝니다. 되돌리기 전에 지금 DB를 한 번 더 내려받아 두세요.</span>'
+    +'<span class="bc-meta">'+esc(bkCountsText(bak))+'</span>'
+    +bkCompareHTML(cur,bak)
+    +(down?('<span class="bc-meta bc-warn">⚠️ 지금 DB보다 적은 백업입니다 · '+esc(down)+' · 되돌리면 최근 기록이 사라질 수 있습니다</span>'):'')
+    +'<span class="bc-meta">복구하면 지금 이 화면의 지점·메뉴·주문·정산이 백업 내용으로 바뀝니다. <b>복구 직전 지금 DB는 안전 스냅샷(reason: restore)으로 자동 저장</b>됩니다.</span>'
     +'<div class="actions"><button class="btn primary" data-act="backuprestore">복구 실행</button>'
     +'<button class="btn" data-act="backupcancel">취소</button></div></div>';
 }
 function bkHistoryHTML(snaps){
   if(!snaps||!snaps.length) return '<p class="hint">아직 백업 이력이 없습니다 · 위에서 <b>지금 DB 백업 다운로드</b>를 한 번 눌러 보세요.</p>';
   return '<div class="bklist">'+snaps.slice(0,7).map(function(h){
-    var why=h.reason==='auto'?'자동':h.reason==='download'?'다운로드':(h.reason==='restore'?'복구':'수동');
-    return '<div class="bkitem"><div class="bi-d">'+(h.reason==='auto'?'⏱':'💾')+'</div>'
+    var why=h.reason==='auto'?'자동':h.reason==='download'?'다운로드':(h.reason==='restore'?'복구 전 안전':'수동');
+    return '<div class="bkitem"><div class="bi-d">'+(h.reason==='auto'?'⏱':(h.reason==='restore'?'🛟':'💾'))+'</div>'
       +'<div class="bi-t"><b>'+esc(bkWhen(h.created_at_iso))+' · '+why+'</b>'
       +'<span>'+esc(String(h.name||(h.created_at_iso?'':'백업')))+' · '+esc(bkCountsText(h.counts))+'</span></div>'
       +'<div class="bi-s">'+(h.bytes?Math.max(1,Math.round(Number(h.bytes)/1024))+'KB':'')+'</div></div>';
   }).join('')+'</div>';
 }
+function bkGuardInfoList(){
+  var out=[];
+  try{
+    if(bkServer()&&BK.guard&&BK.guard.skipped&&BK.guard.message)
+      out.push({at:BK.guard.at||'', message:BK.guard.message, src:'서버 자동 백업'});
+  }catch(e){}
+  try{
+    var d=deviceGuardRead();
+    if(d&&d.message) out.push({at:d.at||'', message:d.message, src:'기기 자동 백업'});
+  }catch(e){}
+  return out;
+}
+function bkLastGoodInfo(){
+  try{
+    if(bkServer()&&BK.lastGood&&BK.lastGood.counts)
+      return {at:BK.lastGood.created_at_iso||'', counts:BK.lastGood.counts, src:'서버'};
+  }catch(e){}
+  try{
+    var dv=deviceGoodInfo();
+    if(dv.snap) return {at:dv.at, counts:dv.counts, src:'기기'};
+  }catch(e){}
+  return null;
+}
 function bkTopHTML(){
   var sched=bkSchedule(), on=!!sched.on, tg=sched.target||'drive';
   var last=BK.lastAt||'';
   var devLast=bkDeviceLast();
+  var lg=bkLastGoodInfo(), gl=bkGuardInfoList();
   return '<div class="bkhero"><div class="bh-top"><div class="bh-ic">'+BK_CLOUD+'</div>'
     +'<div class="bh-t"><b>☁️ 클라우드 DB 백업 · 새 폰 복구</b>'
     +'<span>'+((on?'매일 '+esc(sched.time)+' 자동 백업':'자동 백업 꺼짐')+' · '+esc(bkTargetLabel(tg)))+'</span></div>'
@@ -12941,7 +13028,15 @@ function bkTopHTML(){
     +'<div class="bh-cell"><div class="bh-k">보관</div><div class="bh-v">최근 7일 · backups/</div></div>'
     +'<div class="bh-cell" id="bkDevLastCell"><div class="bh-k">📱 기기 자동 백업</div><div class="bh-v">'+esc(devLast&&devLast.at?bkWhen(devLast.at):'아직 없음')+'</div></div>'
     +'<div class="bh-cell"><div class="bh-k">기기 자동 시각</div><div class="bh-v">'+esc(on&&tg==='device'?('매일 '+sched.time):'해당 기기 선택 시')+'</div></div>'
-    +'</div></div>'
+    +'<div class="bh-cell"><div class="bh-k">🛡️ 덮어쓰기 방지</div><div class="bh-v" style="color:var(--pine)">빈 DB 방지 ON</div></div>'
+    +'<div class="bh-cell"><div class="bh-k">직전 정상 백업(lastGood)</div><div class="bh-v">'+(lg?esc(bkWhen(lg.at)):'아직 없음')+'</div></div>'
+    +'</div>'
+    +'<div class="bkprot'+(gl.length?' warn':'')+'">'
+    +'<div class="bp-t">🛡️ 빈 DB 덮어쓰기 방지 ON</div>'
+    +'<div class="bp-s">'+(lg?('직전 정상 백업('+esc(lg.src)+') · '+esc(bkWhen(lg.at))+' · '+esc(bkCountsText(lg.counts))):'직전 정상 백업 아직 없음 · 첫 정상 자동 백업부터 보존합니다')+'</div>'
+    +gl.map(function(w){ return '<div class="bp-w">⚠️ '+esc(w.src)+' 건너뜀 · '+esc(bkWhen(w.at))+' · '+esc(w.message)+'</div>'; }).join('')
+    +'</div>'
+    +'</div>'
     +(BK.err?('<div class="bkerr">'+esc(BK.err)+'</div>'):'')
     +(BK.ok?('<div class="bkok">'+esc(BK.ok)+'</div>'):'');
 }
@@ -12982,12 +13077,23 @@ function bkRestHTML(){
 
   /* v14 · 이 기기에 바로 저장 · 복구 (localStorage + 앱 내부 저장소) */
   var dv=bkDeviceInfo();
+  var dg=deviceGoodInfo(), dguard=deviceGuardRead();
+  var curC=bkCurrentCounts();
+  var curWarn=bkGuardCheck(curC,(dg.snap?dg.counts:null)||(dv.counts||null));
   var card2b='<div class="sec-title">📱 이 기기 저장본 <span class="n">인터넷 없이 이 기기에서 바로 복구</span></div>'
     +'<div class="bkcard">'
     +'<div class="bkdev">'+(dv.at?('마지막 저장 · <b>'+esc(bkWhen(dv.at))+'</b><br>'+esc(bkCountsText(dv.counts))):'아직 이 기기에 저장된 저장본이 없습니다 · 아래 버튼으로 지금 저장하세요')+'</div>'
+    +(dg.snap?('<div class="bkdev" style="margin-top:6px">↩️ 직전 정상 백업(lastGood) · <b>'+esc(bkWhen(dg.at))+'</b><br>'+esc(bkCountsText(dg.counts))+'</div>'):'')
+    +'<div class="bkprot"><div class="bp-t">🛡️ 빈 DB 덮어쓰기 방지 ON</div>'
+    +'<div class="bp-s">주문·정산이 0건이거나 직전 정상 백업보다 급감하면 자동 저장을 건너뛰고 기존 저장본을 덮어쓰지 않습니다.</div>'
+    +(dguard?('<div class="bp-w">⚠️ 기기 자동 백업 건너뜀 · '+esc(bkWhen(dguard.at))+' · '+esc(dguard.message)+'</div>'):'')
+    +(curWarn?('<div class="bp-w">⚠️ 지금 화면: '+esc(curWarn)+' — 수동 저장(지금 저장·다운로드)을 누르면 지금 화면으로 덮어씁니다(직전 정상 백업은 lastGood에 보존).</div>'):'')
+    +'</div>'
     +'<div class="actions" style="margin-top:8px"><button class="btn primary" data-act="devicebackup" style="flex:1">📱 이 기기에 지금 저장</button>'
-    +'<button class="btn" data-act="devicerestore"'+(dv.at?'':' disabled')+'>♻️ 이 기기 저장본으로 복구</button></div>'
+    +'<button class="btn" data-act="devicerestore"'+(dv.at?'':' disabled')+'>♻️ 이 기기 저장본으로 복구</button>'
+    +'<button class="btn" data-act="devicegoodrestore"'+(dg.snap?'':' disabled')+'>↩️ 직전 정상(lastGood)으로 복구</button></div>'
     +'<p class="bkhint">서버에서 받아오거나 메뉴·주문·정산·장부가 바뀔 때마다 이 기기(localStorage + 안드로이드 앱 저장소)에 최신 전체 스냅샷을 자동 보관합니다. Render 서버가 재시작으로 비었을 때도 파일 찾기 없이 버튼 한 번으로 이 기기 저장본을 서버로 복구합니다.</p>'
+    +'<p class="bkhint" style="margin-top:4px">수동 <b>지금 저장</b>·<b>다운로드</b>는 누를 때 그대로 동작합니다 — 다만 덮어쓰기 전에 직전 정상 백업을 <b>lastGood</b> 슬롯에 따로 남겨 두어 언제든 되돌릴 수 있습니다.</p>'
     +'</div>';
 
   var card3='<div class="sec-title">③ 새 기기에서 1클릭 DB 복구</div>'
@@ -13421,6 +13527,29 @@ function bkDeviceLast(){
   var d=LS.get(BK_DEV_LAST_KEY,null);
   return (d&&typeof d==='object')?d:null;
 }
+/* ═════════════════════ v20.80 · 기기 백업 보호 — lastGood 별도 슬롯 · 빈 DB 덮어쓰기 방지 경고 ═════════════════════ */
+var DEV_GUARD_KEY='hos.backup.device.guard';
+function deviceGoodKey(){ return 'hos.deviceBackupGood.'+hoTenantKey(); }
+function deviceGoodRead(){
+  var snap=null;
+  try{ snap=LS.get(deviceGoodKey(),null); }catch(e){ snap=null; }
+  return (snap&&snap.data)?snap:null;
+}
+function deviceGoodInfo(){
+  var snap=deviceGoodRead();
+  if(!snap) return {at:'', counts:null, snap:null};
+  return {at:snap.created_at_iso||'', counts:bkCountsOf(snap), snap:snap};
+}
+function deviceGoodSave(snap){
+  try{ return LS.set(deviceGoodKey(), snap); }catch(e){ return false; }
+}
+function deviceGuardRead(){
+  var d=null;
+  try{ d=LS.get(DEV_GUARD_KEY,null); }catch(e){ d=null; }
+  return (d&&typeof d==='object'&&d.message)?d:null;
+}
+function deviceGuardSet(o){ try{ LS.set(DEV_GUARD_KEY,o); }catch(e){} }
+function deviceGuardClear(){ try{ LS.del(DEV_GUARD_KEY); }catch(e){} }
 function bkDeviceBase64(txt){
   try{ if(typeof btoa==='function') return btoa(unescape(encodeURIComponent(String(txt||'')))); }catch(e){}
   return '';
@@ -13492,9 +13621,35 @@ function deviceBackupNow(reason){
   try{ snap=deviceBackupData(); }catch(e){ return false; }
   var txt='';
   try{ txt=JSON.stringify(snap); }catch(e){ return false; }
+  /* v20.80 · 빈 DB·급감 스냅샷이면 자동 저장을 건너뛰고 기존 정상 기기 백업을 지킨다 */
+  var prev=null, good=null;
+  try{ prev=deviceBackupRead(); }catch(e){ prev=null; }
+  try{ good=deviceGoodRead(); }catch(e){ good=null; }
+  var nc=bkCountsOf(snap);
+  var prevC=(prev&&prev.data)?bkCountsOf(prev):null;
+  var goodC=(good&&good.data)?bkCountsOf(good):prevC;
+  var warn=bkGuardCheck(nc, goodC||prevC);
+  var isAuto=(reason==='auto'||reason==='boot');
+  if(isAuto && warn){
+    var old=deviceGuardRead();
+    var g={at:new Date().toISOString(), reason:reason, message:warn, counts:nc, good:goodC||prevC||{}};
+    deviceGuardSet(g);
+    try{ BK.deviceGuard=g; }catch(e){}
+    if(!old||old.message!==warn){
+      try{ toast('🛡️ 빈 DB 덮어쓰기 방지 · 자동 백업을 건너뛰었습니다 · '+warn); }catch(e){}
+    }
+    try{ if(ADMIN_TAB==='backup') bkPaint(); }catch(e){}
+    return false;
+  }
+  /* 직전 정상 백업은 lastGood 별도 슬롯에 남겨 둔다 — 잘못된 수동 저장이 생겨도 되돌릴 수 있다 */
+  try{
+    var prevOk=!!(prev&&prev.data&&!bkGuardCheck(prevC, goodC||prevC));
+    if(prevOk) deviceGoodSave(prev);
+  }catch(e){}
   var ok=LS.set(deviceBackupKey(), snap);
   try{ if(window.HOBridge&&typeof window.HOBridge.saveDeviceBackup==='function') window.HOBridge.saveDeviceBackup(hoTenantKey(), txt); }catch(e){}
   try{ BK.device={at:snap.created_at_iso, counts:snap.counts}; }catch(e){}
+  if(!warn){ try{ if(deviceGuardRead()){ deviceGuardClear(); BK.deviceGuard=null; } }catch(e){} }
   return ok;
 }
 function deviceBackupSoon(){
@@ -13546,6 +13701,17 @@ function deviceBackupRestore(){
   BK.err='';BK.ok='';
   BK.pend={ backup:dv.snap, name:'이 기기 저장본 '+bkWhen(dv.at), counts:bkCountsOf(dv.snap) };
   bkDoRestore();
+}
+/* v20.80 · 직전 정상 백업(lastGood)으로 되돌리기 — 확인 건수 비교를 거쳐 복구 */
+function deviceGoodRestore(){
+  var dg=deviceGoodInfo();
+  if(!dg.snap){ toast('보관된 직전 정상 백업(lastGood)이 없습니다'); return; }
+  var bad=bkValidate(dg.snap);
+  if(bad){ toast(bad); return; }
+  BK.err='';BK.ok='';
+  BK.pend={ backup:dg.snap, name:'직전 정상 백업(lastGood) '+bkWhen(dg.at), counts:bkCountsOf(dg.snap) };
+  try{ bkPaint(); }catch(e){}
+  toast('직전 정상 백업을 골랐습니다 · 아래 <복구 실행>을 눌러 주세요');
 }
 /* v14 · 백업 파일명 — 날짜 + 시:분(HHMM)까지 넣어 같은 날 여러 번 받아도 구분되고 찾기 쉽게 */
 function bkFileName(){
@@ -13601,14 +13767,19 @@ function bkValidate(obj){
   if(!obj||typeof obj!=='object') return '이 파일은 홀주문 백업 파일이 아닙니다(JSON 형식 오류)';
   var ver=Number(obj.version||1);
   if(isFinite(ver)&&ver>1) return '더 새 버전의 백업 파일입니다(v'+ver+') · 앱을 업데이트해 주세요';
-  var d=(obj.data&&typeof obj.data==='object')?obj.data:null;
+  var d=(obj.data&&typeof obj.data==='object'&&!Array.isArray(obj.data))?obj.data:null;
   if(!d) return '이 파일은 홀주문 백업 파일이 아닙니다(data 없음)';
+  /* v20.80 · 필수 컬렉션(지점·메뉴·주문·정산)이 목록으로 들어 있는지 확인 — 형식이 틀리면 복구하지 않는다 */
+  var req=['stores','menus','orders','settles'];
+  for(var r=0;r<req.length;r++){
+    if(!(req[r] in d)) return '이 파일은 홀주문 백업 파일이 아닙니다(필수 항목 '+req[r]+' 없음)';
+  }
   var any=false, n=0;
   for(var i=0;i<BK_KINDS.length;i++){
     var rows=d[BK_KINDS[i]];
     if(rows===undefined||rows===null) continue;
     any=true;
-    if(typeof rows.length!=='number') return BK_KINDS[i]+' 데이터가 목록이 아닙니다';
+    if(typeof rows.length!=='number'||typeof rows==='string') return BK_KINDS[i]+' 데이터가 목록이 아닙니다';
     n+=rows.length;
   }
   if(!any) return '이 파일은 홀주문 백업 파일이 아닙니다(지점·메뉴·주문이 없음)';
@@ -13673,16 +13844,32 @@ function bkUploadBlobs(blobs, done){
   }
   step();
 }
+function bkPreRestoreSave(){
+  /* v20.80 · 복구 직전 현재 DB 상태를 안전 스냅샷(reason:'restore')으로 남긴다.
+     기기에는 hos.backup.prerestore.<매장> 에, 서버 모드는 /api/restore 가 서버 backups/ 에도 저장한다. */
+  var snap=null;
+  try{ snap=bkSnapshotLocal(); }catch(e){ snap=null; }
+  if(!snap||!snap.data) return null;
+  var info={ name:'복구 전 안전 스냅샷 '+bkWhen(snap.created_at_iso), created_at_iso:snap.created_at_iso,
+             rev:(snap.rev|0), counts:snap.counts, reason:'restore' };
+  try{ LS.set('hos.backup.prerestore.'+hoTenantKey(), {info:info, backup:snap}); }catch(e){}
+  if(!bkServer()){ try{ bkPushHistory(info); }catch(e){} }
+  return info;
+}
 function bkDoRestore(){
   if(!BK.pend){ toast('먼저 백업 파일을 골라 주세요'); return; }
   if(BK.busy){ toast('잠시만요 · 복구 중입니다'); return; }
   var obj=BK.pend.backup, counts=bkCountsOf(obj);
+  var bad=bkValidate(obj);
+  if(bad){ BK.pend=null; BK.err=bad; bkPaint(); toast(bad); return; }
   BK.err='';BK.ok='';
+  /* v20.80 · 복구 전 현재 DB 안전 스냅샷(reason: restore)을 먼저 저장한다 */
+  try{ bkPreRestoreSave(); }catch(e){}
   if(!bkServer()){
     try{
       bkApplyLocal(obj);
       BK.pend=null;
-      BK.ok='백업에서 복구했습니다 · '+bkCountsText(counts);
+      BK.ok='백업에서 복구했습니다 · '+bkCountsText(counts)+' · 복구 전 안전 스냅샷 저장됨';
       bkLoadLocal(); bkPaint(); render();
       toast('백업 복구 완료 · 지점·메뉴·주문·정산을 되살렸습니다','ok');
     }catch(e){ BK.err='복구하지 못했습니다 · 저장 공간을 확인해 주세요'; bkPaint(); toast(BK.err); }
@@ -13705,7 +13892,7 @@ function bkDoRestore(){
       if(res.data) svrApply(res.data,true);
       load();
       BK.pend=null;
-      BK.ok='백업에서 복구했습니다 · rev '+res.rev+' · '+bkCountsText(counts);
+      BK.ok='백업에서 복구했습니다 · rev '+res.rev+' · '+bkCountsText(counts)+' · 복구 전 안전 스냅샷 저장됨';
       BK.loaded=false;
       bkPaint();
       render();
@@ -16561,6 +16748,7 @@ function handleClick(e){
   }
   if(act==='devicebackup'){ deviceBackupManual(); return; }
   if(act==='devicerestore'){ deviceBackupRestore(); return; }
+  if(act==='devicegoodrestore'){ deviceGoodRestore(); return; }
   if(act==='backuprefresh'){ bkLoad(true); toast('백업 이력을 새로 불러왔습니다'); return; }
   if(act==='backuprestore'){ bkDoRestore(); return; }
   if(act==='backupcancel'){ BK.pend=null; BK.err=''; bkPaint(); toast('복구를 취소했습니다'); return; }
@@ -18382,7 +18570,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.79', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.80', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
