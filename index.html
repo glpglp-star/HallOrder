@@ -883,7 +883,9 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .settlebar.tblbar .sb-btns{display:flex;gap:6px}
 .settlebar.tblbar .sb-btns .btn{min-width:0;white-space:nowrap;height:44px}
 .settlebar.tblbar .sb-btns .sb-split{flex:0 0 auto;padding:0 11px;font-size:12.5px}
-.settlebar.tblbar .sb-btns .sb-ok{flex:0 1 22%}
+.settlebar.tblbar .sb-btns .sb-ok{flex:0 1 22%;background:#16a34a;border-color:#16a34a;color:#fff;font-weight:800}
+/* v20.84 · 카운터 [계산] 옆 [확인] 버튼 — 선명한 녹색 #16a34a (hover/active #15803d) */
+.settlebar.tblbar .sb-btns .sb-ok:hover,.settlebar.tblbar .sb-btns .sb-ok:active{background:#15803d;border-color:#15803d;color:#fff}
 .settlebar.tblbar .sb-btns .sb-pay{flex:1 1 auto}
 /* ═════════ v20.76 · #10787 [계산] 빨간색 강조 + 한 번 더 확인 ═════════
    계산은 왼쪽·빨강(결제로 이어지는 일), 확인은 오른쪽(그냥 닫기).
@@ -944,6 +946,14 @@ textarea.input{height:auto;min-height:64px;padding:10px 12px;resize:vertical;lin
 .conf-btns .btn{flex:1}
 /* v20.65 · #9763 오더 취소 확인 블록 */
 .sec-block.oedcancel{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato-soft) 32%,var(--card))}
+/* v20.84 · 서빙 [오더 취소] 2차 확인 — 본문 자리에는 같은 높이 안내만 두고, 확인 버튼은 항상 보이는 하단 고정 바에 */
+.oed-armed-note{flex:1;display:flex;align-items:center;justify-content:center;height:32px;padding:0 10px;border-radius:9px;font-size:11.5px;font-weight:700;color:var(--tomato);background:var(--tomato-soft);border:1px dashed color-mix(in srgb,var(--tomato) 46%,transparent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oed-armed-note b{font-weight:900}
+.settlebar.oedarm{border-top-color:color-mix(in srgb,var(--tomato) 46%,var(--line));background:color-mix(in srgb,var(--tomato-soft) 26%,var(--card))}
+.settlebar.oedarm .oedarm-lab{color:var(--tomato);white-space:normal;line-height:1.25}
+.settlebar.oedarm .oedarm-val{font-size:17px}
+.settlebar.oedarm .oedarm-hint{font-size:11px;font-weight:700;color:var(--muted);line-height:1.4;margin:0 0 8px;word-break:keep-all}
+.settlebar.oedarm .oedarm-hint b{color:color-mix(in srgb,var(--tomato) 82%,var(--ink))}
 /* 9) 선결제 리스트 — 눌러서 바로 차감 */
 .pplist{display:flex;flex-direction:column;gap:6px}
 .pprow{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid var(--line);border-radius:11px;background:var(--card);text-align:left;color:var(--ink);width:100%}
@@ -2497,6 +2507,15 @@ html,body{overflow-x:clip;max-width:100%}
 /* ════════════ v20.83 · 👤 직원별 주문 실적 (최종관리자 · 마감 요약 하단 카드) ════════════ */
 .staffstats .sec-title{margin:0 0 4px;font-size:10.5px;letter-spacing:.05em}
 .staffstats .sec-title .tt{font-family:var(--disp);font-size:17px;letter-spacing:-.01em;color:var(--ink);text-transform:none}
+/* ════════════ v20.84 · 👤 직원별 주문 실적 — 헤더 한 줄 탭으로 접기/펼치기 (기본 접힘) ════════════ */
+.staffstats .ss-head{display:flex;align-items:center;gap:8px;width:100%;min-height:34px;padding:1px 0;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none}
+.staffstats .ss-head:active{transform:scale(.997)}
+.staffstats .ss-head .sec-title{flex:1;min-width:0;margin:0;font-size:10.5px;letter-spacing:.05em;flex-wrap:nowrap;overflow:hidden}
+.staffstats .ss-head .n{font-family:var(--body);font-size:12px;font-weight:800;color:var(--muted);letter-spacing:0;text-transform:none;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.staffstats .ss-head .n::before{content:'· ';color:var(--faint);font-weight:700}
+.staffstats .ss-head .ss-car{flex:none;font-size:15px;font-weight:800;color:var(--muted);line-height:1}
+.staffstats[data-open="0"] .ss-body,.staffstats .ss-body[hidden]{display:none}
+.staffstats .ss-when{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.02em;margin:3px 0 4px}
 .staffstats .ss-sum{font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 7px;font-variant-numeric:tabular-nums;line-height:1.45}
 .staffstats .ss-sum b{color:var(--ink);font-family:var(--mono);font-weight:800}
 .staffstats .ss-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:11px;background:var(--card2)}
@@ -3241,6 +3260,63 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
   .chd{padding-left:18px;padding-right:18px}
   .dwh{height:calc(186px + env(safe-area-inset-top,0px));background-position:center 42%}
 }
+
+/* ═════════════ v20.84 · 🎚️ 자주 쓰는 버튼 UI 크기 1~10단계 (기본 5 = 1.0x) ═════════════
+   localStorage hos.uiBtnScale · 앱 전역 CSS 변수 --ui-btn-scale 로 즉시 적용한다.
+   10단계(1.35x)에서도 390px 화면이 넘치지 않도록 min() 으로 안전 상한을 둔다. */
+:root{--ui-btn-scale:1}
+/* 손님 메뉴 카드 −/＋ · 수량 배지 */
+body.guest-mode .mrow-qty .mrow-mini{width:min(calc(36px * var(--ui-btn-scale)),48px);height:min(calc(36px * var(--ui-btn-scale)),48px);min-width:min(calc(36px * var(--ui-btn-scale)),48px);font-size:min(calc(22px * var(--ui-btn-scale)),29px)}
+body.guest-mode .mrow-qty .mrow-q{min-width:min(calc(32px * var(--ui-btn-scale)),42px);height:min(calc(32px * var(--ui-btn-scale)),42px);font-size:min(calc(17px * var(--ui-btn-scale)),22px);padding:0 min(calc(6px * var(--ui-btn-scale)),8px)}
+/* 카운터 · 계산 옆 확인(녹색) · 금액 나누기 */
+.settlebar.tblbar .sb-btns .btn{height:min(calc(44px * var(--ui-btn-scale)),56px);font-size:min(calc(13.5px * var(--ui-btn-scale)),17px)}
+.settlebar.tblbar .sb-btns .btn.sb-split{font-size:min(calc(12.5px * var(--ui-btn-scale)),15px)}
+.settlebar.tblbar .sb-btns .btn.sb-pay{font-size:min(calc(15.5px * var(--ui-btn-scale)),20px)}
+/* 주방 완료 · 상단 품절 · 품절관리 시트 품절 */
+#v-kitchen .ticket .tk-foot .confirm{height:min(calc(44px * var(--ui-btn-scale)),56px);font-size:min(calc(14.5px * var(--ui-btn-scale)),18.5px)}
+.kds-big .ticket .confirm{height:min(calc(58px * var(--ui-btn-scale)),72px);font-size:min(calc(17px * var(--ui-btn-scale)),22px)}
+.kds-topbtn{height:min(calc(26px * var(--ui-btn-scale)),36px);font-size:min(calc(11px * var(--ui-btn-scale)),14px);padding:0 min(calc(9px * var(--ui-btn-scale)),13px)}
+.btn[data-act="soldtoggle"]{height:min(calc(27px * var(--ui-btn-scale)),38px);font-size:min(calc(11.5px * var(--ui-btn-scale)),15px);padding:0 min(calc(9px * var(--ui-btn-scale)),13px)}
+/* 서빙 주문 · 오더 취소(1차·확인) */
+#svSendBtn{height:min(calc(50px * var(--ui-btn-scale)),64px);font-size:min(calc(15px * var(--ui-btn-scale)),20px)}
+.cartbar .go .btn{height:min(calc(42px * var(--ui-btn-scale)),54px);font-size:min(calc(14px * var(--ui-btn-scale)),18px);padding:0 min(calc(18px * var(--ui-btn-scale)),22px)}
+.btn[data-act="koecancel"]{height:min(calc(32px * var(--ui-btn-scale)),42px);font-size:min(calc(12.5px * var(--ui-btn-scale)),16px);padding:0 min(calc(11px * var(--ui-btn-scale)),15px)}
+.settlebar.oedarm .btns .btn{height:min(calc(40px * var(--ui-btn-scale)),52px);font-size:min(calc(13.5px * var(--ui-btn-scale)),18px)}
+#oedCancelOk{height:min(calc(40px * var(--ui-btn-scale)),52px);font-size:min(calc(13.5px * var(--ui-btn-scale)),18px)}
+/* 테이블 카드(카운터) · 테이블 번호 버튼(서빙) */
+body:not(.tbmode-tablet) .tblgrid:not(.tblgrid-tablet) > .tbl{padding:min(calc(11px * var(--ui-btn-scale)),15px) min(calc(12px * var(--ui-btn-scale)),16px);gap:min(calc(7px * var(--ui-btn-scale)),10px)}
+body:not(.tbmode-tablet) .tblgrid:not(.tblgrid-tablet) > .tbl .no{font-size:min(calc(20px * var(--ui-btn-scale)),27px)}
+body:not(.tbmode-tablet) .tblgrid:not(.tblgrid-tablet) > .tbl .ln{font-size:min(calc(12px * var(--ui-btn-scale)),15px)}
+body:not(.tbmode-tablet) .tblgrid:not(.tblgrid-tablet) > .tbl .sum .a{font-size:min(calc(15px * var(--ui-btn-scale)),20px)}
+.stbl-chip{min-width:min(calc(36px * var(--ui-btn-scale)),46px);height:min(calc(34px * var(--ui-btn-scale)),44px);font-size:min(calc(16px * var(--ui-btn-scale)),21px);padding:0 min(calc(10px * var(--ui-btn-scale)),13px)}
+.stbl-sum{min-height:min(calc(46px * var(--ui-btn-scale)),58px)}
+/* 최종관리자 · 🎚️ 버튼 크기 설정 카드 + 미리보기 버튼 */
+.uibtn-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.uibtn-ic{flex:none;font-size:18px}
+.uibtn-tx{flex:1;min-width:120px;display:flex;flex-direction:column;line-height:1.3}
+.uibtn-tx b{font-size:13px;font-weight:800;color:var(--ink)}
+.uibtn-tx span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.uibtn-prev{display:flex;align-items:center;gap:5px;flex:none}
+.uibtn-prev .ub-ok{display:inline-flex;align-items:center;justify-content:center;height:min(calc(32px * var(--ui-btn-scale)),42px);padding:0 min(calc(11px * var(--ui-btn-scale)),15px);border-radius:9px;background:#16a34a;border:1px solid #16a34a;color:#fff;font-size:min(calc(12.5px * var(--ui-btn-scale)),16px);font-weight:800;white-space:nowrap}
+.uibtn-prev .ub-pm{display:inline-flex;align-items:center;justify-content:center;height:min(calc(32px * var(--ui-btn-scale)),42px);min-width:min(calc(42px * var(--ui-btn-scale)),54px);padding:0 min(calc(7px * var(--ui-btn-scale)),10px);border-radius:999px;background:var(--card2);border:1px solid var(--line2);color:var(--ink);font-size:min(calc(12.5px * var(--ui-btn-scale)),16px);font-weight:900;white-space:nowrap}
+.uibtn-slider{display:flex;align-items:center;gap:7px;margin-top:8px}
+.uibtn-slider input[type=range]{flex:1;min-width:0;accent-color:var(--pine);height:28px}
+.uibtn-end{font-family:var(--mono);font-size:11px;font-weight:800;color:var(--faint)}
+.uibtn-ticks{display:flex;gap:4px;margin-top:4px}
+.uibtn-tick{flex:1;min-width:0;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-family:var(--mono);font-size:11px;font-weight:800}
+.uibtn-tick.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+/* 주방 알림음 볼륨 컨트롤 (주방 상단 소리 패널 · 최종관리자 공용) */
+.kvolbox{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.kvol-top{display:flex;align-items:baseline;gap:6px}
+.kvol-top b{font-size:12.5px;font-weight:800;color:var(--ink)}
+.kvol-val{margin-left:auto;font-family:var(--mono);font-size:14px;font-weight:900;color:var(--pine);font-variant-numeric:tabular-nums}
+.kvol-slider{display:flex;align-items:center;gap:6px;margin-top:5px}
+.kvol-slider input[type=range]{flex:1;min-width:0;accent-color:var(--pine);height:30px}
+.kvol-slider>span{font-family:var(--mono);font-size:10px;font-weight:700;color:var(--faint);flex:none}
+.kvol-slider .btn{flex:none;white-space:nowrap}
+.kvol-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
+.kvol-chip{height:26px;padding:0 8px;font-size:11px;font-weight:800}
+.kvol-chip.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
 </style>
 </head>
 <body>
@@ -9300,21 +9376,43 @@ function tone(ctx,at,freq,dur,vol,type){
   osc.connect(g); g.connect(soundOut(ctx));
   osc.start(at); osc.stop(at+dur+0.02);
 }
-/* v6 · 주방 스피커에서도 들리게 — 마스터 볼륨(0.95) + 컴프레서로 작은 소리는 올리고 찌그러지지 않게 */
-var SND_GAIN=0.95;
+/* v20.84 · 주방 알림음 최대 부스트 — 입력 GainNode(1.6배) → DynamicsCompressor 리미터(찢어짐 방지) → 볼륨 GainNode(0~300%) → 출력.
+   볼륨 GainNode 값은 설정 퍼센트/100 (100%=1.0 · 300%=3.0) 그대로 들어간다. */
+var SND_GAIN=1.6;
+var KITCHEN_VOL_DEFAULT=150, KITCHEN_VOL_MAX=300;
+function kitchenVolPct(){
+  var p=KITCHEN_VOL_DEFAULT;
+  try{
+    var raw=localStorage.getItem('hos.kitchenVol');
+    if(raw!==null&&raw!==undefined&&String(raw)!==''){ var n=Number(raw); if(isFinite(n)) p=n; }
+  }catch(e){}
+  return Math.max(0,Math.min(KITCHEN_VOL_MAX,Math.round(p)));
+}
+function kitchenVolGain(pct){
+  var v=(pct===undefined?kitchenVolPct():Number(pct));
+  if(!isFinite(v)) v=KITCHEN_VOL_DEFAULT;
+  return Math.max(0,Math.min(3,Math.round(v)/100));
+}
+function kitchenVolSync(){
+  try{ if(actx&&actx.__hoVol&&actx.__hoVol.gain) actx.__hoVol.gain.value=kitchenVolGain(); }catch(e){}
+}
 function soundOut(ctx){
   try{
     if(!ctx.__hoOut){
-      var master=ctx.createGain();
-      master.gain.value=SND_GAIN;
+      var input=ctx.createGain();
+      input.gain.value=SND_GAIN;
+      var lim=null;
       if(ctx.createDynamicsCompressor){
-        var comp=ctx.createDynamicsCompressor();
-        try{ comp.threshold.value=-18; comp.knee.value=12; comp.ratio.value=6; comp.attack.value=0.003; comp.release.value=0.22; }catch(e){}
-        master.connect(comp); comp.connect(ctx.destination);
-      }else{
-        master.connect(ctx.destination);
+        lim=ctx.createDynamicsCompressor();
+        try{ lim.threshold.value=-10; lim.knee.value=8; lim.ratio.value=20; lim.attack.value=0.002; lim.release.value=0.18; }catch(e){}
       }
-      ctx.__hoOut=master;
+      var vol=ctx.createGain();
+      vol.gain.value=kitchenVolGain();
+      if(lim){ input.connect(lim); lim.connect(vol); } else { input.connect(vol); }
+      vol.connect(ctx.destination);
+      ctx.__hoOut=input; ctx.__hoVol=vol; ctx.__hoLimit=lim;
+    }else{
+      try{ if(ctx.__hoVol&&ctx.__hoVol.gain) ctx.__hoVol.gain.value=kitchenVolGain(); }catch(e){}
     }
     return ctx.__hoOut;
   }catch(e){ return ctx.destination; }
@@ -9373,22 +9471,67 @@ function playSound(id,table){
   if(isVoiceSound(id)) return playVoiceAlert(id,table);
   var ctx=audioCtx(); if(!ctx) return false;
   var t0=(ctx.currentTime||0)+0.02;
-  if(id==='loud'){                /* 큰 종 — 시끄러운 주방용 */
-    tone(ctx,t0,880,0.5,0.55,'triangle');
-    tone(ctx,t0+0.02,1320,0.6,0.45,'sine');
-    tone(ctx,t0+0.24,880,0.7,0.5,'triangle');
-    tone(ctx,t0+0.26,1760,0.8,0.35,'sine');
+  if(id==='loud'){                /* 큰 종 — 시끄러운 주방용 · 중고역 배음 추가(v20.84) */
+    tone(ctx,t0,880,0.5,0.6,'triangle');
+    tone(ctx,t0+0.02,1320,0.6,0.5,'sine');
+    tone(ctx,t0+0.02,2637,0.22,0.3,'sine');
+    tone(ctx,t0+0.24,880,0.7,0.55,'triangle');
+    tone(ctx,t0+0.26,1760,0.8,0.42,'sine');
+    tone(ctx,t0+0.26,3520,0.3,0.24,'sine');
   }else if(id==='soft'){          /* 부드러운 차임 */
-    tone(ctx,t0,783.99,0.5,0.34,'triangle');
-    tone(ctx,t0+0.16,987.77,0.62,0.28,'triangle');
+    tone(ctx,t0,783.99,0.5,0.4,'triangle');
+    tone(ctx,t0+0.16,987.77,0.62,0.34,'triangle');
+    tone(ctx,t0+0.16,1975.5,0.28,0.16,'sine');
   }else if(id==='two'){           /* 경쾌한 투톤 */
-    tone(ctx,t0,880,0.13,0.45,'square');
-    tone(ctx,t0+0.15,1174.66,0.22,0.38,'square');
-  }else{                          /* 맑은 띵동 */
-    tone(ctx,t0,1046.5,0.34,0.5,'sine');
-    tone(ctx,t0+0.13,1567.98,0.42,0.32,'sine');
+    tone(ctx,t0,880,0.13,0.5,'square');
+    tone(ctx,t0,1760,0.1,0.22,'sine');
+    tone(ctx,t0+0.15,1174.66,0.22,0.44,'square');
+    tone(ctx,t0+0.15,2349.3,0.16,0.24,'sine');
+  }else{                          /* 맑은 띵동 — 2~3음 차임벨 + 고음 배음 */
+    tone(ctx,t0,1046.5,0.34,0.56,'sine');
+    tone(ctx,t0,2093,0.16,0.26,'sine');
+    tone(ctx,t0+0.13,1567.98,0.42,0.4,'sine');
+    tone(ctx,t0+0.13,3135.96,0.24,0.22,'sine');
+    tone(ctx,t0+0.26,2093,0.3,0.2,'sine');
   }
   return true;
+}
+/* v20.84 · 주방 알림음 볼륨 (0~300% 부스트) — 주방 상단 소리 패널과 최종관리자 설정에서 같이 쓴다 */
+function kitchenVolPaint(){
+  var pct=kitchenVolPct();
+  try{
+    var els=document.querySelectorAll('[data-input="kdsvol"]')||[];
+    for(var i=0;i<els.length;i++){ try{ els[i].value=String(pct); }catch(e){} }
+    ['kdsVolPct','admKdsVolPct'].forEach(function(id){ var e=document.getElementById(id); if(e) e.textContent=pct+'%'; });
+    var chs=document.querySelectorAll('.kvol-chip')||[];
+    for(var j=0;j<chs.length;j++){ try{ var on=String(chs[j].getAttribute('data-v'))===String(pct); if(chs[j].classList) chs[j].classList.toggle('on',on); }catch(e2){} }
+  }catch(e){}
+  return pct;
+}
+function kitchenVolSet(pct){
+  pct=Math.max(0,Math.min(KITCHEN_VOL_MAX,Math.round(Number(pct)||0)));
+  try{ localStorage.setItem('hos.kitchenVol', String(pct)); }catch(e){}
+  kitchenVolSync();
+  kitchenVolPaint();
+  return pct;
+}
+function kitchenVolControlHTML(prefix){
+  var pct=kitchenVolPct(), pid=prefix||'kds';
+  return '<div class="kvolbox" id="'+pid+'VolBox">'
+    +'<div class="kvol-top"><b>🔊 주방 알림음 볼륨</b><span class="kvol-val" id="'+pid+'VolPct">'+pct+'%</span></div>'
+    +'<div class="kvol-slider"><span>0%</span><input type="range" id="'+pid+'VolRange" data-input="kdsvol" min="0" max="300" step="10" value="'+pct+'" aria-label="주방 알림음 볼륨 0~300% 부스트"><span>300%</span>'
+    +'<button type="button" class="btn tiny" data-act="kdsvoltest" id="'+pid+'VolTest">🔔 소리 테스트</button></div>'
+    +'<div class="kvol-chips">'+[0,100,150,200,300].map(function(n){ return '<button type="button" class="chip kvol-chip'+(n===pct?' on':'')+'" data-act="kdsvolset" data-v="'+n+'">'+n+'%</button>'; }).join('')+'</div>'
+    +'<p class="sb-note">기본 150% · 0% 무음 ~ 300% 최대 부스트(GainNode + 리미터) · 기기 자체 미디어·알림 볼륨 100%가 물리적 상한선이라, 더 크게 들으려면 기기 볼륨도 최대로 올려 주세요.</p>'
+    +'</div>';
+}
+function kitchenVolTest(){
+  try{ unlockSound(); }catch(e){}
+  var st=storeById(ui.kdsStore)||storeById(ui.store)||{};
+  var id=(st&&st.kdsSound&&st.kdsSound!=='off')?st.kdsSound:'chime';
+  var okp=playSound(id);
+  toast('🔔 소리 테스트 · 볼륨 '+kitchenVolPct()+'%'+(okp?'':' · 이 기기에서는 소리를 낼 수 없습니다'), okp?'ok':'');
+  return okp;
 }
 var kdsSoundOpen=false;
 function paintSoundBar(){
@@ -9407,6 +9550,7 @@ function paintSoundBar(){
         :(isVoiceSound(cur)
             ?'크게 울린 뒤 말로 알려 줍니다 · 누르면 바로 미리 듣기'
             :'누르면 바로 미리 듣기 · 새 주문이 들어오면 이 소리로 알립니다'))+'</span>'
+    +kitchenVolControlHTML('kds')
     +'</div>';
 }
 /* v6 · 첫 손짓(터치)에서 Web Audio · 음성을 미리 풀어 둔다 — 주방에서 알림이 브라우저에 막히지 않게 */
@@ -12596,17 +12740,20 @@ function ordEditHTML(){
     +'<div class="sec-block"><div class="sb-head"><b>주방 메모</b></div>'
     +'<input class="input" data-input="koememo" maxlength="80" placeholder="예) 덜 맵게 · 소스 따로" value="'+esc(koed.memo)+'"></div>'
     /* v20.65 · #9763 서빙 오더 수정에서 이 주문을 통째로 취소 — 주방·카운터에 바로 반영하고 카운터 조정 기록에 남김.
-       (v20.65 에서 예전의 '이 전송 주문 취소' 빨간 버튼은 이 하나로 합쳤다 — 확인 단계·기록·동기화까지 같이 한다) */
+       v20.84 · 1차 [오더 취소] 뒤 2차 확인은 스크롤과 상관없이 항상 보이는 하단 고정 바(settlebar)에서 바로 받는다.
+       (예전에는 확인 블록이 본문 맨 아래에 끼어들어 '정말 오더 취소'가 화면 밖으로 밀려 스크롤을 또 해야 했다) */
     +(koed.cancelArm
-      ? '<div class="sec-block oedcancel"><div class="sb-head"><b>이 오더를 취소할까요?</b><span class="badge hot" style="margin-left:auto">오더 #'+pad(o.no)+'</span></div>'
-        +'<p class="hint" style="margin:0">테이블 '+esc(String(o.table))+' · '+won(oedTotal())+' · 취소하면 주방·카운터에서 바로 빠지고, 카운터 조정 기록에 <b>−수량/−금액</b>으로 남습니다.'
-        +(o.confirmedAt?'<br><b>이미 주방에서 확인(나감)한 오더입니다</b> · 테이블 합계·매출에서도 빠집니다.':'')+'</p>'
-        +'<div class="conf-btns"><button class="btn" data-act="koecancelno">닫기</button>'
-        +'<button class="btn primary" data-act="koecancelok" style="background:var(--tomato);border-color:var(--tomato);color:#fff">정말 오더 취소</button></div></div>'
+      ? '<div class="actions" style="margin-top:8px"><div class="oed-armed-note" id="oedArmedNote">✅ 아래 빨간 <b>정말 오더 취소</b> 버튼을 한 번 더 누르면 취소됩니다</div></div>'
       : '<div class="actions" style="margin-top:8px"><button class="btn small tomato block" data-act="koecancel">오더 취소 · 주문 전체 삭제</button></div>')
-    +'<div class="settlebar"><div class="row"><span class="lab">합계</span><span class="val">'+won(oedTotal())+'</span></div>'
-    +'<div class="btns"><button class="btn" data-act="closesheet">취소</button>'
-    +'<button class="btn primary" data-act="koesave"'+(koed.lines.length?'':' disabled')+'>수정 저장</button></div></div>';
+    +(koed.cancelArm
+      ? '<div class="settlebar oedarm" id="oedCancelBar"><div class="row"><span class="lab oedarm-lab">이 오더를 취소할까요?</span><span class="val oedarm-val">'+won(oedTotal())+'</span></div>'
+        +'<div class="oedarm-hint">테이블 '+esc(String(o.table))+' · 오더 #'+pad(o.no)+' · 취소하면 주방·카운터에서 바로 빠지고 카운터 조정 기록에 <b>−수량/−금액</b>으로 남습니다'
+        +(o.confirmedAt?' · <b>이미 주방에서 확인(나감)한 오더</b>입니다':'')+'</div>'
+        +'<div class="btns"><button class="btn" data-act="koecancelno">닫기</button>'
+        +'<button class="btn primary" id="oedCancelOk" data-act="koecancelok" style="background:var(--tomato);border-color:var(--tomato);color:#fff;font-weight:900">정말 오더 취소</button></div></div>'
+      : '<div class="settlebar"><div class="row"><span class="lab">합계</span><span class="val">'+won(oedTotal())+'</span></div>'
+        +'<div class="btns"><button class="btn" data-act="closesheet">취소</button>'
+        +'<button class="btn primary" data-act="koesave"'+(koed.lines.length?'':' disabled')+'>수정 저장</button></div></div>');
 }
 function renderOrdEditSheet(){
   if(sheetKind!=='ordedit') return;
@@ -13836,8 +13983,14 @@ function adfindEntries(){
       var st=m[1], sb=/<span class="n">([\s\S]*?)<\/span>/.exec(st);
       var sTitle=adfindPlain(st.replace(/<span class="n">[\s\S]*?<\/span>/,''));
       /* v20.83 · 👤 직원별 주문 실적 카드는 카드 자체(#staffStatsCard)로 이동·하이라이트한다 */
-      var sId=(target==='adminPanel'&&sTitle.indexOf('직원별 주문 실적')>=0)?'staffStatsCard':target;
-      add(src.tab,fold,sId,sTitle,sb?adfindPlain(sb[1]):'','sec');
+      var isStaffCard=(target==='adminPanel'&&sTitle.indexOf('직원별 주문 실적')>=0);
+      var sId=isStaffCard?'staffStatsCard':target;
+      var sSub=sb?adfindPlain(sb[1]):'';
+      /* v20.84 · 접힌 헤더 한 줄에서도 '직원·실적·통계' 검색이 잡히게 안내 문구를 붙인다 */
+      if(isStaffCard) sSub=(sSub?sSub+' · ':'')+'영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)';
+      /* v20.84 · 🎚️ 버튼 크기 카드는 카드 자체(#uiBtnScaleCard)로 바로 이동·하이라이트 */
+      if(sTitle.indexOf('자주 쓰는 버튼 크기')>=0) sId='uiBtnScaleCard';
+      add(src.tab,fold,sId,sTitle,sSub,'sec');
     }
     reLab.lastIndex=0;
     while((m=reLab.exec(inner))) add(src.tab,fold,target,adfindPlain(m[1]),'','label');
@@ -13920,11 +14073,15 @@ function paintAdFind(){
 function adfindGo(i){
   var e=ADFIND.res[i]; if(!e) return;
   try{ setAdminTab(e.tab); }catch(err){}
+  /* v20.84 · 🔍 설정 찾기로 직원별 주문 실적 카드에 오면 접힌 표를 자동으로 펼친다 */
+  if(e.id==='staffStatsCard'||e.fold==='staffStatsCard'){ staffStatsOpen=true; try{ renderAdmin(); }catch(err){} }
   if(e.fold){ try{ var d=adfindEl(e.fold); if(d) d.open=true; }catch(err){} admFoldOpen[e.fold]=true; }
   if(e.tab==='backup'){ try{ bkPaint(); bkLoad(); }catch(err){} }
   else if(e.tab==='tenant'){ try{ tqPaint(); tqLoad(); }catch(err){} }
   else { try{ bkPaint(); }catch(err){} }
   var target=e.fold||e.id||'adminPanel', el=adfindEl(target);
+  /* v20.84 · 🎚️ 버튼 크기 카드 — advFoldOrder 를 연 뒤 카드 자체를 목표로 잡아 하이라이트 */
+  if(e.id==='uiBtnScaleCard'){ target='uiBtnScaleCard'; el=adfindEl(target); }
   if(!el) el=adfindEl('adminPanel');
   if(el&&e.fold){ try{ el.open=true; }catch(err){} }
   try{
@@ -15498,6 +15655,74 @@ function closeSigned(a){
   var v=Math.round(Number(a)||0);
   return (v<0?'−':'+')+num(Math.abs(v))+'원';
 }
+/* ═════════════════════ v20.84 · 🎚️ 자주 쓰는 버튼 UI 크기 (1~10단계 · 기본 5 = 1.0x) ═════════════════════
+   localStorage hos.uiBtnScale · 앱 전역 CSS 변수 --ui-btn-scale 로 즉시 적용.
+   1 = 컴팩트 0.82x · 5 = 기본 1.0x · 10 = 아주 큼직 1.35x */
+var UI_BTN_SCALE_DEFAULT=5, UI_BTN_SCALE_MIN=1, UI_BTN_SCALE_MAX=10;
+var UI_BTN_SCALE=UI_BTN_SCALE_DEFAULT, UI_BTN_SCALE_FACTOR=1;
+function uiBtnScaleClamp(n){
+  n=Math.round(Number(n));
+  if(!isFinite(n)) n=UI_BTN_SCALE_DEFAULT;
+  if(n<UI_BTN_SCALE_MIN) n=UI_BTN_SCALE_MIN;
+  if(n>UI_BTN_SCALE_MAX) n=UI_BTN_SCALE_MAX;
+  return n;
+}
+function uiBtnScaleGet(){
+  var v=UI_BTN_SCALE_DEFAULT;
+  try{
+    var raw=localStorage.getItem('hos.uiBtnScale');
+    if(raw!==null&&raw!==undefined&&String(raw)!==''){ var n=parseInt(String(raw),10); if(isFinite(n)) v=n; }
+  }catch(e){}
+  return uiBtnScaleClamp(v);
+}
+function uiBtnScaleFactor(level){
+  level=uiBtnScaleClamp(level===undefined?uiBtnScaleGet():level);
+  var f=(level<=5)?(0.82+(level-1)*(0.18/4)):(1.0+(level-5)*(0.35/5));
+  return Math.round(f*1000)/1000;
+}
+function uiBtnScalePct(level){ return Math.round(uiBtnScaleFactor(level)*100); }
+function uiBtnScaleApply(level){
+  level=uiBtnScaleClamp(level===undefined?uiBtnScaleGet():level);
+  var f=uiBtnScaleFactor(level);
+  UI_BTN_SCALE=level; UI_BTN_SCALE_FACTOR=f;
+  try{
+    var root=document.documentElement;
+    if(root&&root.style){ if(root.style.setProperty) root.style.setProperty('--ui-btn-scale',String(f)); else root.style['--ui-btn-scale']=String(f); }
+    if(document.body&&document.body.style){ if(document.body.style.setProperty) document.body.style.setProperty('--ui-btn-scale',String(f)); else document.body.style['--ui-btn-scale']=String(f); }
+  }catch(e){}
+  return f;
+}
+function uiBtnScalePaint(){
+  var lv=uiBtnScaleGet();
+  try{
+    ['admUiBtnRange'].forEach(function(id){ var r=document.getElementById(id); if(r) r.value=String(lv); });
+    var lab=document.getElementById('admUiBtnVal'); if(lab) lab.textContent=lv+'단계 · '+uiBtnScalePct(lv)+'%';
+    var box=document.getElementById('uiBtnScaleCard');
+    if(box&&box.querySelectorAll){ var tks=box.querySelectorAll('.uibtn-tick'); for(var i=0;i<tks.length;i++){ try{ if(tks[i].classList) tks[i].classList.toggle('on', String(tks[i].getAttribute('data-v'))===String(lv)); }catch(e2){} } }
+  }catch(e){}
+  return lv;
+}
+function uiBtnScaleSet(level){
+  var lv=uiBtnScaleClamp(level);
+  try{ localStorage.setItem('hos.uiBtnScale', String(lv)); }catch(e){}
+  uiBtnScaleApply(lv);
+  uiBtnScalePaint();
+  return lv;
+}
+function uiBtnScaleControlHTML(){
+  var lv=uiBtnScaleGet(), pct=uiBtnScalePct(lv);
+  return '<div class="card" id="uiBtnScaleCard" style="padding:11px 12px">'
+    +'<div class="uibtn-row"><span class="uibtn-ic">🎚️</span><span class="uibtn-tx"><b>자주 쓰는 버튼 크기 (1~10단계)</b>'
+    +'<span id="admUiBtnVal">'+lv+'단계 · '+pct+'%</span></span>'
+    +'<div class="uibtn-prev" aria-hidden="true"><button type="button" class="ub-ok" tabindex="-1">확인</button><button type="button" class="ub-pm" tabindex="-1">+ / −</button></div></div>'
+    +'<div class="uibtn-slider"><span class="uibtn-end">1</span>'
+    +'<input type="range" id="admUiBtnRange" data-input="uibtnscale" min="1" max="10" step="1" value="'+lv+'" aria-label="자주 쓰는 버튼 UI 크기 1부터 10단계">'
+    +'<span class="uibtn-end">10</span></div>'
+    +'<div class="uibtn-ticks" aria-hidden="true">'+[1,2,3,4,5,6,7,8,9,10].map(function(n){ return '<button type="button" class="uibtn-tick'+(n===lv?' on':'')+'" data-act="uibtnset" data-v="'+n+'" aria-label="버튼 크기 '+n+'단계">'+n+'</button>'; }).join('')+'</div>'
+    +'<p class="hint" style="margin-top:6px">1=작게(82%) · 5=기본(100%) · 10=아주 크게(135%). 손님 메뉴 −/＋, 카운터 계산·확인·품절, 주방 완료·품절, 서빙 주문·오더 취소, 테이블 카드·번호 버튼이 이 크기로 바로 바뀝니다(5단계는 지금과 똑같습니다).</p>'
+    +'</div>';
+}
+
 /* ═════════════════════ v20.83 · 👤 직원별 주문 실적 집계 (순수 함수 + 관리자 카드) ═════════════════════
    선택한 영업일(bizDateFor(ts, store)) 기준으로 그 지점 주문을 담당 직원별로 묶는다.
    · o.staffName 이 있으면 → 그 직원 이름
@@ -15505,6 +15730,8 @@ function closeSigned(a){
    · 손님 QR 주문 → '손님 QR' 별도 행
    · 취소 → o.status==='cancelled' / o.cancelled 예전 기록 + 카운터 오더취소(cadj order_del) 기록 */
 var STAFF_STATS_QR='손님 QR', STAFF_STATS_NONAME='직원(미기재)';
+/* v20.84 · 직원별 주문 실적 카드 접기/펼치기 상태 — 기본은 접힘 */
+var staffStatsOpen=false;
 function staffStatsBucketOf(o){
   var nm=ordStaffName(o).trim();
   if(nm) return {key:'n:'+nm, name:nm, kind:'staff'};
@@ -15590,12 +15817,20 @@ function staffStatsHTML(storeId, day){
         +'<td>전체 합계</td><td>'+s.count+'건</td><td>'+s.cancelCount+'건</td>'
         +'<td>'+num(s.amount)+'원</td><td>'+(s.amount>0?'100%':'0%')+'</td></tr></tfoot></table></div>';
   }
-  return '<div class="closecard staffstats" id="staffStatsCard" data-day="'+esc(day)+'">'
-    +'<div class="sec-title"><span class="tt">👤 직원별 주문 실적</span> <span class="n">'+esc(when)+' · 영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)</span></div>'
-    +'<div class="ss-sum" id="staffStatsSum">영업일 기준 · 주문 총 '+s.count+'건 · 합계 '+num(s.amount)+'원'
-      +(s.cancelCount?' · 취소 '+s.cancelCount+'건':'')+'</div>'
-    +body
-    +'<div class="cc-note">담당 직원 이름으로 묶었습니다 · 이름 없는 카운터·주방·서빙 주문은 직원(미기재) · 손님 QR 는 별도 행 · 취소는 오더취소 기록 기준 · 비중은 정상 주문 금액 기준입니다</div>'
+  /* v20.84 · 기본 접힘 — 헤더 한 줄(👤 직원별 주문 실적 · 총 N건 · X원 ▾)만 보이고, 탭하면 ▴ 로 바뀌며 표·설명이 펼쳐진다 */
+  var open=!!staffStatsOpen;
+  return '<div class="closecard staffstats" id="staffStatsCard" data-day="'+esc(day)+'" data-open="'+(open?'1':'0')+'">'
+    +'<div class="ss-head" id="staffStatsToggle" role="button" tabindex="0" data-act="staffstatstoggle" aria-expanded="'+(open?'true':'false')+'" aria-controls="staffStatsBody">'
+      +'<div class="sec-title"><span class="tt">👤 직원별 주문 실적</span><span class="n">총 '+s.count+'건 · '+num(s.amount)+'원</span></div>'
+      +'<span class="ss-car" id="staffStatsCaret" aria-hidden="true">'+(open?'▴':'▾')+'</span>'
+    +'</div>'
+    +'<div class="ss-body" id="staffStatsBody"'+(open?'':' hidden')+'>'
+      +'<div class="ss-when">'+esc(when)+' · 영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)</div>'
+      +'<div class="ss-sum" id="staffStatsSum">영업일 기준 · 주문 총 '+s.count+'건 · 합계 '+num(s.amount)+'원'
+        +(s.cancelCount?' · 취소 '+s.cancelCount+'건':'')+'</div>'
+      +body
+      +'<div class="cc-note">담당 직원 이름으로 묶었습니다 · 이름 없는 카운터·주방·서빙 주문은 직원(미기재) · 손님 QR 는 별도 행 · 취소는 오더취소 기록 기준 · 비중은 정상 주문 금액 기준입니다</div>'
+    +'</div>'
     +'</div>';
 }
 function closeSummaryHTML(storeId, day){
@@ -15758,6 +15993,11 @@ function adminPanelHTML(){
     +'<div class="seg"><button data-act="ctmode" data-v="phone" class="'+(st.tblMode==='tablet'?'':'on')+'">폰 모드</button>'
     +'<button data-act="ctmode" data-v="tablet" class="'+(st.tblMode==='tablet'?'on':'')+'">태블릿 큰 화면</button></div>'
     +'<p class="hint" style="margin-top:7px">태블릿 모드는 테이블 카드가 크고 글자·버튼이 커져 카운터 태블릿에서 한눈에 보입니다.</p></div>';
+  /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 + 🔔 주방 알림음 볼륨 0~300% */
+  var V_UIBTN = '<div class="sec-title">🎚️ 자주 쓰는 버튼 크기 (1~10단계) <span class="n">UI 버튼 크기 · 확인·계산·품절·주문·테이블</span></div>'
+    +uiBtnScaleControlHTML();
+  var V_KSND = '<div class="sec-title">🔔 주방 알림음 볼륨 <span class="n">소리 0~300% 부스트 · 알림음 · 볼륨 테스트</span></div>'
+    +'<div class="card" style="padding:11px 12px">'+kitchenVolControlHTML('admKds')+'</div>';
   var V_NOTICE = '<div class="sec-title">주문자 공지 문구</div>'
     +noticeEditorHTML(st,'admin');
   var V_INFO = '<div class="sec-title">가게 정보 · 간판</div>'
@@ -15808,7 +16048,7 @@ function adminPanelHTML(){
     + V_DEVS
     + V_STAFFNOTICE
     + V_HQ
-    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_ORDER+V_TIER+V_PERM+V_MODE)
+    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','직원 번호 필수 · 셀프 음료 · 테이블 수량·요금 · 버튼 크기 · 주방 소리', V_ORDER+V_TIER+V_PERM+V_MODE+V_UIBTN+V_KSND)
     + fold('advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록', V_CADJ)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
     + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
@@ -17596,6 +17836,12 @@ function handleClick(e){
   if(act==='adfindopen'){ ADFIND.open=true; ADFIND.q=''; ADFIND.res=[]; ADFIND.hit=null; paintAdFind(); return; }
   if(act==='adfindclose'){ ADFIND.open=false; ADFIND.q=''; ADFIND.res=[]; paintAdFind(); return; }
   if(act==='adfindgo'){ adfindGo(parseInt(v,10)||0); return; }
+  /* v20.84 · 👤 직원별 주문 실적 카드 — 헤더 한 줄 탭으로 접기/펼치기 (기본 접힘) */
+  if(act==='staffstatstoggle'){ staffStatsOpen=!staffStatsOpen; try{ renderAdmin(); }catch(e){} return; }
+  /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 · 🔊 주방 알림음 볼륨 */
+  if(act==='uibtnset'){ uiBtnScaleSet(v); return; }
+  if(act==='kdsvolset'){ var kvp=kitchenVolSet(v); toast('🔊 주방 알림음 볼륨 '+kvp+'%'+(kvp===0?' · 무음':''), kvp?'ok':''); return; }
+  if(act==='kdsvoltest'){ kitchenVolTest(); return; }
   /* v20.82 · 🚫 품절 빠른 관리 시트(주방·카운터·관리자) */
   if(act==='soldsheet'){
     if(!(ui.role==='kitchen'||ui.role==='counter'||ui.role==='admin')){ toast('품절 관리는 주방·카운터·관리자 화면에서만 쓸 수 있습니다'); return; }
@@ -19230,6 +19476,9 @@ function handleChange(e){
     toast('광고 노출 '+adSec(st3c)+'초로 설정','ok');
     return;
   }
+  /* v20.84 · 🎚️ 버튼 크기 · 🔊 주방 알림음 볼륨 슬라이더(change 이벤트로도 저장) */
+  if(el.dataset.input==='uibtnscale'){ uiBtnScaleSet(el.value); return; }
+  if(el.dataset.input==='kdsvol'){ kitchenVolSet(el.value); return; }
 }
 document.addEventListener('change',handleChange);
 
@@ -19251,6 +19500,9 @@ function handleInput(e){
   if(kind==='custsearch'){ ui.custSearch=String(el.value||''); try{ paintCustMenu(); }catch(e){} return; }
   /* v20.82 · 🔍 설정 찾기 입력 — 결과 목록만 다시 그려 입력 포커스를 지킨다 */
   if(kind==='adfind'){ ADFIND.q=String(el.value||''); var afb=adfindEl('adFindBody'); if(afb) afb.innerHTML=adfindBodyHTML(); return; }
+  /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 · 🔊 주방 알림음 볼륨 0~300% — 움직이는 즉시 적용·저장 */
+  if(kind==='uibtnscale'){ uiBtnScaleSet(el.value); return; }
+  if(kind==='kdsvol'){ kitchenVolSet(el.value); return; }
   if(kind==='promo'){
     var st=editStore();
     st.promo=st.promo||{on:false,badge:'',title:'',text:'',pos:'top',videoUrl:''};
@@ -19541,6 +19793,11 @@ document.addEventListener('toggle',function(e){
 document.addEventListener('click',function(){ if(!actx&&canAudio()) audioCtx(); },{once:true});
 $('#adClose').addEventListener('click',function(){ if(!$('#adClose').disabled) endAd(); });
 document.addEventListener('keydown',function(e){
+  /* v20.84 · 직원별 주문 실적 접기/펼치기 헤더 — Enter/Space 로도 토글 */
+  if((e.key==='Enter'||e.key===' ') && e.target && e.target.closest){
+    var ssT=e.target.closest('[data-act="staffstatstoggle"]');
+    if(ssT){ if(e.preventDefault) e.preventDefault(); ssT.click(); return; }
+  }
   /* v14 · 없는 항목 빠른 추가: 금액/항목명에서 Enter 를 눌러도 바로 추가 */
   if(e.key==='Enter' && e.target && e.target.dataset && (e.target.dataset.input==='xname'||e.target.dataset.input==='xprice') && sheetKind==='table'){
     if(e.preventDefault) e.preventDefault();
@@ -19568,10 +19825,11 @@ if($('#lightbox')){
 /* ═════════════════════ boot ═════════════════════ */
 function boot(){
   loadUI();
+  try{ uiBtnScaleApply(uiBtnScaleGet()); }catch(e){}   /* v20.84 · 저장된 버튼 UI 크기(1~10) 즉시 적용 */
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.83', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.84', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
