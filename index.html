@@ -1836,7 +1836,7 @@ body.has-dock.has-cart{padding-bottom:calc(150px + env(safe-area-inset-bottom,0p
 .csvbtn .tx span{font-size:10.5px;color:var(--muted)}
 .csvbtn .go{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--pine);background:var(--pine-soft);border-radius:7px;padding:3px 7px;flex:none}
 
-/* ════════ v2 · 음료·주류 셀프 모드 ════════ */
+/* ════════ v20.91 · 셀프 음료·주류(drinkSelf) 삭제 — 구버전 CSS 호환만 남김 ════════ */
 .selfnote{grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--brass-soft);border:1px solid color-mix(in srgb,var(--brass) 32%,transparent)}
 .selfnote .sn-ic{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--brass) 20%,transparent);color:var(--brass)}
 .selfnote .sn-ic svg{width:16px;height:16px}
@@ -2177,6 +2177,22 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .admintabs .atab .live{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
 /* v20.90 · 3개 서브탭(data-admintab) 숨김 규칙 삭제 — 백업·본사 관리도 4대 폴더 안에 항상 렌더된다 */
 .bkpane{display:grid;gap:8px;min-width:0}
+/* v20.91 · 390px #bkGdriveCard 가로 잘림 0 — 백업 pane(grid) 열을 minmax(0,1fr) 로 묶어
+   안쪽 input(기본 최소폭)·Code.gs pre(긴 줄)가 카드를 밀어 넓히지 못하게 한다 */
+#v-admin .bkpane{grid-template-columns:minmax(0,1fr)}
+#v-admin .bkpane>*,#v-admin .bkcard,#v-admin .bkcard .formrow,#v-admin .bkcard .switchrow,
+#v-admin .bkcard .actions,#v-admin .bkcard .gdcode{min-width:0;max-width:100%}
+#v-admin .bkcard{overflow-wrap:anywhere}
+#v-admin .bkcard .formrow .input{display:block;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+#v-admin .bkcard .formrow label,#v-admin .bkcard .bkhint,#v-admin .bkcard .bkdev,
+#v-admin .bkcard .switchrow .txt b,#v-admin .bkcard .switchrow .txt span,
+#v-admin .bkcard .gdcode summary{overflow-wrap:anywhere;word-break:break-word}
+#v-admin .bkcard .actions{flex-wrap:wrap}
+#v-admin .bkcard .actions .btn{flex:1 1 140px;min-width:0;white-space:normal;height:auto;min-height:36px;padding:6px 10px;line-height:1.25;word-break:keep-all}
+#v-admin .bkcard .bklist{display:grid;grid-template-columns:minmax(0,1fr)}
+#v-admin .bkcard .bkitem{min-width:0;max-width:100%}
+#v-admin .bkcard .bkitem .bi-t{min-width:0}
+#v-admin .bkcard .gdcode pre{max-width:100%}
 .bkhero{position:relative;overflow:hidden;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--pine) 26%,var(--line));
   background:linear-gradient(140deg,color-mix(in srgb,var(--pine) 13%,var(--card)),var(--card) 62%);box-shadow:var(--shadow)}
 .bkhero .bh-top{display:flex;align-items:center;gap:9px}
@@ -2680,6 +2696,11 @@ body{padding-top:0}
 .stbl-sum .tx{flex:1;min-width:0;line-height:1.3}
 .stbl-sum .tx b{display:block;font-size:13.5px;font-weight:900;font-variant-numeric:tabular-nums}
 .stbl-sum .tx span{display:block;font-size:10.5px;color:var(--muted)}
+/* v20.91 · 최근 주문 내용을 배너 2줄 안에 깔끔하게(한 줄 말줄임) */
+.stbl-sum .tx b.stbl-recent{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stbl-sum .tx b.stbl-recent .stbl-items{font-weight:800}
+.stbl-sum .tx > span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stbl-sum .tx .origbadge{font-size:9.5px;vertical-align:1px}
 .stbl-sum .go{font-size:20px;font-weight:900;color:var(--pine);flex:none}
 .stbl-sum .tb small{font-family:var(--body)}
 /* v20.65 · #9731-1① 주문을 보낸 뒤 테이블 선택이 비워진 상태 */
@@ -3474,6 +3495,16 @@ html[data-screen-size="4"] .storecards,html[data-screen-size="5"] .storecards{gr
 .hallcard .hfoot{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-top:7px;padding-top:6px;border-top:1px dashed var(--line)}
 .hallcard .hnote{flex:1;min-width:130px;font-size:10px;color:var(--faint);font-weight:700;line-height:1.35}
 .hallcard .hfoot .btn{flex:none}
+/* v20.91 · 🥩 카운터 확인 선택 탭 (서빙 장바구니·음성·카운터 주문 시트) */
+.hallmode{margin:7px 0 8px;padding:8px 9px;border-radius:12px;border:1px solid color-mix(in srgb,var(--brass) 45%,var(--line));background:#fffaf0}
+.hallmode .hm-lab{font-size:11px;font-weight:900;color:color-mix(in srgb,var(--brass) 58%,var(--ink));margin:0 0 5px;letter-spacing:.01em}
+.hallmode .hm-bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.hallmode .hm-btn{min-width:0;min-height:38px;padding:5px 6px;border-radius:10px;border:1.5px solid var(--line2);background:var(--card);color:var(--muted);font-weight:800;font-size:11.5px;line-height:1.25;word-break:keep-all}
+.hallmode .hm-btn.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink);box-shadow:0 4px 12px -7px var(--pine)}
+.hallmode .hm-note{font-size:10.5px;color:var(--muted);line-height:1.45;margin:5px 0 0;word-break:keep-all}
+.servebar-bottom .svb-wrap{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:2px}
+.servebar-bottom .svb-wrap .servebtn{width:100%;max-width:440px;margin:0 auto}
+.servebar-bottom .svb-wrap .hallmode{margin:0}
 /* v20.88 · 🧹 매출 초기화 카드 · PIN 모달 */
 .salesrst{margin-top:4px;padding:11px 12px;border-radius:13px;border:1px solid color-mix(in srgb,var(--tomato) 42%,var(--line));background:color-mix(in srgb,var(--tomato) 5%,var(--card))}
 .sr-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -3785,7 +3816,7 @@ body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:
             <div class="advbody"><div id="admNoticeBox"></div></div>
           </details>
           <details class="advfold admfold sub" id="advFoldOrder">
-            <summary><b>📱 주문 규칙 · 테이블 수량·요금</b><span class="n">휴대폰 번호 필수 · 직원 번호 필수 · 셀프 음료 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형</span><span class="car">▾</span></summary>
+            <summary><b>📱 주문 규칙 · 테이블 수량·요금</b><span class="n">휴대폰 번호 필수 · 직원 번호 필수 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형</span><span class="car">▾</span></summary>
             <div class="advbody"><div id="admOrderBox"></div></div>
           </details>
           <details class="advfold admfold sub" id="advFoldAd">
@@ -4301,10 +4332,10 @@ var ui={ role:'orderer', store:'s1', table:1, tablePicked:true, kdsStore:'s1', c
          unlocked:{counter:false,admin:false} };
 var sheetKind=null, tsheet={table:1,pay:'카드',confirm:false,ppOpen:false,ppReg:{name:'',phone:'',amount:'',method:'카드'},draft:{name:'',price:''},mergeTo:0,mergeSel:{},mergeOpen:false,kdsOpen:false,payConfirm:false,credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:''}, moreAsc=false;
 /* v5 · 카운터 추가 영역 상태: 펼치기/접기 · 고른 메뉴 · 수량 */
-var xtra={open:false,pick:'',qty:1,sess:{}};   /* v20.62 · #9576 sess = 이번 카운터 추가에서 담은 수량(앞 추가분과 섞이지 않게) */
+var xtra={open:true,pick:'',qty:1,sess:{}};   /* v20.91 · 카운터 테이블 상세 — 메뉴 전체 펼치기 기본 ON */   /* v20.62 · #9576 sess = 이번 카운터 추가에서 담은 수량(앞 추가분과 섞이지 않게) */
 /* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
 var XP_PRESETS=['콜키지','포장비','봉사료','사리','케이크','얼음'];
-var kdsNew={table:1,lines:[],memo:'',cat:'전체'};
+var kdsNew={table:1,lines:[],memo:'',cat:'전체',hallMode:'confirm'};
 var mgDraft={id:null,name:'',price:'',cat:'',desc:'',origin:'',bestDesc:'',isBest:false,isNew:false,photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true,aliases:[],optionGroups:[],optAuto:false,optExplicit:false,optDirty:false};
 var mgAliasRaw='', mgAliasRec=null;
 var mgDel=null, pinEntry={counter:'',admin:''};
@@ -4313,7 +4344,8 @@ var devLogin={step:'pin',pin:'',err:'',noPin:false,intent:'mode',mode:'all',sid:
 var noticeEdit={sid:null};
 var lb={id:null,idx:0}, lbTouch={x:null,y:null,sl:0};
 var doneCur={id:null};
-var ctOrder={table:0,lines:[],memo:''};
+var ctOrder={table:0,lines:[],memo:'',hallMode:'confirm'};   /* v20.91 · 카운터 주문 카운터확인 선택('confirm' 기본 | 'skip' 바로 처리) */
+var hallModeOrder='confirm';   /* v20.91 · 서빙 주문(장바구니·음성) 카운터확인 선택 — 주문을 보내면 기본값으로 되돌린다 */
 var ssheet={id:null,pay:'카드',lines:[],confirm:false,open:false,pick:'',qty:1};
 var GEO_RADIUS=100;
 /* v5 · 광고·홍보 배너 위치(주문자 화면) — 지점별 설정 */
@@ -4445,7 +4477,6 @@ function storeDefaults(st){
   if(st.staffPhoneRequired===undefined) st.staffPhoneRequired=false;
   /* v20.4 · 직원 공지 — 최종관리자가 지점별로 써 두면 직원 서빙 화면 맨 위에 상시 표시 */
   if(typeof st.staffNotice!=='string') st.staffNotice='';
-  if(st.drinkSelf===undefined) st.drinkSelf = base? !!base.drinkSelf : false;
   if(typeof st.lat!=='number') st.lat = base? base.lat : null;
   if(typeof st.lng!=='number') st.lng = base? base.lng : null;
   if(!st.ad) st.ad={on:false,sec:7,title:'',text:'',adv:''};
@@ -4466,10 +4497,12 @@ function storeDefaults(st){
   if(!st.kakao||typeof st.kakao!=='object') st.kakao={on:false};
   if(st.kakao.on===undefined) st.kakao.on=false;
   if(!st.notice||typeof st.notice!=='object'){
-    st.notice={on:true,text:(st.drinkSelf?DEFAULT_NOTICE:'')};
+    st.notice={on:true,text:''};
   }
   if(st.notice.on===undefined) st.notice.on=true;
   if(typeof st.notice.text!=='string') st.notice.text='';
+  /* v20.91 · 예전 셀프 음료 안내 기본 문구는 기능 삭제와 함께 걷힌다(직접 쓴 공지는 그대로) */
+  if(String(st.notice.text||'').trim()==='음료·주류는 셀프입니다 · 계산은 카운터에서') st.notice.text='';
   if(typeof st.cover!=='string') st.cover='';
   if(st.tblMode!=='tablet') st.tblMode='phone';
   if(!st.name) st.name=base?base.name:'가게';
@@ -7148,7 +7181,7 @@ function noticeHTML(st,editable){
   var text=String(n.text||'').trim();
   if(!text) return '';
   var p=noticeParts(text);
-  var cls=(st.drinkSelf?'selfnote':'noticebar');
+  var cls='noticebar';
   return '<div class="'+cls+'" id="noticeBar"><div class="sn-ic">'
     +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v2M4.2 6.2l1.4 1.4M19.8 6.2l-1.4 1.4"/><path d="M3 12h3M18 12h3M5.5 18h13a1.5 1.5 0 0 0 1.5-1.5v-3A1.5 1.5 0 0 0 18.5 12h-13A1.5 1.5 0 0 0 4 13.5v3A1.5 1.5 0 0 0 5.5 18Z"/><path d="M9 21h6"/></svg></div>'
     +'<div style="min-width:0;flex:1"><b>'+esc(p.b)+'</b>'+(p.s?'<span>'+esc(p.s)+'</span>':'')+'</div>'
@@ -7347,14 +7380,41 @@ function staffTableBarHTML(){
   var pAmt=sum(pend,function(o){ return totalOf(o.items||[]); });
   var cnt=d.orders.length+pend.length, amt=d.total+pAmt;
   var tlab=mergedTableLabel(ui.store,hostT);
+  /* v20.91 · 🕑 가장 최근 주문(주방 대기 포함 최신 시각 순)의 메뉴명·수량·시각을 배너에 바로 보여 중복 주문을 확인하게 한다.
+     합석이면 합쳐진 전체 기준 최신 주문 + 그 주문이 들어온 자리(origTable, 예: 3번 자리)를 함께 표시한다. */
+  var latest=null, recentMain='';
+  if(picked){
+    var all=d.orders.concat(pend).slice().sort(function(a,b){
+      var ta=new Date((a&&(a.createdAt||a.confirmedAt))||0).getTime()||0;
+      var tb=new Date((b&&(b.createdAt||b.confirmedAt))||0).getTime()||0;
+      return tb-ta;
+    });
+    latest=all[0]||null;
+    if(latest){
+      var lits=byMenuOrder((latest.items||[]),function(it){ return it.name; });
+      var lsum=lits.slice(0,3).map(function(it){ return esc(it.name)+' '+num(it.qty); }).join(', ');
+      if(lits.length>3) lsum+=' 외 '+(lits.length-3);
+      var liso=latest.createdAt||latest.confirmedAt||'';
+      var ldt=liso?new Date(liso):null;
+      var ltime=(ldt&&!isNaN(ldt.getTime()))?hm(ldt):'';
+      recentMain='<b class="stbl-recent">최근 '+esc(ltime)+' · '+ordOrigBadgeHTML(latest)+' <span class="stbl-items">'+lsum+'</span></b>';
+    }else{
+      recentMain='<b class="stbl-recent">아직 주문 없음'+(amt>0?(' · '+won(amt)):'')+'</b>';
+    }
+  }else{
+    recentMain='<b>테이블을 선택하세요</b>';
+  }
+  var subTxt=picked
+    ? ('주문 '+num(cnt)+'건 · '+won(amt)+(pend.length?(' · 주방 확인 전 '+num(pend.length)+'건'):'')+' · 눌러서 전체 주문 보기')
+    : '위 번호를 누르면 다음 주문이 그 테이블로 들어갑니다';
   return '<div class="stblbar">'
     +'<div class="stbl-chips" role="group" aria-label="테이블 선택">'+tables.map(function(t){
         var on=(picked&&t===cur);
         return '<button class="stbl-chip'+(on?' on':'')+'" data-act="ordtable" data-v="'+t+'" aria-label="테이블 '+t+'번 선택" aria-pressed="'+(on?'true':'false')+'">'+t+'</button>';
       }).join('')+'</div>'
-    +'<button class="stbl-sum'+(picked?'':' need')+'" data-act="ordtableview" data-v="'+cur+'" aria-label="'+(picked?('테이블 '+esc(tlab)+' 주문 요약 보기'):'테이블을 선택해야 주문 요약을 볼 수 있습니다')+'">'
+    +'<button class="stbl-sum'+(picked?'':' need')+'" data-act="ordtableview" data-v="'+cur+'" aria-label="'+(picked?('테이블 '+esc(tlab)+' 주문 요약 보기 · 최근 주문 확인'):'테이블을 선택해야 주문 요약을 볼 수 있습니다')+'">'
     +'<span class="tb">'+(picked?esc(tlab):'–')+'<small>TABLE</small></span>'+((picked&&hostT!==cur)?tableSeatBadgeHTML(ui.store,cur):'')
-    +'<span class="tx"><b>'+(picked?('주문 '+num(cnt)+'건 · '+won(amt)):'테이블을 선택하세요')+'</b><span>'+(picked?(pend.length?('주방 확인 전 '+num(pend.length)+'건 · '):'')+'눌러서 바로 확인':'위 번호를 누르면 다음 주문이 그 테이블로 들어갑니다')+'</span></span>'
+    +'<span class="tx">'+recentMain+'<span>'+subTxt+'</span></span>'
     +'<span class="go">›</span></button>'
     +'</div>';
 }
@@ -7380,7 +7440,7 @@ function staffOrderSummaryHTML(table){
 function catsRowHTML(st,cats){
   st=st||storeById(ui.store);
   if(custOn()) return custTabsHTML(st);   /* v20.79 · 손님 화면은 밑줄 카테고리 탭 */
-  cats=cats||['전체'].concat(uniqueCats().filter(function(c){ return !(drinkSelfOn(st.id)&&isDrinkCat(c)); }));
+  cats=cats||['전체'].concat(uniqueCats());
   var svTabs=(!ui.guest&&ui.role==='orderer')?serveMenuTabsOf(serveMenuProfile(st.id)):[];
   var svTabNow=String(ui.svTab||'');
   if(svTabNow&&svTabs.indexOf(svTabNow)<0){ svTabNow=''; ui.svTab=''; }
@@ -7411,10 +7471,9 @@ function custThemeOf(st){
   var hay=String((st&&st.name)||'')+' '+String((st&&st.short)||'')+' '+String((st&&st.id)||'');
   return /돼지사랑/.test(hay)?'dwaeji':'default';
 }
-function custDrinkHidden(m){ return drinkSelfOn(ui.store) && isDrinkItem(m); }
 function custCats(){
-  var st=storeById(ui.store);
-  return uniqueCats().filter(function(c){ return !(drinkSelfOn(st.id)&&isDrinkCat(c)); });
+  /* v20.91 · 셀프 음료·주류 필터 삭제 — 음료·주류 카테고리도 그대로 보인다 */
+  return uniqueCats();
 }
 function custTabNow(){
   var t=String(ui.custTab||CUST_TAB_FEAT);
@@ -7454,7 +7513,7 @@ function custIsBestMark(m){
   return isBest;
 }
 function custFlags(){
-  var pool=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
+  var pool=ordererMenu();
   var flags={newIds:{},bestIds:{}};
   var expNew=[],expBest=[],recent=[],sideRe=/추가|사리|리필|공기밥|앞접시|쌈채소|김치|파절이|고추|마늘|음료|소주|맥주|청하|복분자/;
   var now=Date.now();
@@ -7620,7 +7679,7 @@ function custOptNamesOf(m,id){
   return out;
 }
 function custRecoOf(m){
-  var pool=ordererMenu().filter(function(x){ return x.id!==m.id && !x.soldout && !custDrinkHidden(x); });
+  var pool=ordererMenu().filter(function(x){ return x.id!==m.id && !x.soldout; });
   var same=pool.filter(function(x){ return x.cat===m.cat; });
   var rest=pool.filter(function(x){ return x.cat!==m.cat; });
   return same.concat(rest).slice(0,8);
@@ -7796,7 +7855,7 @@ function custChipsHTML(){
 function custListOf(flags){
   flags=flags||custFlags();
   var q=custSearchNow().toLowerCase(), tab=custTabNow(), f=custFilterNow();
-  var list=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
+  var list=ordererMenu();
   if(q){
     var toks=q.split(/\s+/).filter(Boolean);
     list=list.filter(function(m){
@@ -7875,7 +7934,7 @@ function promoBannerHTML(p){
 }
 function custFeaturedHTML(st,flags){
   st=st||storeById(ui.store);
-  var pool=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
+  var pool=ordererMenu();
   var secs=[];
   var best=pool.filter(function(m){ return custIsBestMark(m); });
   if(best.length) secs.push({kick:'오늘 뭐 먹지?',ttl:'우리 가게 대표 메뉴',items:best.slice(0,8),cat:CUST_TAB_ALL,filter:'best'});
@@ -7923,7 +7982,7 @@ function paintCustMenu(){
   grid.innerHTML=custMenuHTML(st);
 }
 function custAllergenHTML(){
-  var pool=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
+  var pool=ordererMenu();
   var found={}, keys=[];
   pool.forEach(function(m){
     var a=m.allergens||m.allergen;
@@ -7991,7 +8050,6 @@ function renderOrderer(){
   if(_tgo&&_tgo.style) _tgo.style.display=ui.guest?'none':'';
   var _vmini=$('#btnVoiceMini');
   if(_vmini&&_vmini.style) _vmini.style.display=ui.guest?'':'none';
-  if(drinkSelfOn(st.id)&&isDrinkCat(ui.cat)) ui.cat='전체';
   paintMyOrdersBtn();
   paintAdBanner(st);
   if($('#ordBannerBar')) $('#ordBannerBar').innerHTML=adBannerBarHTML(st);
@@ -8016,9 +8074,8 @@ function renderOrderer(){
   try{ paintOrdererHallBox(); }catch(e){}
   /* #8364 · 새 직원 공지가 도착했으면 알림음 + 팝업 1회 */
   try{ staffNoticeCheck(); }catch(e){}
-  var cats=['전체'].concat(uniqueCats().filter(function(c){ return !(drinkSelfOn(st.id)&&isDrinkCat(c)); }));
+  var cats=['전체'].concat(uniqueCats());
   $('#cats').innerHTML=catsRowHTML(st,cats);
-  if(drinkSelfOn(st.id)){ if(sanitizeCart()) renderCartbar(); }
   renderMenu();
   renderCartbar();
 }
@@ -8132,8 +8189,7 @@ function serveMenuLayout(storeId,list,opt){
 }
 /* 설정 시트·내 메뉴가 함께 보는 기본 목록 — 가게 메뉴판 순서 + 가게 정책(음료 셀프) 필터 */
 function serveMenuBaseList(storeId){
-  var self=drinkSelfOn(storeId||ui.store);
-  return ordererMenu().filter(function(m){ return !(self&&isDrinkItem(m)); });
+  return ordererMenu();
 }
 /* 설정 시트용 — 화면의 카테고리 필터와 무관하게 전체 서빙 메뉴 순서(숨김 포함) */
 function serveMenuAllLayout(storeId,opt){
@@ -8435,12 +8491,11 @@ function openServeMenuSheet(){
 }
 function renderMenu(){
   if(custOn()){ paintCustMenu(); return; }   /* v20.79 · 손님 메뉴 화면(메가오더 스타일) */
-  var self=drinkSelfOn(ui.store);
   var ord=orderEditOn(), seq=ord?menuSeq():null;
   var staffView=!ui.guest&&!ord;
   var gridEl=$('#menuGrid');
   if(gridEl&&gridEl.classList) gridEl.classList.toggle('staff-compact',staffView);
-  /* v20.58 · '음료·주류는 셀프입니다' 같은 공지 배너는 손님 QR 화면에만 —
+  /* v20.58 · 공지 배너는 손님 QR 화면에만 —
      직원 서빙 화면은 메뉴·테이블에 바로 붙도록 배너를 그리지 않는다. */
   var notice=ui.guest?noticeHTML(storeById(ui.store),false):'';
   /* v20.67 · #9905 서빙 화면 보기
@@ -8456,7 +8511,7 @@ function renderMenu(){
   if(svTab){
     list=serveMenuTabItems(ui.store,svTab);
   }else{
-    list=ordererMenu().filter(function(m){ return (ui.cat==='전체'||m.cat===ui.cat)&&!(self&&isDrinkItem(m)); });
+    list=ordererMenu().filter(function(m){ return (ui.cat==='전체'||m.cat===ui.cat); });
   }
   function rowHTML(m,idx,len){
     var q=ui.cart[m.id]||0;
@@ -8661,6 +8716,7 @@ function cartSheetHTML(){
     +'<input class="input" id="cartMemo" data-input="memo" maxlength="80" placeholder="예) 덜 맵게, 수저 2개 주세요" value="'+esc(ui.memo)+'"></div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn" data-act="voice">'+ICONS.mic+'<span style="width:2px"></span>말로 주문</button><button class="btn ghost" data-act="clearcart">비우기</button></div>'
     +'<div class="totrow"><span class="lab">합계</span><span class="val" id="cartSheetTotal"></span></div>'
+    +hallConfirmTabsHTML(hallModeOrder,'order', cartHasHallItems())
     +'<div class="actions"><button class="btn primary big block" data-act="place">주문하기</button></div>'
     +'<p class="hint" style="text-align:center;margin-top:9px">주문하면 카운터 알림과 함께 주방 태블릿에 바로 뜹니다</p>';
 }
@@ -9041,10 +9097,14 @@ function serveVoiceBarHTML(){
   if(cnt>0){
     /* v20.65 · #9731-1① 주문 뒤 테이블 선택이 빈 상태면 그 사실을 바로 알린다 */
     var picked=staffTablePicked();
-    return '<button class="servebtn" data-act="place" id="serveBtn" aria-label="담은 메뉴 바로 주문하기">'
+    var btn='<button class="servebtn" data-act="place" id="serveBtn" aria-label="담은 메뉴 바로 주문하기">'
       +'<span class="svmic" style="font-size:22px">🚀</span>'
       +'<span class="svtxt"><b>'+(picked?(esc(tableGroupText(ui.store,ui.table))+' 테이블 · '):'')+num(cnt)+'개 바로 주문</b><span>'+(picked?('눌러서 주방으로 전송 · '+won(cartTotal())):('테이블을 먼저 고르면 바로 주문 · '+won(cartTotal())))+'</span></span>'
       +'<span class="svgo">✓</span></button>';
+    /* v20.91 · 장바구니에 주방 미표시(카운터 확인 대상) 메뉴가 있으면 주문 직전에 2개 선택 탭을 보여 준다 */
+    var hm=hallConfirmTabsHTML(hallModeOrder,'order', cartHasHallItems());
+    if(hm) return '<div class="svb-wrap">'+hm+btn+'</div>';
+    return btn;
   }
   return '<button class="servebtn" data-act="servingvoice" id="serveBtn" data-serveptt="1" aria-label="서빙 음성 주문 · 누르고 있는 동안 말하고 손을 떼면 주문자 화면에서 바로 주방으로">'
     +'<span class="svmic">'+ICONS.mic+'</span>'
@@ -9086,11 +9146,8 @@ function servePreviewHTML(p){
     return html;
   }
   html+=lines+'<div class="svp-tot"><span>합계</span><b>'+won(total)+'</b></div></div>';
-  if(drinkSelfOn(ui.store)){
-    var dr=drinkItemsOf(p.items);
-    if(dr.length&&!foodItemsOf(p.items).length) html+='<p class="hint" style="margin-top:7px">음료·주류만 있어요 · 이 지점은 셀프라 <b>카운터 테이블 합계</b>에 바로 더해집니다</p>';
-    else if(dr.length) html+='<p class="hint" style="margin-top:7px">음료 '+sum(dr,function(x){ return x.qty; })+'개는 셀프 · 테이블 합계에 더하고 주방에는 음식만 보냅니다</p>';
-  }
+  /* v20.91 · 주방 미표시(카운터 확인 대상) 메뉴가 있으면 주문 직전 2개 선택 탭(손님 QR 은 표시 안 함) */
+  html+=hallConfirmTabsHTML(hallModeOrder,'order', serveHasHallItems(p));
   return html;
 }
 function serveVoiceSheetHTML(){
@@ -9403,7 +9460,7 @@ function paintServeDock(){
   sd.hidden=!!ui.guest||((!rw||rw.hidden)&&(!fx||fx.hidden));
 }
 
-/* 서빙 음성 → 주방 직행. 셀프 음료 지점은 음식만 주방으로, 음료는 테이블 합계에 바로 더한다 */
+/* 서빙 음성 → 주방 직행. 주방 미표시(kitchen=false) 메뉴는 주방 티켓에서 빠지고 카운터 확인 목록으로 간다 */
 function serveSend(opts){
   if(serveVoiceBlocked()){ toast('QR 손님 화면에서는 서빙 음성 주문을 쓸 수 없습니다'); return; }
   /* v20.81 · 마감 후 ~ 다음 오픈 전에는 새 주문 차단 */
@@ -9418,10 +9475,10 @@ function serveSend(opts){
   if(!p.items.length){ toast('메뉴를 찾지 못했어요 · 예) “3번 테이블 생고기 2개”'); return; }
   /* v20.65 · #9731-1① 주문을 보낸 뒤에는 선택이 비어 있다 — 번호를 말하지 않았으면 먼저 고르게 한다 */
   if(!p.table&&!staffTablePicked()){ toast('테이블 번호를 말하거나(“3번 테이블 …”) 위에서 번호를 먼저 선택해 주세요'); return; }
-  var table=p.table||ui.table, st=storeById(ui.store), self=drinkSelfOn(st.id);
+  var table=p.table||ui.table, st=storeById(ui.store);
   var tt=orderTableTarget(st.id, table);
-  var food=self?foodItemsOf(p.items):p.items.slice();
-  var drinks=self?drinkItemsOf(p.items):[];
+  var food=p.items.slice();
+  var drinks=[];
   var at=new Date(), o=null;
   if(food.length){
     o={ id:uid('ord'), storeId:st.id, table:tt.table, no:nextNo(st.id),
@@ -9431,12 +9488,14 @@ function serveSend(opts){
     if(tt.merged){ o.origTable=tt.origTable; o.mergedFromTable=tt.origTable; }   /* v20.89 · 합석 중 3번 자리 → 대표 테이블에 묶고 자리 보존 */
     staffAttach(o);   /* v5 · 누가 넣었는지 — 담당 직원 휴대폰 */
     autoConfirmHallOnly(o);
+    applyHallModeToOrder(o, hallModeForOrder());   /* v20.91 · 서빙 음성 주문도 카운터 확인 선택 적용(기본 확인 올리기) */
     save('order',o); S.orders[o.id]=o;
     trackRecentOrder(o.id);   /* v20.4 · 하단 최근 주문 카드에 상시 표시 */
   }
   drinks.forEach(function(d){ addExtra(d.name,d.price,d.qty,tt.table, tt.merged?{origTable:tt.origTable}:null); });
   serveVoice.last={ id:o?o.id:null, table:table, no:o?o.no:null, items:p.items,
     drinks:drinks.length?sum(drinks,function(x){ return x.qty; }):0, at:at.toISOString() };
+  hallModeOrder='confirm';   /* v20.91 · 보낸 뒤 다음 주문은 기본(카운터 확인 올리기)으로 */
   notifyNewOrders(st.id);            /* 주방 새 주문 알림음(설정된 경우) */
   updateTabCount();
   staffClearTable();                 /* v20.65 · #9731-1① 음성 주문도 보낸 뒤 테이블 선택을 비운다 */
@@ -9455,7 +9514,7 @@ function serveDoneHTML(r){
   return '<div class="sheet-head"><div><h3>주방으로 보냈어요</h3><div class="sub">'+esc(st.short)+' · 테이블 '+r.table+'번</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
     +'<div class="sv-done"><b>'+(r.no?('주문 #'+pad(r.no)+' · 주방 대기 주문'):'음료 주문')+'</b>'
-    +'<p>'+(r.no?'주방 태블릿에 “서빙 음성” 주문으로 바로 뚬습니다 · 알림음이 설정되어 있으면 소리가 납니다.':'이 지점은 음료·주류 셀프라 테이블 합계에 바로 더했습니다.')
+    +'<p>'+(r.no?'주방 태블릿에 “서빙 음성” 주문으로 바로 뚬습니다 · 알림음이 설정되어 있으면 소리가 납니다.':'주문을 접수했습니다.')
     +(r.drinks?'<br>음료 '+r.drinks+'개는 테이블 합계·정산에 함께 잡힙니다.':'')+'</p></div>'
     +'<div class="sec-block"><div class="sb-head"><b>담긴 메뉴</b><span class="badge">'+num(r.items.length)+'종</span></div>'+lines+'</div>'
     +'<div class="actions"><button class="btn" data-act="servingvoice">한 번 더 말하기</button>'
@@ -9640,7 +9699,6 @@ function placeOrder(){
   /* v20.81 · 마감 후 ~ 다음 오픈 전에는 새 주문을 받지 않는다(손님 QR·직원 서빙 모두) */
   if(orderAfterCloseBlock(ui.store)) return;
   var items=cartItems().map(function(x){ return {mid:x.m.id,name:x.m.name+((x.op&&x.op.length)?(' · '+x.op.join(' · ')):''),price:x.price,qty:x.q}; });
-  if(drinkSelfOn(ui.store)) items=foodItemsOf(items);
   if(!items.length){ toast('메뉴를 먼저 담아 주세요'); return; }
   var gd=orderGuard();
   if(!gd.ok){
@@ -9721,10 +9779,12 @@ function commitOrder(items){
   if(ui.guest && !o.phone) o.guestDevTag=devTagOf(localDevId());
   staffAttach(o);   /* v5 · 직원 오더면 담당 직원 휴대폰을 함께 남긴다(손님 주문은 그대로) */
   autoConfirmHallOnly(o);   /* v14 · 주방 제외(kitchen=false) 항목만 있는 주문은 주방 대기 없이 바로 확인 */
+  applyHallModeToOrder(o, hallModeForOrder());   /* v20.91 · 서빙 선택 — 카운터 확인 올리기(기본) / 바로 처리(확인 생략), 손님 QR 은 항상 기본 */
   save('order',o); S.orders[o.id]=o;
   if(!ui.guest) trackRecentOrder(o.id);   /* v20.4 · 직원 서빙 하단 최근 주문 카드 */
   var msg=kakaoMsg(store,o,at);
   ui.cart={}; ui.memo=''; ui.cartOpts={}; ui.lastSource='qr'; saveUI();
+  hallModeOrder='confirm';   /* v20.91 · 보낸 뒤 다음 주문은 기본(카운터 확인 올리기)으로 */
   renderMenu(); renderCartbar(); updateTabCount(); paintMyOrdersBtn();
   try{ paintOrdererHallBox(); }catch(e){}   /* v20.89 · 방금 넣은 주문의 주방 미표시 항목도 서빙 확인 목록에 바로 */
   notifyNewOrders(store.id);   /* v5 · 주방 새 주문 알림음 */
@@ -9814,8 +9874,8 @@ function ticketHTML(o,seq){
   var lv=ageLevelOf(stamp);
   var edited=!!(o.edited||o.editedAt);
   var kItems=byMenuOrder(kitchenItems(o.storeId,o.items),function(it){ return it.name; });
-  var drop=drinkSelfOn(o.storeId)?drinkItemsOf(o.items):[];
-  var hallFood=byMenuOrder(hallItemsOf(o.storeId,o.items).filter(function(it){ return !(drop.indexOf(it)>=0); }),function(it){ return it.name; });
+  var drop=[];
+  var hallFood=byMenuOrder(hallItemsOf(o.storeId,o.items),function(it){ return it.name; });
   var items=kItems.map(function(it){
     return '<div class="tkl"><span class="nm">'+esc(it.name)+'</span><span class="q">×'+num(it.qty)+'</span></div>';
   }).join('');
@@ -9909,7 +9969,7 @@ function srcLabel(src){
 }
 function doneCardHTML(o,fresh){
   var its=byMenuOrder(kitchenItems(o.storeId,o.items),function(it){ return it.name; });
-  var drop=drinkSelfOn(o.storeId)?drinkItemsOf(o.items):[];
+  var drop=[];
   var list=its.map(function(it){ return it.name+' ×'+num(it.qty); });
   var line=list.slice(0,2).join(' · ')+(list.length>2?' 외 '+(list.length-2):'');
   return '<button class="done-card'+(fresh?' fresh':'')+((o.edited||o.editedAt)?' edited':'')+'" data-act="donecard" data-v="'+o.id+'" aria-label="'+ordSeatTable(o)+'번 테이블 주문 상세 보기">'
@@ -9938,7 +9998,7 @@ function doneDetailHTML(id){
   var qty=sum(o.items,function(it){ return it.qty; });
   var total=totalOf(o.items);
   var items=byMenuOrder(o.items,function(it){ return it.name; }).map(function(it){
-    var tag=(drinkSelfOn(o.storeId)&&itemIsDrink(it))?' <span class="badge" style="font-size:9px;padding:1px 5px">셀프</span>':(!itemKitchenOn(it)?' <span class="badge" style="font-size:9px;padding:1px 5px">주방 제외</span>':'');
+    var tag=(!itemKitchenOn(it)?' <span class="badge" style="font-size:9px;padding:1px 5px">주방 제외</span>':'');
     return '<div class="dl"><span class="nm">'+esc(it.name)+tag+'</span><span class="q">×'+num(it.qty)+'</span><span class="amt">'+num(it.price*it.qty)+'</span></div>';
   }).join('');
   return '<div class="ddet">'
@@ -11206,18 +11266,6 @@ function tableSheetHTML(){
   var menuOpts=menuSeq().map(function(m){ return '<option value="'+m.id+'">'+esc(m.name)+' · '+num(m.price)+'원</option>'; }).join('');
   /* v5 · 합석으로 이 테이블에 들어온 원래 테이블 목록(되돌리기 버튼용) */
   var mg=mergedTablesOf(ui.ctStore,t);
-  /* 셀프 지점: 음료·주류는 카운터에서만 보고 이 테이블에 바로 붙일 수 있다 */
-  var selfDrink=drinkSelfOn(ui.ctStore), dm=drinkMenu();
-  var dblock=(selfDrink&&dm.length)
-    ? '<div class="sec-block drinkblock"><div class="sb-head"><b>셀프 음료 · 주류</b><span class="badge">카운터 전용</span></div>'
-      +dm.map(function(m){
-          var q=drinkQtyOnTable(ui.ctStore,t,m.id);
-          return '<div class="drow"><div class="nm">'+esc(m.name)+'<span>'+won(m.price)+'</span></div>'
-            +'<div class="stepper"><button data-act="dsub" data-v="'+m.id+'" aria-label="줄이기">−</button><span class="q">'+num(q)+'</span><button data-act="dadd" data-v="'+m.id+'" aria-label="늘리기">+</button></div>'
-            +'<div class="amt">'+(q?num(m.price*q):'-')+'</div></div>';
-        }).join('')
-      +'<p class="hint" style="margin-top:7px">냉장고에서 가져간 음료를 붙이면 이 테이블 합계·정산에 바로 들어갑니다. 주방에는 올라가지 않습니다.</p></div>'
-    : '';
   /* v20.62 · #9529-1 테이블 합치기 — 한 번에 여러 테이블을 눌러 고르는 타일(메뉴 타일과 같은 방식) */
   var mergeSel=tsheet.mergeSel||{};
   var childOfM=mergedChildMap(ui.ctStore), liveBy={};
@@ -11312,7 +11360,6 @@ function tableSheetHTML(){
         +'<p class="hint" style="margin-top:8px">메뉴를 누르면 이 테이블에 <b>1개씩 바로</b> 더해지고 합계·정산에 즉시 반영됩니다 · 아래 <b>메뉴 전체 접기</b>를 누르면 선택형으로 바뀝니다</p>'
       : '<div style="margin-top:4px">'+xPickerHTML()+'</div>')
     +'</div>'
-    +(!xtra.open?dblock:'')
 
     /* v20.76 · #10768 주방 주문 상세 — 기본 접힘. 합산 목록의 항목명을 눌렀을 때 시간순 내역으로도 볼 수 있고,
        주문 건별 항목·메모·개별 −/+ 조정(카운터 조정 기록)은 여기를 펼쳐야 나온다. */
@@ -12868,7 +12915,7 @@ function promoPreviewHTML(p){
     +'<div style="padding:10px">'+(promoStrip(p)||'<p class="hint">제목이나 내용을 입력해 주세요</p>')+'</div></div>';
 }
 
-/* ═════════════════════ 음료·주류 셀프 모드 ═════════════════════ */
+/* ═════════════════════ v20.91 · drinkSelf 삭제 — 주방 미표시는 메뉴별 kitchen=false 로만 ═════════════════════ */
 /* 셀프 냉장고 매장: 음료·주류는 주문자·주방에서 빼고 카운터에서만 다룬다 */
 var DRINK_CATS=['음료','주류','음료·주류','주류·음료','주류/음료','음료/주류'];
 function isDrinkCat(cat){
@@ -12897,10 +12944,6 @@ function itemKitchenOn(it){
   if(it.mid==='') return false;   /* 메뉴판에 없는 직접 입력 항목은 주방 제외 */
   return true;
 }
-function drinkSelfOn(storeId){
-  var st=storeById(storeId||ui.store);
-  return !!(st&&st.drinkSelf);
-}
 function isDrinkName(name){
   for(var i=0;i<S.menu.length;i++){ if(S.menu[i].name===name) return isDrinkItem(S.menu[i]); }
   return false;
@@ -12909,17 +12952,14 @@ function itemIsDrink(it){
   if(it&&it.mid){ var m=menuById(it.mid); if(m) return isDrinkItem(m); }
   return isDrinkName(it&&it.name);
 }
-function drinkItemsOf(items){ return (items||[]).filter(function(it){ return itemIsDrink(it); }); }
-function foodItemsOf(items){ return (items||[]).filter(function(it){ return !itemIsDrink(it); }); }
-/* 주방에 올릴 항목: 메뉴의 kitchen(주방 전송) 이 false 인 항목과, 셀프 모드의 음료·주류는 뺀다 */
+/* v20.91 · 셀프 음료·주류(drinkSelf) 구분 삭제 — 주방 미표시는 오직 개별 메뉴의 kitchen=false 로만 정한다.
+   (구버전 DB·백업 JSON 에 drinkSelf 필드가 남아 있어도 읽지 않고 그대로 무시한다) */
 function kitchenItems(storeId,items){
-  var list=(items||[]).filter(function(it){ return itemKitchenOn(it); });
-  if(drinkSelfOn(storeId)) list=list.filter(function(it){ return !itemIsDrink(it); });
-  return list;
+  return (items||[]).filter(function(it){ return itemKitchenOn(it); });
 }
-/* 주방에 올리지 않는(홀 바로제공) 항목 */
+/* 주방에 올리지 않는(홀 바로제공 · 카운터/서빙 확인 대상) 항목 */
 function hallItemsOf(storeId,items){
-  return (items||[]).filter(function(it){ return !itemKitchenOn(it) || (drinkSelfOn(storeId)&&itemIsDrink(it)); });
+  return (items||[]).filter(function(it){ return !itemKitchenOn(it); });
 }
 function allKitchenExcluded(storeId,items){ return !!(items&&items.length) && kitchenItems(storeId,items).length===0; }
 /* 주방에 올릴 항목이 하나도 없는 주문은 주방 대기 없이 바로 확인 처리(카운터 계산에만 합산) */
@@ -12992,54 +13032,73 @@ function ackHallOrder(id){
   toast('🥤 확인 완료 · 테이블 '+mergedTableLabel(o.storeId,o.table)+' · '+num(hallItemsOf(o.storeId,o.items).length)+'종','ok');
   return true;
 }
+/* ═════════════════════ v20.91 · 🥩 카운터 확인 선택 탭
+   주방 미표시(kitchen=false · 셀프 음료) 메뉴가 있는 주문을 서빙(주문자)·카운터·주방에서 넣을 때
+   '카운터 확인 올리기'(기본 — 지금처럼 #counterHallBox / #ordererHallBox 에 올라가 ✓ 확인 완료 대기)와
+   '바로 처리 (확인 생략)'(주문에 hallAckAt 을 바로 남겨 확인 목록에 올리지 않음) 중 고른다.
+   · 손님 QR(?guest=1) 은 이 탭을 숨기고 항상 '카운터 확인 올리기'로만 동작한다.
+   · 어느 쪽을 골라도 주방 전송·테이블 합산·결제·정산·합석 자리 보존은 똑같이 적용된다. */
+function hallConfirmTabsHTML(mode, scope, show){
+  if(guestAppNow() || !show) return '';
+  var m=(mode==='skip')?'skip':'confirm';
+  var sc=String(scope||'order');
+  return '<div class="hallmode" data-hallscope="'+esc(sc)+'" role="tablist" aria-label="카운터 확인 선택">'
+    +'<div class="hm-lab">🥤 카운터 확인</div>'
+    +'<div class="hm-bar">'
+    +'<button type="button" class="hm-btn'+(m==='confirm'?' on':'')+'" role="tab" aria-selected="'+(m==='confirm'?'true':'false')+'" data-act="hallmode" data-v="confirm" data-scope="'+esc(sc)+'">카운터 확인 올리기</button>'
+    +'<button type="button" class="hm-btn'+(m==='skip'?' on':'')+'" role="tab" aria-selected="'+(m==='skip'?'true':'false')+'" data-act="hallmode" data-v="skip" data-scope="'+esc(sc)+'">바로 처리 (확인 생략)</button>'
+    +'</div>'
+    +'<p class="hm-note">'+(m==='confirm'?'주문한 뒤 카운터·서빙 확인 목록에 올라가 ✓ 확인 완료를 기다립니다':'방금 직접 내온 항목 · 바로 확인 완료로 넣어 카운터 확인 목록에 올리지 않습니다')+'</p>'
+    +'</div>';
+}
+function hallModePick(scope, v){
+  if(guestAppNow()) return false;
+  var m=(String(v)==='skip')?'skip':'confirm', sc=String(scope||'order');
+  if(sc==='cto'){
+    ctOrder.hallMode=m;
+    try{ if(sheetKind==='ctorder') renderCtOrderSheet(); }catch(e){}
+    return true;
+  }
+  if(sc==='kds'){
+    try{ kdsNew.hallMode=m; }catch(e){}
+    try{ if(sheetKind==='kdsnew') renderKdsNewSheet(); }catch(e){}
+    return true;
+  }
+  hallModeOrder=m;
+  try{ if(!ui.guest&&$('#serveVoiceBar')) $('#serveVoiceBar').innerHTML=serveVoiceBarHTML(); }catch(e){}
+  try{ if(sheetKind==='servevoice') renderServePreview(); }catch(e){}
+  try{
+    if(sheetKind==='cart'){
+      var scEl=$('#sheetContent');
+      if(scEl){ var top0=scEl.scrollTop||0; scEl.innerHTML=cartSheetHTML(); scEl.scrollTop=top0; renderCartSheet(); }
+    }
+  }catch(e){}
+  try{ if(sheetKind==='kdsnew'){ kdsNew.hallMode=m; renderKdsNewSheet(); } }catch(e){}
+  return true;
+}
+function hallModeForOrder(){ return guestAppNow()?'confirm':hallModeOrder; }
+function applyHallModeToOrder(o, mode){
+  if(!o) return o;
+  if(String(mode)==='skip' && hallItemsOf(o.storeId, o.items).length>0 && !o.hallAckAt){
+    o.hallAckAt=o.createdAt||new Date().toISOString();
+    o.hallSkipped=true;   /* v20.91 · 바로 처리(확인 생략) 선택으로 들어옴 */
+  }
+  return o;
+}
+function cartSubmitItems(){
+  return cartItems().map(function(x){ return {mid:x.m.id,name:x.m.name+((x.op&&x.op.length)?(' · '+x.op.join(' · ')):''),price:x.price,qty:x.q}; });
+}
+function cartHasHallItems(){ try{ return hallItemsOf(ui.store, cartSubmitItems()).length>0; }catch(e){ return false; } }
+function serveHasHallItems(p){
+  try{ return hallItemsOf(ui.store, (p&&p.items)||[]).length>0; }catch(e){ return false; }
+}
+function ctOrderHasHallItems(){
+  try{ return hallItemsOf(ui.ctStore, ctOrder.lines||[]).length>0; }catch(e){ return false; }
+}
 /* 주방 화면에서는 주방에 올릴 항목이 있는 주문만 보여 준다(음료·주류만 있는 주문은 카운터로만) */
 function kdsConfirmedOf(storeId){
   return confirmedOf(storeId).filter(function(o){ return kitchenItems(storeId,o.items).length>0; });
 }
-function drinkMenu(){ return menuSeq().filter(function(m){ return isDrinkItem(m) && !m.soldout; }); }
-/* 주문자 장바구니에 들어온 음료는 주문 전에 걸러낸다 */
-function sanitizeCart(){
-  if(!drinkSelfOn(ui.store)) return false;
-  var changed=false;
-  Object.keys(ui.cart).forEach(function(id){
-    var m=menuById(id);
-    if(m&&isDrinkItem(m)){ delete ui.cart[id]; changed=true; }
-  });
-  if(changed) saveUI();
-  return changed;
-}
-
-/* 카운터에서 셀프 음료를 테이블에 바로 붙이기 */
-function drinkQtyOnTable(storeId,table,menuId){
-  var m=menuById(menuId); if(!m) return 0;
-  var q=0;
-  Object.keys(S.extras).forEach(function(k){
-    var x=S.extras[k];
-    if(x.storeId===storeId&&x.table===table&&x.name===m.name) q+=x.qty;
-  });
-  return q;
-}
-function drinkAdd(menuId){
-  if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 셀프 음료 추가 차단 */
-  var m=menuById(menuId); if(!m) return;
-  addExtra(m.name,m.price,1);
-  renderTableSheet();
-  toast('테이블 '+tsheet.table+' · '+m.name+' 추가','ok');
-}
-function drinkSub(menuId){
-  var m=menuById(menuId); if(!m) return;
-  var keys=Object.keys(S.extras).filter(function(k){
-    var x=S.extras[k];
-    return x.storeId===ui.ctStore&&x.table===tsheet.table&&x.name===m.name;
-  });
-  if(!keys.length) return;
-  var x=S.extras[keys[keys.length-1]];
-  x.qty-=1;
-  if(x.qty<=0){ LS.del(K.extra+x.id); delete S.extras[x.id]; }
-  else save('extra',x);
-  renderTableSheet();
-}
-
 /* ═════════════════════ 테이블 QR 생성 · 저장 · 인쇄 ═════════════════════ */
 var QR_TABLES=[1,2,3,4,5,6,7,8]; /* 예전 코드 호환용 */
 function qrTablesOf(storeId){ return tableListOf(storeId||qrStoreId()); }
@@ -13272,7 +13331,7 @@ function csvDownload(filename,text){
 
 /* ═════════════════════ 카운터 → 주방 오더 ═════════════════════ */
 /* v20.69 · #10060 테이블 선택은 0(선택 없음)에서 시작한다 — 서빙처럼 먼저 테이블을 눌러야 전송된다 */
-function ctOrderReset(table){ ctOrder={ table:Number(table)||0, lines:[], memo:'' }; }
+function ctOrderReset(table){ ctOrder={ table:Number(table)||0, lines:[], memo:'', hallMode:'confirm' }; }
 function ctOrderTotal(){ return sum(ctOrder.lines,function(l){ return l.price*l.qty; }); }
 function ctQtyOf(mid){
   for(var i=0;i<ctOrder.lines.length;i++){ if(ctOrder.lines[i].mid===mid) return ctOrder.lines[i].qty; }
@@ -13300,13 +13359,12 @@ function ctOrderSheetHTML(){
     return '<option value="'+m.id+'">'+esc(m.name)+' · '+num(m.price)+'원'+(isDrinkItem(m)?' (음료)':'')+'</option>';
   }).join('');
   var lines=ctOrder.lines.map(function(l,i){
-    return '<div class="cto-line"><div class="nm">'+esc(l.name)+'<span>'+won(l.price)+(l.drink?' · 음료 · 주방 전송 없이 테이블 정산':'')+'</span></div>'
+    return '<div class="cto-line"><div class="nm">'+esc(l.name)+'<span>'+won(l.price)+'</span></div>'
       +'<div class="stepper"><button data-act="ctoqty" data-v="'+i+'" data-d="-1" aria-label="줄이기">−</button><span class="q">'+num(l.qty)+'</span><button data-act="ctoqty" data-v="'+i+'" data-d="1" aria-label="늘리기">+</button></div>'
       +'<div class="amt">'+num(l.price*l.qty)+'</div>'
       +'<button class="del" data-act="ctodel" data-v="'+i+'" aria-label="삭제">'+XMARK+'</button></div>';
   }).join('');
   var qty=sum(ctOrder.lines,function(l){ return l.qty; });
-  var self=drinkSelfOn(ui.ctStore);
   return '<div class="sheet-head"><div><h3>주방 오더 넣기</h3><div class="sub">'+esc(st.short)+' · 출처 카운터</div></div>'
     +'<button class="x" data-act="closesheet">'+XMARK+'</button></div>'
     +staffLineHTML()
@@ -13316,12 +13374,13 @@ function ctOrderSheetHTML(){
     +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+num(ctOrder.lines.length)+'종 '+num(qty)+'개</span></div>'
     +'<div class="addlines" id="ctoLines">'+(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')+'</div>'
     +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(ctOrderTotal())+'</b>'
-    +(ctOrder.lines.length?'<button class="btn tiny" data-act="ctoreset" style="margin-left:auto">비우기</button>':'')+'</div></div>'
+    +(ctOrder.lines.length?'<button class="btn tiny" data-act="ctoreset" style="margin-left:auto">비우기</button>':'')+'</div>'
+    +hallConfirmTabsHTML(ctOrder.hallMode,'cto', ctOrderHasHallItems())
+    +'</div>'
     +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">터치해서 담기</span></div>'
     +'<div class="mtiles">'+menuTilesHTML('ctoadd',ctQtyOf)+'</div>'
     +'<p class="hint" style="margin-top:7px">− 로 수량을 줄여 0개가 되면 목록에서 자동으로 빠집니다.</p>'
     +'<select class="input" data-act="ctomenu" style="margin-top:8px;height:38px;font-size:12.5px"><option value="">목록에서 고르기…</option>'+menuOpts+'</select>'
-    +(self?'<p class="hint" style="margin-top:6px">이 지점은 <b>음료·주류 셀프</b>입니다. 담은 음료는 주방을 거치지 않고 테이블 정산에 바로 더해집니다.</p>':'')
     +'</div>'
     +'<div class="sec-block"><div class="sb-head"><b>주방 메모</b></div>'
     +'<input class="input" data-input="ctomemo" maxlength="80" placeholder="예) 손님 요청 · 덜 맵게" value="'+esc(ctOrder.memo)+'"></div>'
@@ -13342,9 +13401,9 @@ function addCtLine(m,qty){
   var found=null;
   for(var i=0;i<ctOrder.lines.length;i++){ if(ctOrder.lines[i].mid===m.id) found=ctOrder.lines[i]; }
   if(found) found.qty+=qty||1;
-  else ctOrder.lines.push({mid:m.id,name:m.name,price:m.price,qty:qty||1,drink:isDrinkItem(m)});
+  else ctOrder.lines.push({mid:m.id,name:m.name,price:m.price,qty:qty||1});
 }
-/* 보내기: 음식은 주방 대기주문으로, 음료(셀프 지점)는 테이블 항목으로 */
+/* 보내기: 담은 항목을 카운터 주문으로 넣는다(주방 미표시 메뉴는 주방 티켓에서 빠지고 카운터 확인 목록으로) */
 function ctOrderSend(){
   var st=storeById(ui.ctStore);
   if(!ctOrder.lines.length){ toast('메뉴를 하나 이상 담아 주세요'); return; }
@@ -13354,10 +13413,7 @@ function ctOrderSend(){
   if(!ctOrder.table){ toast('테이블을 먼저 선택해 주세요'); return; }
   /* v5 · 담당 직원 필수 설정이면 직원 번호를 먼저 받는다 */
   if(staffPhoneRequired(st.id) && !staffPhone()){ staffGateOpen(); return; }
-  var self=drinkSelfOn(st.id), food=[], drinks=[];
-  ctOrder.lines.forEach(function(l){
-    if(self&&l.drink) drinks.push(l); else food.push(l);
-  });
+  var food=ctOrder.lines.slice(), drinks=[];
   var no=null, addedDrinks=0;
   if(food.length){
     var o={ id:uid('ord'), storeId:st.id, table:ctOrder.table, no:nextNo(st.id),
@@ -13366,6 +13422,7 @@ function ctOrderSend(){
             createdAt:new Date().toISOString(), confirmedAt:null, phone:'', tk:'' };
     staffAttach(o);   /* v5 · 누가 넣었는지 — 담당 직원 휴대폰 */
     autoConfirmHallOnly(o);   /* v14 · 주방 제외 항목만 있으면 주방 대기 없이 바로 확인 처리 */
+    applyHallModeToOrder(o, ctOrder.hallMode);   /* v20.91 · 카운터 선택 — 확인 올리기(기본) / 바로 처리(확인 생략) */
     save('order',o); S.orders[o.id]=o;
     no=o.no;
   }
@@ -13458,7 +13515,7 @@ function kdsMenuRowsHTML(cat, addAct, subAct, qtyFn){
       +right+'</div>';
   }).join('');
 }
-function kdsNewReset(table){ kdsNew={table:Number(table)||1,lines:[],memo:'',cat:'전체'}; }
+function kdsNewReset(table){ kdsNew={table:Number(table)||1,lines:[],memo:'',cat:'전체',hallMode:'confirm'}; }
 function kdsNewQtyOf(mid){ for(var i=0;i<kdsNew.lines.length;i++){ if(kdsNew.lines[i].mid===mid) return kdsNew.lines[i].qty; } return 0; }
 function kdsNewTotal(){ return sum(kdsNew.lines,function(l){ return (Number(l.price)||0)*(Number(l.qty)||0); }); }
 function kdsNewAdd(mid){
@@ -13491,7 +13548,9 @@ function kdsNewSheetHTML(){
     +'<div class="sec-block"><div class="sb-head"><b>담은 항목</b><span class="badge">'+num(kdsNew.lines.length)+'종 '+num(qty)+'개</span></div>'
     +'<div class="addlines" id="kdsLines">'+(lines||'<p class="hint">아래 메뉴를 터치하면 1개씩 담깁니다.</p>')+'</div>'
     +'<div class="cto-sum"><span class="hint" style="margin:0">합계</span><b>'+won(kdsNewTotal())+'</b>'
-    +(kdsNew.lines.length?'<button class="btn tiny" data-act="kdsnewreset" style="margin-left:auto">비우기</button>':'')+'</div></div>'
+    +(kdsNew.lines.length?'<button class="btn tiny" data-act="kdsnewreset" style="margin-left:auto">비우기</button>':'')+'</div>'
+    +hallConfirmTabsHTML(kdsNew.hallMode,'kds', hallItemsOf(ui.kdsStore,kdsNew.lines).length>0)
+    +'</div>'
     +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">손님 화면과 같은 ＋/−</span></div>'
     +'<div class="kds-cats">'+kdsCatChipsHTML(kdsNew.cat||'전체','kdsnewcat')+'</div>'
     +'<div class="kds-menu">'+kdsMenuRowsHTML(kdsNew.cat||'전체','kdsnewadd','kdsnewsub',kdsNewQtyOf)+'</div></div>'
@@ -13520,6 +13579,7 @@ function kdsNewSend(){
           memo:String(kdsNew.memo||'').trim(), source:'kitchen', createdAt:at, confirmedAt:null, phone:'', tk:'' };
   staffAttach(o);
   autoConfirmHallOnly(o);
+  applyHallModeToOrder(o, kdsNew.hallMode);   /* v20.91 · 주방 주문 추가도 같은 카운터 확인 선택(기본 확인 올리기) */
   save('order',o); S.orders[o.id]=o;
   var tbl=kdsNew.table;
   kdsNewReset(tbl);
@@ -13683,7 +13743,7 @@ function stateBadge(st){
   }
   return '<span class="badge hot">체험중</span>';
 }
-var DEFAULT_NOTICE='음료·주류는 셀프입니다 · 계산은 카운터에서';
+var DEFAULT_NOTICE='주문·계산은 카운터에서 도와드립니다';
 function applyTables(want){
   var st=editStore();
   var res=setStoreTables(st.id,want);
@@ -13815,7 +13875,7 @@ function noticeEditorHTML(st, scope){
   return '<div class="switchrow"><div class="txt"><b>주문자 공지 배너</b><span>주문자 메뉴판 맨 위에 손님 안내 문구를 띄웁니다</span></div>'
     +'<button class="switch'+(n.on?' on':'')+'" data-act="noticetoggle" aria-label="공지 배너"></button></div>'
     +'<div class="formrow"><label>공지 문구 · 자유롭게 수정</label>'
-    +'<textarea class="input" data-input="notice" maxlength="120" placeholder="예) 음료·주류는 셀프입니다 · 계산은 카운터에서">'+esc(n.text||'')+'</textarea></div>'
+    +'<textarea class="input" data-input="notice" maxlength="120" placeholder="예) 주문은 직원에게 말씀해 주세요 · 계산은 카운터에서">'+esc(n.text||'')+'</textarea></div>'
     +'<div class="actions" style="margin-top:6px"><button class="btn tiny" data-act="noticereset">기본 문구로</button></div>'
     +'<div class="sec-title" style="margin:10px 0 5px;font-size:11px">주문자 화면 미리보기</div>'
     +'<div class="preview-mini"><div id="'+pid+'" style="padding:9px;display:grid;gap:7px">'+(noticeHTML(st)||'<p class="hint">공지를 켜고 문구를 입력하면 여기에 보입니다</p>')+'</div></div>';
@@ -14135,6 +14195,33 @@ var BK={ loaded:false, loading:false, busy:false, err:'', ok:'',
          gdriveLast:null, gdriveBusy:false, gdriveErr:'', gdriveOk:'',
          guideOpen:false, appSettings:null, appPushT:null };
 var BK_GDRIVE_LAST_KEY='hos.backup.gdrive.last';
+/* v20.91 · 🛡️ 구글 드라이브 웹 앱 URL 기기 미러 — 서버 SQLite 재시작·초기화·백업 복구로 URL 이 사라지지 않게
+   이 기기 localStorage(hos.gdriveUrl · hos.gdriveOn)에도 한 부 적어 둔다.
+   · 사용자가 UI에서 직접 지웠을 때(bkGdriveSetUrl(''))만 지운다.
+   · 손님 QR(guestAppNow) 에서는 읽지도 쓰지도 않는다. */
+var BK_GDRIVE_URL_KEY='hos.gdriveUrl';
+var BK_GDRIVE_ON_KEY='hos.gdriveOn';
+function bkGdriveMirrorUrl(){
+  if(guestAppNow()) return '';
+  try{ var u=String(LS.get(BK_GDRIVE_URL_KEY,'')||'').trim(); return bkGdriveUrlOk(u)?u:''; }catch(e){ return ''; }
+}
+function bkGdriveMirrorOn(){
+  if(guestAppNow()) return false;
+  try{ return !!LS.get(BK_GDRIVE_ON_KEY,false); }catch(e){ return false; }
+}
+function bkGdriveMirrorSave(url,on){
+  if(guestAppNow()) return;
+  try{
+    var u=String(url||'').trim();
+    if(!bkGdriveUrlOk(u)) return;
+    LS.set(BK_GDRIVE_URL_KEY,u);
+    if(on) LS.set(BK_GDRIVE_ON_KEY,true); else LS.del(BK_GDRIVE_ON_KEY);
+  }catch(e){}
+}
+function bkGdriveMirrorClear(){
+  if(guestAppNow()) return;
+  try{ LS.del(BK_GDRIVE_URL_KEY); LS.del(BK_GDRIVE_ON_KEY); }catch(e){}
+}
 var BK_CLOUD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.4a3.6 3.6 0 0 1 .6 8.6"/><path d="M12 12.4V19M9.4 16.4 12 19l2.6-2.6"/></svg>';
 function bkServer(){ return svrOn(); }
 /* v20.87 · 백업 설정(공개용) — on/time/target + 구글 드라이브 gdriveUrl/gdriveOn(설정된 경우만) · 보안 키(토큰)는 제외.
@@ -14144,12 +14231,17 @@ function bkSchedule(){
   if(bkServer()){ s=BK.schedule||{}; }
   else { var l=LS.get(BK_SCHED_KEY,null); s=(l&&typeof l==='object')?l:{}; }
   var out={ on:('on' in s)?!!s.on:true, time:s.time||'04:00', target:s.target||'drive' };
+  if(guestAppNow()) return out;   /* v20.91 · 손님 QR 에서는 gdriveUrl/gdriveOn 자체를 노출하지 않는다 */
+  /* v20.91 · 서버·로컬 스케줄에 URL 이 비어 있어도 이 기기 미러(hos.gdriveUrl)에 유효한 URL 이 있으면 그대로 보여 준다 */
   var gu=String(s.gdriveUrl||'').trim();
+  var mirUsed=false;
+  if(!gu){ var mu=bkGdriveMirrorUrl(); if(mu){ gu=mu; mirUsed=true; } }
   if(gu) out.gdriveUrl=gu;
-  if(s.gdriveOn) out.gdriveOn=true;
+  if(s.gdriveOn || (mirUsed && gu && bkGdriveMirrorOn())) out.gdriveOn=true;
   return out;
 }
 function bkGdriveToken(){
+  if(guestAppNow()) return '';
   if(bkServer()) return String((BK.schedule&&BK.schedule.gdriveToken)||'');
   var l=LS.get(BK_SCHED_KEY,null);
   return (l&&typeof l==='object')?String(l.gdriveToken||''):'';
@@ -14312,10 +14404,16 @@ function bkApplyRestoredSettings(obj){
   if(!bs) return appApplied;   /* 구버전 백업 — 현재 기기·백업 설정은 덮어쓰지 않는다(설정 섹션에 app 만 있어도 그것은 복원) */
   var cur=bkSchedule(), tok=bkGdriveToken();
   var nxt={ on:bs.on, time:bs.time, target:bs.target };
-  var gu=('gdriveUrl' in bs)?bs.gdriveUrl:(cur.gdriveUrl||'');
-  var gon=('gdriveOn' in bs)?!!bs.gdriveOn:!!cur.gdriveOn;
+  /* v20.91 · 🛡️ 복구로 등록된 구글 드라이브 URL 이 사라지지 않는다 — 유효한 백업 URL 이 있으면 복원,
+     없거나 빈 값이면 지금 기기·미러의 URL·토글을 그대로 유지한다(절대 삭제하지 않음) */
+  var guCur=String(cur.gdriveUrl||'').trim();
+  var guBk=bkGdriveUrlOk(bs.gdriveUrl)?String(bs.gdriveUrl).trim():'';
+  var gu=guBk || (bkGdriveUrlOk(guCur)?guCur:'') || bkGdriveMirrorUrl();
+  var gon=!!cur.gdriveOn;
+  if(guBk && ('gdriveOn' in bs)) gon=!!bs.gdriveOn;
   if(gu) nxt.gdriveUrl=gu;
-  if(gon) nxt.gdriveOn=true;
+  if(gon && gu) nxt.gdriveOn=true;
+  if(gu) bkGdriveMirrorSave(gu, gon && gu);
   if(tok) nxt.gdriveToken=tok;   /* 보안 키는 백업에 없으므로 지금 기기 값을 그대로 유지 */
   if(!bkServer()){ try{ LS.set(BK_SCHED_KEY,nxt); }catch(e){} }
   BK.schedule=nxt; BK.loaded=true;
@@ -14386,6 +14484,60 @@ function bkLoadLocal(){
   try{ BK.deviceGuard=deviceGuardRead(); }catch(e){}
   try{ BK.gdriveLast=LS.get(BK_GDRIVE_LAST_KEY,null)||null; }catch(e){}
 }
+/* v20.91 · 🛡️ 서버 스케줄과 기기 미러(hos.gdriveUrl) 를 맞춘다.
+   · 서버에 유효한 URL 이 있으면 → 기기 미러에 그대로 적는다.
+   · 서버 URL 이 비었는데(재시작·SQLite 초기화) 기기 미러에 유효한 URL 이 있으면 → 서버로 자동 재동기화한다.
+   · 사용자가 직접 지운 경우(bkSaveSchedule 의 gdriveUrl:'')에는 미러도 이미 비어 있어 되살리지 않는다. */
+var BK_GR_RESYNC={busy:false,last:'',at:0};
+function bkGdriveResync(mu,mon){
+  if(guestAppNow()||!bkServer()) return;
+  if(BK_GR_RESYNC.busy) return;   /* 동시에 두 번 올리지 않는다 — 서버가 비면 부팅·조회 때마다 스스로 다시 채운다 */
+  BK_GR_RESYNC.busy=true; BK_GR_RESYNC.last=mu; BK_GR_RESYNC.at=Date.now();
+  try{
+    fetch(apiUrl('api/backup/schedule'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({gdriveUrl:mu, gdriveOn:!!mon})})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        BK_GR_RESYNC.busy=false;
+        if(d&&d.ok&&d.schedule){
+          BK.schedule={on:!!d.schedule.on,time:d.schedule.time||'04:00',target:d.schedule.target||'drive',
+                       gdriveOn:!!d.schedule.gdriveOn,gdriveUrl:String(d.schedule.gdriveUrl||''),
+                       gdriveToken:String(d.schedule.gdriveToken||'')};
+          BK.loaded=true;
+          try{ bkPaint(); }catch(e){}
+          try{ toast('☁️ 구글 드라이브 웹 앱 URL 을 이 기기 저장본에서 자동 복원했습니다','ok'); }catch(e){}
+        }
+      })['catch'](function(){ BK_GR_RESYNC.busy=false; });
+  }catch(e){ BK_GR_RESYNC.busy=false; }
+}
+function bkGdriveServerSync(ss){
+  if(guestAppNow()||!ss||typeof ss!=='object') return;
+  var su=String(ss.gdriveUrl||'').trim();
+  if(bkGdriveUrlOk(su)){ bkGdriveMirrorSave(su, !!ss.gdriveOn); return; }
+  var mu=bkGdriveMirrorUrl();
+  if(!mu) return;
+  var mon=bkGdriveMirrorOn();
+  /* 화면 상태(BK.schedule)도 미러 URL 로 즉시 채워, 다음 저장 때 빈 URL 이 서버로 나가지 않게 한다 */
+  BK.schedule={on:('on' in ss)?!!ss.on:true,time:ss.time||'04:00',target:ss.target||'drive',
+               gdriveUrl:mu, gdriveOn:mon, gdriveToken:String((BK.schedule&&BK.schedule.gdriveToken)||ss.gdriveToken||'')};
+  bkGdriveResync(mu,mon);
+}
+/* v20.91 · 부팅 때 한 번 — 관리자 화면을 열지 않아도 서버 SQLite 초기화 뒤 URL 을 자동 복원한다 */
+function bkGdriveBootHeal(){
+  if(guestAppNow()) return;
+  var mu=bkGdriveMirrorUrl();
+  if(!mu) return;
+  try{
+    if(typeof fetch!=='function') return;
+    if(location.protocol!=='http:'&&location.protocol!=='https:') return;
+  }catch(e){ return; }
+  try{
+    hoFetch(apiUrl('api/backup/schedule'),{cache:'no-store'})
+      .then(function(r){ return r.ok?r.json():null; })
+      .then(function(d){ if(d&&d.ok&&d.schedule) bkGdriveServerSync(d.schedule); })
+      ['catch'](function(){});
+  }catch(e){}
+}
 function bkLoad(force){
   if(BK.loading) return;
   if(BK.loaded&&!force) return;
@@ -14399,6 +14551,7 @@ function bkLoad(force){
           if(d.schedule) BK.schedule={on:!!d.schedule.on,time:d.schedule.time||'04:00',target:d.schedule.target||'drive',
                                       gdriveOn:!!d.schedule.gdriveOn,gdriveUrl:String(d.schedule.gdriveUrl||''),
                                       gdriveToken:String(d.schedule.gdriveToken||'')};
+          if(d.schedule) bkGdriveServerSync(d.schedule);   /* v20.91 · 미러 동기화 / 서버 빈 URL 자동 복원 */
           if(d.app_settings&&typeof d.app_settings==='object') BK.appSettings=d.app_settings;
           BK.lastAt=d.last_backup_at||'';
           BK.snaps=d.snapshots||[];
@@ -15172,7 +15325,7 @@ function adfindEntries(){
   add('admFoldStore','advFoldStore','advFoldStore','🏪 가게 정보 · 간판','가게 이름 · 가게 영업시간 오픈~마감·마감 후 차단·+2시간 미결제 알림 · 좌표·허용 반경 · 대표 사진 · 고객 메뉴 테마 · 원산지 표시 푸터','fold');
   add('admFoldStore','adminMenuFold','adminMenuFold','📋 메뉴 · 카테고리 관리','메뉴 추가·수정 · 메뉴 카테고리 · 0원 메뉴 · 옵션(맵기 선택·요청 사항) · 추천 메뉴 · 신메뉴 · 원산지 · 품절 · 음성 말투 별칭','fold');
   add('admFoldStore','advFoldNotice','advFoldNotice','📢 손님·주문자 공지 문구','손님 QR 메뉴판 맨 위 공지','fold');
-  add('admFoldStore','advFoldOrder','advFoldOrder','📱 주문 규칙 · 테이블 수량·요금','주문 시 휴대폰 번호 필수 · 직원 오더 담당 번호 필수 · 음료·주류 셀프 모드 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형','fold');
+  add('admFoldStore','advFoldOrder','advFoldOrder','📱 주문 규칙 · 테이블 수량·요금','주문 시 휴대폰 번호 필수 · 직원 오더 담당 번호 필수 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형','fold');
   add('admFoldStore','advFoldAd','advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 배너 · 가게 홍보','fold');
   add('admFoldStaff','advFoldDevs','advFoldDevs','📱 연결된 기기 · 원격 차단','등록 기기 닉네임 · 역할 · 최근 접속 · 강제 해제','fold');
   add('admFoldStaff','advFoldStaffNotice','advFoldStaffNotice','📢 직원 공지','최종관리자 입력 · 직원 서빙 화면에 팝업으로 알림','fold');
@@ -15380,11 +15533,18 @@ function bkSaveSchedule(patch,msg){
              time:patch.time||cur.time||'04:00',
              target:patch.target||cur.target||'drive' };
   /* v20.87 · 구글 드라이브 자동 백업 설정(gdriveUrl·gdriveOn·gdriveToken)도 같이 저장한다 */
+  /* v20.91 · 'gdriveUrl' 을 빈 값으로 명시한 경우만 사용자가 직접 지운 것 — 미러도 함께 지운다.
+     그 밖에는 지금 값(없으면 기기 미러)을 유지하고, 유효한 URL 을 기기 미러(hos.gdriveUrl)에 바로 적어 둔다. */
+  var explicitClear=('gdriveUrl' in patch) && !String(patch.gdriveUrl||'').trim();
   var gu=('gdriveUrl' in patch)?String(patch.gdriveUrl||'').trim():(cur.gdriveUrl||'');
+  if(!gu && !explicitClear) gu=bkGdriveMirrorUrl();
   var gon=('gdriveOn' in patch)?!!patch.gdriveOn:!!cur.gdriveOn;
+  if(explicitClear) gon=false;
   var tok=('gdriveToken' in patch)?String(patch.gdriveToken||'').trim():bkGdriveToken();
-  if(gu) next.gdriveUrl=gu;
-  if(gon) next.gdriveOn=true;
+  if(explicitClear){ bkGdriveMirrorClear(); }
+  else if(gu){ if(!bkGdriveUrlOk(gu)) gu=''; }
+  if(gu){ next.gdriveUrl=gu; bkGdriveMirrorSave(gu, gon); }
+  if(gon && gu) next.gdriveOn=true;
   if(tok) next.gdriveToken=tok;
   BK.err='';BK.ok='';
   if(!bkServer()){
@@ -15416,6 +15576,8 @@ function bkScheduleFlush(){
         BK.schedule={on:!!d.schedule.on,time:d.schedule.time||next.time,target:d.schedule.target||next.target,
                      gdriveOn:!!d.schedule.gdriveOn,gdriveUrl:String(d.schedule.gdriveUrl||''),
                      gdriveToken:String(d.schedule.gdriveToken||'')};
+        /* v20.91 · 서버에 저장된 유효 URL 을 기기 미러에도 맞춰 둔다(빈 값이면 방금 지운 것이므로 미러를 되살리지 않는다) */
+        if(bkGdriveUrlOk(d.schedule.gdriveUrl)) bkGdriveMirrorSave(d.schedule.gdriveUrl, !!d.schedule.gdriveOn);
         if(d.app_settings&&typeof d.app_settings==='object') BK.appSettings=d.app_settings;
         BK.loaded=true; bkPaint();
         var m=BK.gdSaveMsg; BK.gdSaveMsg='';
@@ -15764,10 +15926,15 @@ function bkApplyLocal(obj){
   if(stg){
     var cur=bkSchedule(), tok=bkGdriveToken();
     var nxt={on:('on' in stg)?!!stg.on:!!cur.on,time:stg.time||cur.time,target:stg.target||cur.target};
-    var gu=('gdriveUrl' in stg)?stg.gdriveUrl:(cur.gdriveUrl||'');
-    var gon=('gdriveOn' in stg)?!!stg.gdriveOn:!!cur.gdriveOn;
+    /* v20.91 · 복구해도 등록된 구글 드라이브 URL 은 사라지지 않는다(빈 값·누락이면 현재 값 유지) */
+    var guCur=String(cur.gdriveUrl||'').trim();
+    var guBk=bkGdriveUrlOk(stg.gdriveUrl)?String(stg.gdriveUrl).trim():'';
+    var gu=guBk || (bkGdriveUrlOk(guCur)?guCur:'') || bkGdriveMirrorUrl();
+    var gon=!!cur.gdriveOn;
+    if(guBk && ('gdriveOn' in stg)) gon=!!stg.gdriveOn;
     if(gu) nxt.gdriveUrl=gu;
-    if(gon) nxt.gdriveOn=true;
+    if(gon && gu) nxt.gdriveOn=true;
+    if(gu) bkGdriveMirrorSave(gu, gon && gu);
     if(tok) nxt.gdriveToken=tok;   /* 보안 키(토큰)는 백업 파일에 없으므로 지금 기기 값을 유지 */
     LS.set(BK_SCHED_KEY,nxt);
     BK.schedule=nxt;
@@ -17407,9 +17574,6 @@ function adminPanelsHTML(){
     +'<div class="switchrow" style="margin-top:8px"><div class="txt"><b>직원 오더 시 담당 휴대폰 번호 필수</b>'
     +'<span>켜면 직원 오더(서벙 음성 · 주문자 화면 · 카운터 오더)를 넣기 전에 담당 직원 번호를 받습니다. 누가 잘못 넣었는지 주방·카운터에서 바로 보입니다.</span></div>'
     +'<button class="switch'+(st.staffPhoneRequired?' on':'')+'" data-act="staffphonereq" aria-label="직원 오더 담당 휴대폰 필수"></button></div>'
-    +'<div class="switchrow" style="margin-top:8px"><div class="txt"><b>음료·주류 셀프 모드 (카운터 전용)</b>'
-    +'<span>켜면 음료·주류는 주문자·주방에서 빠지고 카운터에서만 붙입니다. 이 지점 QR 주문 화면에 바로 반영됩니다.</span></div>'
-    +'<button class="switch'+(st.drinkSelf?' on':'')+'" data-act="drinkself" aria-label="음료 셀프 모드"></button></div>'
     +'<div class="card" style="padding:10px 12px;margin-top:8px">'
     +'<div class="kv"><span class="k">QR 세션</span><span class="v mono">'+leftLabel(sessLeftMs())+' 남음</span></div>'
     +'<div class="kv"><span class="k">매장 인증</span><span class="v"><span class="badge '+guardState().cls+'">'+guardState().label+'</span></span></div>'
@@ -19435,6 +19599,8 @@ function handleClick(e){
   if(act==='backuprefresh'){ bkLoad(true); toast('백업 이력을 새로 불러왔습니다'); return; }
   if(act==='backuprestore'){ bkDoRestore(); return; }
   if(act==='backupcancel'){ BK.pend=null; BK.err=''; bkPaint(); toast('복구를 취소했습니다'); return; }
+  /* v20.91 · 🥩 카운터 확인 선택 탭 — 카운터 확인 올리기 / 바로 처리(확인 생략) */
+  if(act==='hallmode'){ hallModePick(el.dataset&&el.dataset.scope, v); return; }
   /* v20.87 · ☁️ 구글 드라이브 자동 백업 (Apps Script 웹 앱 URL) */
   if(act==='gdrivetoggle'){ bkGdriveToggle(); return; }
   if(act==='gdrivetest'){ bkGdriveTest(); return; }
@@ -19956,6 +20122,7 @@ function handleClick(e){
             credit:{kind:'credit',customer:'',phone:'',memo:''},prepaid:'',mgOpen:'',
             splitOn:false,splitAmt:'',splitPay:'카드',shortPay:'카드'};
     xtraReset();   /* v20.62 · #9576 새 테이블/새 추가는 0에서 시작 */
+    xtra.open=true;   /* v20.91 · 테이블 상세를 열면 메뉴 전체 펼치기 기본 ON (접고 싶을 때만 버튼으로 접음) */
     splitReset(Number(v));
     openSheet(tableSheetHTML(),'table'); return;
   }
@@ -20768,27 +20935,6 @@ function handleClick(e){
   if(act==='ctoreset'){ var ctab=ctOrder.table; ctOrderReset(ctab); renderCtOrderSheet(); return; }
   if(act==='ctosend'){ ctOrderSend(); return; }
 
-  /* v2 · 셀프 음료 카운터 전용 */
-  if(act==='dadd'){ drinkAdd(v); return; }
-  if(act==='dsub'){ drinkSub(v); return; }
-  if(act==='drinkself'){
-    var sds=storeById(ui.role==='admin'?ui.adminStore:ui.ctStore);
-    sds.drinkSelf=!sds.drinkSelf;
-    if(sds.drinkSelf&&(!sds.notice||!String(sds.notice.text||'').trim())){
-      sds.notice={on:true,text:DEFAULT_NOTICE};
-    }
-    /* 셀프 모드를 끄면 기본 셀프 안내는 함께 걷힌다(직접 쓴 공지는 그대로) */
-    if(!sds.drinkSelf&&sds.notice&&String(sds.notice.text||'').trim()===DEFAULT_NOTICE){
-      sds.notice.text='';
-    }
-    save('store',sds);
-    sanitizeCart();
-    if(ui.role==='admin') renderAdmin(); else renderCounter();
-    updateTabCount();
-    toast('음료·주류 셀프 모드 '+(sds.drinkSelf?'켬 · 카운터 전용':'끔 · 주문자·주방에 표시'),'ok');
-    return;
-  }
-
   /* v2 · 테이블 QR */
   if(act==='qrsheet'){ openSheet(qrSheetHTML(),'qr'); return; }
   if(act==='qrprint'){ openSheet(qrPrintHTML(),'qrprint'); return; }
@@ -21576,7 +21722,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.90', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.91', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -21609,6 +21755,7 @@ function boot(){
     /* v20.24 · #7920 대상이 '해당 기기'면 지정 시각이 지난 뒤 1일 1회 자동으로 기기 저장본 + 파일 저장 */
     try{ bkDeviceAutoCheck(); }catch(e){}
     try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} try{ bkDeviceAutoCheck(); }catch(e){} }, 60000); }catch(e){}
+    try{ setTimeout(bkGdriveBootHeal,1200); }catch(e){}   /* v20.91 · 서버 초기화 뒤 기기 미러 URL 자동 복원 */
   }
   if(brArg){
     var br2=storeMatchCode(brArg);

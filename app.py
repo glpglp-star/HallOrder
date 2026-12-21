@@ -2989,15 +2989,20 @@ def restore_into(c, rev, kinds, blobs, bills=None, want_seed=True, stg=None):
             cur["time"] = t
         if str(stg.get("target") or "") in ("drive", "server", "device"):
             cur["target"] = str(stg["target"])
-        # v20.87 · 구글 드라이브 자동 백업 설정(URL·토글)도 같이 복원한다 — 보안 키(토큰)는 백업에 없으므로 기존 유지
-        if "gdriveOn" in stg:
-            cur["gdriveOn"] = bool(stg.get("gdriveOn"))
+        # v20.91 · 🛡️ 백업·복구로 구글 드라이브 웹 앱 URL 이 사라지지 않는다.
+        #   · 백업에 유효한 URL 이 있으면 그 URL 로 복원(기존 규칙 유지)
+        #   · 백업에 URL 이 없거나 빈 값·형식 오류면 지금 서버의 gdriveUrl·gdriveOn 을 절대 지우지 않고 유지
+        #   · 삭제는 사용자가 화면에서 직접 지웠을 때(POST /api/backup/schedule 의 gdriveUrl:"")만 허용
+        gu_bk = ""
         if "gdriveUrl" in stg:
-            gu = str(stg.get("gdriveUrl") or "").strip()
-            if gu and gdrive_url_ok(gu):
-                cur["gdriveUrl"] = gu
-            elif not gu:
-                cur.pop("gdriveUrl", None)
+            gu_try = str(stg.get("gdriveUrl") or "").strip()
+            if gu_try and gdrive_url_ok(gu_try):
+                gu_bk = gu_try
+        if gu_bk:
+            cur["gdriveUrl"] = gu_bk
+            if "gdriveOn" in stg:
+                cur["gdriveOn"] = bool(stg.get("gdriveOn"))
+        # else — 백업에 유효한 URL 이 없으면 cur["gdriveUrl"]·cur["gdriveOn"] 을 그대로 둔다(절대 삭제하지 않음)
         set_state(c, SCHEDULE_KEY, dumps(_sched_stored(cur)))
         # v20.88 · 백업에 모든 설정(app)이 있으면 서버에도 되살린다(구버전 백업처럼 app 이 없으면 현재 설정 유지)
         app_in = stg.get("app") if isinstance(stg.get("app"), dict) else None
@@ -3037,11 +3042,15 @@ def api_backup_schedule_get():
         last_good = last_good if isinstance(last_good, dict) else None
         guard = state_json(c, GUARD_KEY, None)
         guard = guard if isinstance(guard, dict) and guard.get("skipped") else None
+        guest = _is_guest_req()
+        if guest:
+            # v20.91 · 손님 QR(?guest=1) 에는 구글 드라이브 URL·토큰·전송 상태를 절대 내려보내지 않는다
+            sched = dict((k, v) for k, v in sched.items() if not str(k).startswith("gdrive"))
         return jsonify(ok=True, schedule=sched,
                        last_backup_at=str(last.get("created_at_iso") or ""),
                        last_backup=last, snapshots=alive[:12],
                        last_good=last_good, guard=guard, protect=True,
-                       gdrive_last=state_json(c, GDRIVE_LAST_KEY, None),
+                       gdrive_last=(None if guest else state_json(c, GDRIVE_LAST_KEY, None)),
                        app_settings=app_settings_public(c),
                        targets=[{"id": k, "label": v} for k, v in BACKUP_TARGETS],
                        folder=os.path.basename(BACKUP_DIR), keep_days=BACKUP_KEEP_DAYS,
@@ -3071,6 +3080,8 @@ def api_backup_schedule_post():
                 return jsonify(ok=False, error="백업 대상은 drive · server · device 입니다"), 400
             cur["target"] = tg
         # v20.87 · 구글 드라이브 자동 백업 설정(Apps Script 웹 앱 URL · 토글 · 선택 보안 키)
+        # v20.91 · gdriveUrl:"" 로 명시 저장한 경우만 '사용자가 직접 지움'으로 보고 삭제를 허용한다
+        #          (복구 /api/restore 는 이 경로를 쓰지 않고 restore_into 에서 URL 을 보존한다)
         if "gdriveUrl" in d:
             gu = str(d.get("gdriveUrl") or "").strip()
             if gu and not gdrive_url_ok(gu):
@@ -3078,6 +3089,8 @@ def api_backup_schedule_post():
             cur["gdriveUrl"] = gu
         if "gdriveOn" in d:
             cur["gdriveOn"] = bool(d.get("gdriveOn"))
+        if not str(cur.get("gdriveUrl") or "").strip():
+            cur.pop("gdriveOn", None)   # URL 이 없으면 토글도 함께 끈다(쓸모 없는 ON 방지)
         if "gdriveToken" in d:
             cur["gdriveToken"] = str(d.get("gdriveToken") or "").strip()[:200]
         cur = _norm_schedule(cur)
