@@ -4160,7 +4160,7 @@ function ageBadgeHTML(iso){
 function sum(list,fn){ return list.reduce(function(a,x){ return a+fn(x); },0); }
 
 /* ═════════════════════ storage ═════════════════════ */
-var K={ menu:'hos.menu', mitem:'hos.mitem.', store:'hos.store.', order:'hos.order.', extra:'hos.extra.', settle:'hos.settle.', meta:'hos.meta.', pin:'hos.pin.', qr:'hos.qr_started_at', seed:'hos.seed.v1', ui:'hos.ui.v1' };
+var K={ menu:'hos.menu', mitem:'hos.mitem.', store:'hos.store.', order:'hos.order.', extra:'hos.extra.', settle:'hos.settle.', meta:'hos.meta.', pin:'hos.pin.', qr:'hos.qr_started_at', seed:'hos.seed.v1', ui:'hos.ui.v1', ctZero:'hos.ctShowZero' };
 /* v10 · 저장 훅: 서버 모드일 때만 "무엇이 바뀌었는지"를 동기화 큐에 넣는다(로컬 모드는 예전과 똑같이 동작) */
 var LS_HOOK=null;
 var LS={
@@ -11059,12 +11059,24 @@ function xtraReset(){
   xtra.qty=1;
 }
 function xQtyOfTable(name,price){ return xSessQty(name,price); }
+/* v20.93 · 카운터 메뉴 추가 — 0원 메뉴(김치 추가·파절이·고추마늘 등) 표시 토글.
+   기기별 localStorage(hos.ctShowZero) · 기본 false(숨김) = 금액(단가 > 0)이 있는 메뉴만 보인다.
+   주문자(서빙)·손님 QR·주방·관리자 메뉴 관리의 메뉴판에는 영향 없음(항상 0원 메뉴 그대로 표시). */
+function ctShowZero(){ return LS.get(K.ctZero,false)===true; }
+function counterMenuSeq(){
+  var z=ctShowZero();
+  return menuSeq().filter(function(m){ return z || (Number(m&&m.price)||0)>0; });
+}
+function ctZeroToggleHTML(){
+  var z=ctShowZero();
+  return '<button class="btn tiny'+(z?' primary':'')+'" data-act="ctzero" aria-pressed="'+(z?'true':'false')+'" aria-label="카운터 메뉴 추가 0원 메뉴 표시 전환" title="0원 메뉴(김치 추가·파절이 등)를 메뉴 추가 목록에 표시하거나 숨깁니다">'+(z?'0원 표시':'0원 숨김')+'</button>';
+}
 function xTilesHTML(){
-  var cats=[];
-  menuSeq().forEach(function(m){ if(cats.indexOf(m.cat)<0) cats.push(m.cat); });
-  if(!cats.length) return '<p class="hint">메뉴가 없습니다 · 관리자에서 메뉴를 먼저 추가해 주세요</p>';
+  var cats=[], paid=counterMenuSeq();
+  paid.forEach(function(m){ if(cats.indexOf(m.cat)<0) cats.push(m.cat); });
+  if(!cats.length) return '<p class="hint">금액이 있는 메뉴가 없습니다 · 관리자에서 메뉴를 먼저 추가해 주세요</p>';
   return cats.map(function(c){
-    var list=menuSeq().filter(function(m){ return m.cat===c; });
+    var list=paid.filter(function(m){ return m.cat===c; });
     return '<div class="xgroup"><div class="xg-l">'+esc(c)+'<i></i></div><div class="xtiles">'
       +list.map(function(m){
           var q=xQtyOfTable(m.name,m.price);
@@ -11076,7 +11088,7 @@ function xTilesHTML(){
   }).join('');
 }
 function xPickerHTML(){
-  var opts=menuSeq().filter(function(m){ return !m.soldout; }).map(function(m){
+  var opts=counterMenuSeq().filter(function(m){ return !m.soldout; }).map(function(m){
     return '<option value="'+m.id+'"'+(xtra.pick===m.id?' selected':'')+'>'+esc(m.name)+' · '+num(m.price)+'원</option>';
   }).join('');
   var m=xtra.pick?menuById(xtra.pick):null;
@@ -11338,7 +11350,8 @@ function tableSheetHTML(){
        주문 건별 항목·메모·−/+ 조정이 필요할 때만 맨 아래 '📋 주방 주문 상세'를 펼친다(펼침 상태는 폴링에도 유지). */
 
     +'<div class="sec-block"><div class="sb-head"><b>카운터 추가</b><span class="badge '+(d.extras.length?'warn':'')+'">'+num(d.extras.length)+'건</span>'
-    +'<button class="btn tiny'+(xtra.open?' primary':'')+'" data-act="xtoggle" aria-expanded="'+(xtra.open?'true':'false')+'">'+(xtra.open?'메뉴 전체 접기':'메뉴 전체 펼치기')+'</button></div>'
+    +ctZeroToggleHTML()
+    +'<button class="btn tiny'+(xtra.open?' primary':'')+'" data-act="xtoggle" aria-expanded="'+(xtra.open?'true':'false')+'" style="margin-left:4px">'+(xtra.open?'메뉴 전체 접기':'메뉴 전체 펼치기')+'</button></div>'
     +(!xtra.open
       ? '<div class="xquick" id="xQuick"><div class="xq-head"><b>메뉴판에 없는 항목 · 빠른 추가</b><span class="badge">1초 추가</span></div>'
         +'<div class="add-row xq-row">'
@@ -13338,8 +13351,8 @@ function ctQtyOf(mid){
   return 0;
 }
 /* 메뉴를 터치해 바로 담는 타일 목록 — 주문자 메뉴판과 같은 sortOrder 순서 */
-function menuTilesHTML(act,qtyFn){
-  return menuSeq().filter(function(m){ return !m.soldout; }).map(function(m){
+function menuTilesHTML(act,qtyFn,list){
+  return (list||menuSeq()).filter(function(m){ return !m.soldout; }).map(function(m){
     var q=qtyFn?qtyFn(m.id):0;
     return '<button class="mtile'+(q?' on':'')+'" data-act="'+act+'" data-v="'+m.id+'">'
       +'<span class="nm">'+esc(m.name)+'</span><span class="pr">'+num(m.price)+'</span>'
@@ -13355,7 +13368,8 @@ function ctOrderSheetHTML(){
   tl.forEach(function(t){
     tbls+='<button class="chip tbl'+(t===ctOrder.table?' on':'')+'" data-act="ctotable" data-v="'+t+'">'+t+'</button>';
   });
-  var menuOpts=menuSeq().filter(function(m){ return !m.soldout; }).map(function(m){
+  /* v20.93 · 카운터 새 주문 추가 — 기본은 금액 있는 메뉴만(0원 숨김) · 상단 토글로 0원 표시 전환 */
+  var menuOpts=counterMenuSeq().filter(function(m){ return !m.soldout; }).map(function(m){
     return '<option value="'+m.id+'">'+esc(m.name)+' · '+num(m.price)+'원'+(isDrinkItem(m)?' (음료)':'')+'</option>';
   }).join('');
   var lines=ctOrder.lines.map(function(l,i){
@@ -13377,8 +13391,9 @@ function ctOrderSheetHTML(){
     +(ctOrder.lines.length?'<button class="btn tiny" data-act="ctoreset" style="margin-left:auto">비우기</button>':'')+'</div>'
     +hallConfirmTabsHTML(ctOrder.hallMode,'cto', ctOrderHasHallItems())
     +'</div>'
-    +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">터치해서 담기</span></div>'
-    +'<div class="mtiles">'+menuTilesHTML('ctoadd',ctQtyOf)+'</div>'
+    +'<div class="sec-block"><div class="sb-head"><b>메뉴 담기</b><span class="badge">터치해서 담기</span>'
+    +ctZeroToggleHTML()+'</div>'
+    +'<div class="mtiles">'+menuTilesHTML('ctoadd',ctQtyOf,counterMenuSeq())+'</div>'
     +'<p class="hint" style="margin-top:7px">− 로 수량을 줄여 0개가 되면 목록에서 자동으로 빠집니다.</p>'
     +'<select class="input" data-act="ctomenu" style="margin-top:8px;height:38px;font-size:12.5px"><option value="">목록에서 고르기…</option>'+menuOpts+'</select>'
     +'</div>'
@@ -20153,6 +20168,15 @@ function handleClick(e){
     toast(xtra.open?'메뉴 전체 펼치기 · 타일을 누르면 1개씩 추가':'메뉴 선택형으로 접었습니다');
     return;
   }
+  /* v20.93 · 카운터 메뉴 추가 0원 메뉴 표시/숨김 토글 — 기기(localStorage hos.ctShowZero)에 저장 */
+  if(act==='ctzero'){
+    var zOn=!ctShowZero();
+    LS.set(K.ctZero,zOn);
+    if(!zOn && xtra.pick){ var zpk=menuById(xtra.pick); if(zpk && !((Number(zpk.price)||0)>0)){ xtra.pick=''; xtra.qty=1; } }
+    if(sheetKind==='ctorder') renderCtOrderSheet(); else renderTableSheet();
+    toast(zOn?'0원 메뉴도 함께 표시합니다':'0원 메뉴를 숨깁니다 · 금액 있는 메뉴만');
+    return;
+  }
   if(act==='xaddmenu'){
     if(ui.guest) return;
     if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 카운터 항목 추가 차단 */
@@ -21712,7 +21736,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.92', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.93', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
