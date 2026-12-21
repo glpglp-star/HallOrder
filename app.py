@@ -43,6 +43,7 @@ import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
+from urllib.parse import urlsplit
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
@@ -2287,6 +2288,108 @@ LAST_GOOD_KEY = "backup_last_good"
 GUARD_KEY = "backup_guard"
 LAST_GOOD_FILE = "last-good.json"   # backups/ 폴더 안 전용 슬롯 — prune_backups 대상이 아니다
 DEFAULT_SCHEDULE = {"on": True, "time": "04:00", "target": "drive"}
+# v20.87 · ☁️ 구글 드라이브 자동 백업 — Apps Script 웹 앱 URL 로 백업 JSON 을 POST 전송(서버 중계 · CORS 우회)
+GDRIVE_LAST_KEY = "backup_gdrive_last"
+GDRIVE_PREFIX = "https://script.google.com/macros/s/"
+GDRIVE_TIMEOUT = 15
+GDRIVE_URL_RE = re.compile(r"^/macros/s/[A-Za-z0-9_\-]{8,}/exec$")
+
+
+def gdrive_url_ok(url):
+    """v20.87 · SSRF 방지 — 공식 Google Apps Script 웹 앱 배포 주소만 허용한다.
+
+    https://script.google.com/macros/s/<배포ID>/exec (뒤에 ?query 는 허용) 만 통과.
+    http:// · localhost · 다른 도메인 · userinfo · 포트 · 다른 경로(.. 포함) 는 모두 거부."""
+    if not isinstance(url, str):
+        return False
+    u = url.strip()
+    if not u or len(u) > 600:
+        return False
+    if not u.startswith(GDRIVE_PREFIX):
+        return False
+    if any(ch.isspace() for ch in u) or ".." in u or "\\" in u:
+        return False
+    try:
+        sp = urlsplit(u)
+    except Exception:
+        return False
+    if sp.scheme != "https" or (sp.hostname or "").lower() != "script.google.com":
+        return False
+    if sp.username is not None or sp.password is not None or sp.port is not None:
+        return False
+    if not GDRIVE_URL_RE.match(sp.path or ""):
+        return False
+    return True
+
+
+def gdrive_post_json(url, payload, token="", timeout=None):
+    """v20.87 · Apps Script 웹 앱으로 백업 JSON(+선택 토큰)을 POST 한다.
+
+    Content-Type: text/plain 으로 보내면 Apps Script 가 바로 읽고, 302 리다이렉트는
+    urllib(_urlopen) 이 자동으로 따라간다(302 → GET).
+    반환: {ok, status, json, text, file} — 실패는 예외로 올린다."""
+    body = {"backup": payload}
+    if token:
+        body["token"] = str(token)
+    data = json.dumps(body, ensure_ascii=False).encode("utf-8")
+    req = urllib.request.Request(url, data=data, headers={
+        "Content-Type": "text/plain;charset=utf-8",
+        "User-Agent": "hall-order-backup/1.0",
+    })
+    opener = _urlopen
+    with opener(req, timeout=timeout or GDRIVE_TIMEOUT) as r:
+        status = getattr(r, "status", None) or getattr(r, "code", None) or 200
+        raw = r.read() or b""
+    text = raw.decode("utf-8", "replace") if isinstance(raw, (bytes, bytearray)) else str(raw or "")
+    js = None
+    try:
+        js = json.loads(text or "{}")
+    except Exception:
+        js = None
+    if int(status) >= 300:
+        raise ValueError("구글 드라이브 스크립트가 HTTP %s 로 응답했습니다" % status)
+    if isinstance(js, dict) and js.get("ok") is False:
+        raise ValueError(str(js.get("error") or "구글 드라이브 스크립트가 거부했습니다"))
+    file_out = ""
+    if isinstance(js, dict):
+        file_out = str(js.get("file") or js.get("name") or "")
+    return {"ok": True, "status": int(status), "json": js if isinstance(js, dict) else None,
+            "text": text[:300], "file": file_out}
+
+
+def gdrive_set_last(c, rec):
+    """마지막 구글 드라이브 전송 결과를 state 에 남긴다(rev 를 올리지 않는다)."""
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            set_state(c, GDRIVE_LAST_KEY, dumps(rec))
+            c.commit()
+        except Exception:
+            c.rollback()
+            raise
+    except Exception:
+        pass
+
+
+def gdrive_send_payload(c, payload, schedule=None, reason="manual"):
+    """스케줄의 gdriveUrl/gdriveToken 으로 백업 JSON 을 Apps Script 웹 앱으로 전송하고 결과를 돌려준다."""
+    sched = schedule if isinstance(schedule, dict) else backup_schedule(c)
+    url = str(sched.get("gdriveUrl") or "").strip()
+    token = str(sched.get("gdriveToken") or "").strip()
+    rec = {"ok": False, "at": now_iso(), "error": "", "file": "", "status": 0, "reason": reason}
+    if not gdrive_url_ok(url):
+        rec["error"] = "구글 드라이브 웹 앱 URL 이 없거나 올바르지 않습니다"
+    else:
+        try:
+            res = gdrive_post_json(url, payload, token)
+            rec["ok"] = True
+            rec["status"] = int(res.get("status") or 200)
+            js = res.get("json") if isinstance(res.get("json"), dict) else {}
+            rec["file"] = str(res.get("file") or js.get("file") or js.get("name") or "")
+        except Exception as e:
+            rec["error"] = _err_text(e)
+    gdrive_set_last(c, rec)
+    return rec
 
 
 def hhmm(value):
@@ -2318,17 +2421,57 @@ def backup_folder():
     return BACKUP_DIR
 
 
-def backup_schedule(c):
+def _norm_schedule(d):
+    """v20.87 · 스케줄 dict 정규화. gdrive 필드는 값이 있을 때만 넣는다(기존 3필드 형식과 호환)."""
     out = dict(DEFAULT_SCHEDULE)
+    d = d if isinstance(d, dict) else {}
+    if "on" in d:
+        out["on"] = bool(d.get("on"))
+    t = hhmm(d.get("time"))
+    if t:
+        out["time"] = t
+    if str(d.get("target") or "") in ("drive", "server", "device"):
+        out["target"] = str(d["target"])
+    gu = str(d.get("gdriveUrl") or "").strip()[:600]
+    gk = str(d.get("gdriveToken") or "").strip()[:200]
+    if gu:
+        out["gdriveUrl"] = gu
+    if d.get("gdriveOn"):
+        out["gdriveOn"] = True
+    if gk:
+        out["gdriveToken"] = gk
+    return out
+
+
+def backup_schedule(c):
     d = state_json(c, SCHEDULE_KEY, None)
-    if isinstance(d, dict):
-        if "on" in d:
-            out["on"] = bool(d.get("on"))
-        t = hhmm(d.get("time"))
-        if t:
-            out["time"] = t
-        if str(d.get("target") or "") in ("drive", "server", "device"):
-            out["target"] = str(d["target"])
+    return _norm_schedule(d if isinstance(d, dict) else {})
+
+
+def backup_settings_public(schedule=None):
+    """v20.87 · 백업 파일 backupSettings — on/time/target + gdriveUrl/gdriveOn(설정된 경우만).
+
+    보안 키(gdriveToken)는 백업 파일에 담지 않는다."""
+    s = _norm_schedule(schedule if isinstance(schedule, dict) else {})
+    out = {"on": bool(s.get("on")), "time": s.get("time") or "04:00", "target": s.get("target") or "drive"}
+    gu = str(s.get("gdriveUrl") or "").strip()
+    if gu or s.get("gdriveOn"):
+        out["gdriveOn"] = bool(s.get("gdriveOn"))
+        out["gdriveUrl"] = gu
+    return out
+
+
+def _sched_stored(s):
+    """state 에 저장할 모양 — 값이 있는 필드만 남긴다(gdriveUrl/gdriveOn/gdriveToken)."""
+    out = {"on": bool(s.get("on")), "time": s.get("time") or "04:00", "target": s.get("target") or "drive"}
+    gu = str(s.get("gdriveUrl") or "").strip()[:600]
+    gk = str(s.get("gdriveToken") or "").strip()[:200]
+    if gu:
+        out["gdriveUrl"] = gu
+    if s.get("gdriveOn"):
+        out["gdriveOn"] = True
+    if gk:
+        out["gdriveToken"] = gk
     return out
 
 
@@ -2339,6 +2482,9 @@ def build_backup(c, schedule=None):
         data[kind] = all_of(c, kind)
     for row in c.execute("SELECT key,mime,data FROM blobs ORDER BY key"):
         blobs[row["key"]] = {"mime": row["mime"] or "image/jpeg", "data": row["data"]}
+    if not isinstance(schedule, dict):
+        schedule = backup_schedule(c)
+    schedule_public = backup_settings_public(schedule)   # v20.87 · gdriveUrl/gdriveOn 포함(보안 키 토큰은 제외)
     return {
         "version": BACKUP_VERSION,
         "app": "hall-order-saas",
@@ -2349,8 +2495,8 @@ def build_backup(c, schedule=None):
         "data": data,
         "blobs": blobs,
         "billing": billing_events_list(c, BILLING_KEEP),
-        "backupSettings": dict(schedule if isinstance(schedule, dict) else backup_schedule(c)),
-        "settings": {"backup": dict(schedule if isinstance(schedule, dict) else backup_schedule(c))},
+        "backupSettings": dict(schedule_public),
+        "settings": {"backup": dict(schedule_public)},
     }
 
 
@@ -2499,6 +2645,14 @@ def run_backup(reason="manual"):
         if promote:
             try:
                 save_last_good(payload)
+            except Exception:
+                pass
+        # v20.87 · 자동·수동 백업 직후 구글 드라이브에도 전송(켜져 있고 URL 이 있을 때만 · 복구 전 스냅샷 제외)
+        if reason in ("auto", "manual", "download") and schedule.get("gdriveOn") and str(schedule.get("gdriveUrl") or "").strip():
+            try:
+                grec = gdrive_send_payload(c, payload, schedule, reason)
+                info["gdrive"] = {"ok": bool(grec.get("ok")), "at": grec.get("at") or "",
+                                  "file": grec.get("file") or "", "error": grec.get("error") or ""}
             except Exception:
                 pass
         prune_backups()
@@ -2726,7 +2880,16 @@ def restore_into(c, rev, kinds, blobs, bills=None, want_seed=True, stg=None):
             cur["time"] = t
         if str(stg.get("target") or "") in ("drive", "server", "device"):
             cur["target"] = str(stg["target"])
-        set_state(c, SCHEDULE_KEY, dumps(cur))
+        # v20.87 · 구글 드라이브 자동 백업 설정(URL·토글)도 같이 복원한다 — 보안 키(토큰)는 백업에 없으므로 기존 유지
+        if "gdriveOn" in stg:
+            cur["gdriveOn"] = bool(stg.get("gdriveOn"))
+        if "gdriveUrl" in stg:
+            gu = str(stg.get("gdriveUrl") or "").strip()
+            if gu and gdrive_url_ok(gu):
+                cur["gdriveUrl"] = gu
+            elif not gu:
+                cur.pop("gdriveUrl", None)
+        set_state(c, SCHEDULE_KEY, dumps(_sched_stored(cur)))
     saved.append({"kind": "restore", "id": "all", "blobs": nblob,
                   "counts": dict((k, len(v)) for k, v in kinds.items())})
     # v20.80 · 복구가 끝났으니 빈 DB 보호 경고를 지운다 — 다음 자동 백업은 정상으로 다시 진행된다
@@ -2761,6 +2924,7 @@ def api_backup_schedule_get():
                        last_backup_at=str(last.get("created_at_iso") or ""),
                        last_backup=last, snapshots=alive[:12],
                        last_good=last_good, guard=guard, protect=True,
+                       gdrive_last=state_json(c, GDRIVE_LAST_KEY, None),
                        targets=[{"id": k, "label": v} for k, v in BACKUP_TARGETS],
                        folder=os.path.basename(BACKUP_DIR), keep_days=BACKUP_KEEP_DAYS,
                        now_iso=now_iso())
@@ -2788,9 +2952,20 @@ def api_backup_schedule_post():
             if tg not in ("drive", "server", "device"):
                 return jsonify(ok=False, error="백업 대상은 drive · server · device 입니다"), 400
             cur["target"] = tg
+        # v20.87 · 구글 드라이브 자동 백업 설정(Apps Script 웹 앱 URL · 토글 · 선택 보안 키)
+        if "gdriveUrl" in d:
+            gu = str(d.get("gdriveUrl") or "").strip()
+            if gu and not gdrive_url_ok(gu):
+                return jsonify(ok=False, error="구글 드라이브 웹 앱 URL 은 https://script.google.com/macros/s/.../exec 형식만 사용할 수 있습니다"), 400
+            cur["gdriveUrl"] = gu
+        if "gdriveOn" in d:
+            cur["gdriveOn"] = bool(d.get("gdriveOn"))
+        if "gdriveToken" in d:
+            cur["gdriveToken"] = str(d.get("gdriveToken") or "").strip()[:200]
+        cur = _norm_schedule(cur)
         c.execute("BEGIN IMMEDIATE")
         try:
-            set_state(c, SCHEDULE_KEY, dumps(cur))
+            set_state(c, SCHEDULE_KEY, dumps(_sched_stored(cur)))
             c.commit()
         except Exception:
             c.rollback()
@@ -2803,6 +2978,35 @@ def api_backup_schedule_post():
         out["backup"] = info
         out["last_backup_at"] = info.get("created_at_iso")
     return jsonify(out)
+
+
+@app.post("/api/backup/gdrive")
+def api_backup_gdrive():
+    """v20.87 · ☁️ 구글 드라이브(Apps Script 웹 앱)로 백업 JSON 을 서버 중계로 전송한다(CORS 우회).
+
+    body: {url?, token?, test?} — url 은 https://script.google.com/macros/s/<배포ID>/exec 만 허용(SSRF 방지).
+    돌려줌: {ok, gdrive:{ok, at, file, error, status}, counts}
+    """
+    if _is_guest_req():
+        return jsonify(ok=False, error="손님 화면에서는 사용할 수 없습니다"), 403
+    d = body()
+    c = db()
+    try:
+        init_db(c)
+        sched = backup_schedule(c)
+        url = str(d.get("url") if d.get("url") is not None else sched.get("gdriveUrl") or "").strip()
+        token = str(d.get("token") if d.get("token") is not None else sched.get("gdriveToken") or "").strip()
+        if not gdrive_url_ok(url):
+            return jsonify(ok=False, error="구글 드라이브 웹 앱 URL 은 https://script.google.com/macros/s/.../exec 형식만 사용할 수 있습니다"), 400
+        payload = build_backup(c, sched)
+        rec = gdrive_send_payload(c, payload, {"gdriveUrl": url, "gdriveToken": token, "gdriveOn": True},
+                                  reason=("test" if d.get("test") else "relay"))
+        if not rec.get("ok"):
+            return jsonify(ok=False, error=rec.get("error") or "구글 드라이브로 전송하지 못했습니다",
+                           gdrive=rec), 502
+        return jsonify(ok=True, gdrive=rec, file=rec.get("file") or "", counts=payload.get("counts") or {})
+    finally:
+        c.close()
 
 
 # ────────────────────────────────────────────────────────────

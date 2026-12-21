@@ -3375,6 +3375,10 @@ html[data-screen-size="4"] .storecards,html[data-screen-size="5"] .storecards{gr
 .screensz-btn.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
 .screensz-btn.on small{color:var(--pine-ink);opacity:.85}
 .stgscreen{margin:2px 0 8px;padding:10px 11px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+/* v20.87 · ☁️ 구글 드라이브 자동 백업 카드 — Code.gs 코드 보기 */
+.gdcode{margin-top:8px;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:6px 9px}
+.gdcode summary{cursor:pointer;font-size:11.5px;font-weight:800;color:var(--muted)}
+.gdcode pre{margin:6px 0 0;max-height:220px;overflow:auto;font-family:var(--mono);font-size:10.5px;line-height:1.45;white-space:pre;color:var(--ink)}
 @media (max-width:360px){ .screensz-btns{grid-template-columns:repeat(3,minmax(0,1fr))} }
 /* v20.87 · 최종관리자 탭의 .viewhead(제목·🔍 설정 찾기 버튼)가 admin-mode 에서도 보이게 —
    v17 규칙(body.admin-mode #v-admin .viewhead{display:none!important}) 때문에 실제 브라우저에서
@@ -13414,17 +13418,36 @@ var BK_HIST_KEY='hos.backup.history';
 var BK_KINDS=['stores','menus','orders','extras','settles','meta'];
 var BK={ loaded:false, loading:false, busy:false, err:'', ok:'',
          schedule:{on:true,time:'04:00',target:'drive'}, lastAt:'', snaps:[], pend:null,
-         lastGood:null, guard:null, deviceGuard:null };
+         lastGood:null, guard:null, deviceGuard:null,
+         gdriveLast:null, gdriveBusy:false, gdriveErr:'', gdriveOk:'' };
+var BK_GDRIVE_LAST_KEY='hos.backup.gdrive.last';
 var BK_CLOUD='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 9.4a3.6 3.6 0 0 1 .6 8.6"/><path d="M12 12.4V19M9.4 16.4 12 19l2.6-2.6"/></svg>';
 function bkServer(){ return svrOn(); }
+/* v20.87 · 백업 설정(공개용) — on/time/target + 구글 드라이브 gdriveUrl/gdriveOn(설정된 경우만) · 보안 키(토큰)는 제외.
+   gdrive 필드를 설정하지 않았으면 예전 그대로 { on, time, target } 3필드만 돌려준다(구버전 형식 호환). */
 function bkSchedule(){
-  if(bkServer()) return BK.schedule||{on:true,time:'04:00',target:'drive'};
-  var s=LS.get(BK_SCHED_KEY,null);
-  if(s&&typeof s==='object') return {on:!!s.on,time:s.time||'04:00',target:s.target||'drive'};
-  return {on:true,time:'04:00',target:'drive'};
+  var s=null;
+  if(bkServer()){ s=BK.schedule||{}; }
+  else { var l=LS.get(BK_SCHED_KEY,null); s=(l&&typeof l==='object')?l:{}; }
+  var out={ on:('on' in s)?!!s.on:true, time:s.time||'04:00', target:s.target||'drive' };
+  var gu=String(s.gdriveUrl||'').trim();
+  if(gu) out.gdriveUrl=gu;
+  if(s.gdriveOn) out.gdriveOn=true;
+  return out;
+}
+function bkGdriveToken(){
+  if(bkServer()) return String((BK.schedule&&BK.schedule.gdriveToken)||'');
+  var l=LS.get(BK_SCHED_KEY,null);
+  return (l&&typeof l==='object')?String(l.gdriveToken||''):'';
+}
+function bkGdriveUrlOk(u){
+  u=String(u||'').trim();
+  if(!u||u.length>600||/\s/.test(u)||u.indexOf('..')>=0) return false;
+  return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_\-]{8,}\/exec(\?[^\s]*)?$/.test(u);
 }
 function bkTargetLabel(t){ return t==='server'?'서버 로컬 스냅샷':(t==='device'?'📱 해당 기기':'Google Drive'); }
-/* v20.82 · 백업 파일에 담긴 백업 설정(backupSettings 우선 · 옛 파일은 settings.backup) — 민감 정보 없이 on/time/target 만 */
+/* v20.82 · 백업 파일에 담긴 백업 설정(backupSettings 우선 · 옛 파일은 settings.backup) — on/time/target
+   + v20.87 · 구글 드라이브 gdriveUrl/gdriveOn 이 있으면 같이 읽는다(보안 키 토큰은 백업 파일에 담지 않는다) */
 function bkBackupSettingsOf(obj){
   if(!obj||typeof obj!=='object') return null;
   var b=obj.backupSettings;
@@ -13432,14 +13455,25 @@ function bkBackupSettingsOf(obj){
   if(!b||typeof b!=='object') return null;
   var t=String(b.time||'04:00').slice(0,5);
   if(!/^[0-9]{2}:[0-9]{2}$/.test(t)) t='04:00';
-  return { on:!!b.on, time:t, target:(b.target==='server'?'server':(b.target==='device'?'device':'drive')) };
+  var out={ on:!!b.on, time:t, target:(b.target==='server'?'server':(b.target==='device'?'device':'drive')) };
+  var gu=String(b.gdriveUrl||'').trim().slice(0,600);
+  if(gu) out.gdriveUrl=gu;
+  if(b.gdriveOn!==undefined) out.gdriveOn=!!b.gdriveOn;
+  return out;
 }
 /* v20.82 · 복구 후 백업 설정을 현재 기기·화면에 반영하고 자동 백업 스케줄러를 새 설정으로 즉시 재적용 */
 function bkApplyRestoredSettings(obj){
   var bs=bkBackupSettingsOf(obj);
   if(!bs) return false;   /* 구버전 백업 — 현재 기기 설정을 덮어쓰지 않는다 */
-  if(!bkServer()){ try{ LS.set(BK_SCHED_KEY,bs); }catch(e){} }
-  BK.schedule=bs; BK.loaded=true;
+  var cur=bkSchedule(), tok=bkGdriveToken();
+  var nxt={ on:bs.on, time:bs.time, target:bs.target };
+  var gu=('gdriveUrl' in bs)?bs.gdriveUrl:(cur.gdriveUrl||'');
+  var gon=('gdriveOn' in bs)?!!bs.gdriveOn:!!cur.gdriveOn;
+  if(gu) nxt.gdriveUrl=gu;
+  if(gon) nxt.gdriveOn=true;
+  if(tok) nxt.gdriveToken=tok;   /* 보안 키는 백업에 없으므로 지금 기기 값을 그대로 유지 */
+  if(!bkServer()){ try{ LS.set(BK_SCHED_KEY,nxt); }catch(e){} }
+  BK.schedule=nxt; BK.loaded=true;
   try{ bkPaint(); }catch(e){}
   try{ bkDeviceAutoCheck(); }catch(e){}
   return true;
@@ -13447,7 +13481,8 @@ function bkApplyRestoredSettings(obj){
 function bkBackupSettingsLineHTML(obj){
   var bs=bkBackupSettingsOf(obj);
   if(!bs) return '<span class="bc-meta">⚙️ 백업 설정 없음 · 지금 이 기기의 백업 설정을 그대로 유지합니다</span>';
-  return '<span class="bc-meta">⚙️ 백업 설정 포함 · '+(bs.on?('자동 백업 ON · 매일 '+esc(bs.time)):'자동 백업 OFF')+' · '+esc(bkTargetLabel(bs.target))+'</span>';
+  var gd=(bs.gdriveUrl||bs.gdriveOn)?(' · ☁️ 구글 드라이브 '+(bs.gdriveOn?'전송 ON':'전송 OFF')+(bs.gdriveUrl?' (Apps Script)':'')):'';
+  return '<span class="bc-meta">⚙️ 백업 설정 포함 · '+(bs.on?('자동 백업 ON · 매일 '+esc(bs.time)):'자동 백업 OFF')+' · '+esc(bkTargetLabel(bs.target))+esc(gd)+'</span>';
 }
 function bkWhen(iso){
   if(!iso) return '아직 없음';
@@ -13502,6 +13537,7 @@ function bkLoadLocal(){
   BK.snaps=(h&&h.length)?h:[];
   BK.lastAt=(BK.snaps[0]&&BK.snaps[0].created_at_iso)||'';
   try{ BK.deviceGuard=deviceGuardRead(); }catch(e){}
+  try{ BK.gdriveLast=LS.get(BK_GDRIVE_LAST_KEY,null)||null; }catch(e){}
 }
 function bkLoad(force){
   if(BK.loading) return;
@@ -13513,11 +13549,14 @@ function bkLoad(force){
       .then(function(d){
         BK.loading=false; BK.loaded=true;
         if(d&&d.ok){
-          if(d.schedule) BK.schedule={on:!!d.schedule.on,time:d.schedule.time||'04:00',target:d.schedule.target||'drive'};
+          if(d.schedule) BK.schedule={on:!!d.schedule.on,time:d.schedule.time||'04:00',target:d.schedule.target||'drive',
+                                      gdriveOn:!!d.schedule.gdriveOn,gdriveUrl:String(d.schedule.gdriveUrl||''),
+                                      gdriveToken:String(d.schedule.gdriveToken||'')};
           BK.lastAt=d.last_backup_at||'';
           BK.snaps=d.snapshots||[];
           BK.lastGood=d.last_good||null;
           BK.guard=d.guard||null;
+          BK.gdriveLast=d.gdrive_last||null;
         }
         try{ BK.deviceGuard=deviceGuardRead(); }catch(e){}
         bkPaint();
@@ -13685,7 +13724,177 @@ function bkRestHTML(){
   var card4='<div class="sec-title">④ 최근 백업 이력 <span class="n">'+((BK.snaps&&BK.snaps.length)?BK.snaps.length+'건':'없음')+'</span></div>'
     +'<div class="bkcard">'+bkHistoryHTML(BK.snaps)+'</div>';
 
-  return card2+card2b+card3+card4;
+  return bkGdriveHTML()+card2+card2b+card3+card4;
+}
+/* ═════════════════════ v20.87 · ☁️ 구글 드라이브 자동 백업 (Apps Script 웹 앱 URL 방식)
+   · 관리자가 Apps Script 배포 주소(https://script.google.com/macros/s/<ID>/exec)를 앱에 붙여넣으면
+     서버(/api/backup/gdrive 중계 · CORS 우회)가 build_backup() JSON 을 그 웹 앱으로 POST 전송한다.
+   · 자동 백업 스케줄의 gdriveOn 이 켜져 있으면 ① 매일 자동 백업 · ② 수동 백업(다운로드·run_now) 직후에도 전송한다.
+   · 선택 보안 키(토큰)는 서버 스케줄에만 두고 backupSettings(백업 파일)에는 담지 않는다.
+   · 손님 앱(guestAppNow)에서는 카드·버튼·입력·실행을 모두 막는다. */
+var GDRIVE_CODE_LINES=[
+"/***** HallOrder 백업 — Google Apps Script (Code.gs) *****",
+"   설치 3줄:",
+"   1) script.google.com → 새 프로젝트 → 이 코드를 Code.gs 에 붙여넣기 → 저장",
+"   2) (권장) 아래 TOKEN 을 앱의 '보안 키(토큰)' 칸과 같은 값으로 바꾸기 · '' 이면 토큰 검사 안 함",
+"   3) 배포 → 새 배포 → 웹 앱 · 실행: 나 · 액세스: 모든 사용자(Anyone) → 나온 .../exec 주소를 앱 URL 칸에 붙여넣기",
+"*/",
+"var FOLDER_NAME = 'HallOrder-백업';",
+"var TOKEN = '';   // ← 원하면 앱의 '보안 키(토큰)' 칸과 같은 값으로 바꾸세요",
+"",
+"function doPost(e) {",
+"  try {",
+"    var body = JSON.parse((e && e.postData && e.postData.contents) || '{}');",
+"    if (TOKEN && String(body.token || '') !== TOKEN) {",
+"      return out({ ok: false, error: '보안 키(토큰)가 맞지 않습니다' });",
+"    }",
+"    var backup = body.backup || body;",
+"    if (!backup || !backup.data) return out({ ok: false, error: '백업 데이터(data)가 없습니다' });",
+"    var folder = getFolder_(FOLDER_NAME);",
+"    var iso = String(backup.created_at_iso || new Date().toISOString());",
+"    var stamp = iso.slice(0, 10) + '_' + iso.slice(11, 19).replace(/:/g, '');",
+"    var name = 'hall-order-backup-' + stamp + '.json';",
+"    folder.createFile(name, JSON.stringify(backup), MimeType.PLAIN_TEXT);",
+"    return out({ ok: true, file: name, folder: FOLDER_NAME, counts: backup.counts || {}, at: new Date().toISOString() });",
+"  } catch (err) {",
+"    return out({ ok: false, error: String((err && err.message) || err) });",
+"  }",
+"}",
+"",
+"function doGet() {",
+"  return out({ ok: true, service: 'HallOrder 백업', folder: FOLDER_NAME });",
+"}",
+"",
+"function getFolder_(name) {",
+"  var it = DriveApp.getFoldersByName(name);",
+"  if (it.hasNext()) return it.next();",
+"  return DriveApp.createFolder(name);",
+"}",
+"",
+"function out(obj) {",
+"  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);",
+"}"
+];
+function bkGdriveScriptText(){ return GDRIVE_CODE_LINES.join('\n'); }
+function bkGdriveLastText(){
+  var l=BK.gdriveLast;
+  if(!l||!l.at) return '아직 전송한 적 없음';
+  var s=bkWhen(l.at);
+  if(l.ok) return s+' · 성공'+(l.file?(' · '+l.file):'');
+  return s+' · 실패'+(l.error?(' · '+l.error):'');
+}
+function bkGdriveHTML(){
+  if(guestAppNow()) return '';   /* v20.86 · 손님 앱에서는 구글 드라이브 백업 설정을 완전히 숨김 */
+  var s=bkSchedule(), on=!!s.gdriveOn, url=String(s.gdriveUrl||''), tok=bkGdriveToken();
+  var last=BK.gdriveLast||{};
+  var badge=!last.at?'<span class="badge">전송 기록 없음</span>':(last.ok?'<span class="badge ok">전송 성공</span>':'<span class="badge hot">전송 실패</span>');
+  return '<div class="sec-title">☁️ 구글 드라이브 자동 백업 (Apps Script) <span class="n">구글 드라이브 · 클라우드 · Apps Script 웹 앱으로 백업 JSON 전송</span></div>'
+    +'<div class="bkcard" id="bkGdriveCard">'
+    +'<div class="switchrow"><div class="txt"><b>자동 백업 시 구글 드라이브에도 보내기</b>'
+    +'<span>'+(on?'켜짐 · 매일 자동 백업·수동 백업 직후 이 웹 앱 URL 로 백업 JSON 을 전송합니다':'꺼짐 · 켜면 매일 자동 백업·수동 백업 직후에도 구글 드라이브로 보냅니다')+'</span></div>'
+    +'<button class="switch'+(on?' on':'')+'" data-act="gdrivetoggle" aria-label="자동 백업 시 구글 드라이브에도 보내기"></button></div>'
+    +'<div class="formrow" style="margin-top:9px"><label>구글 드라이브 웹 앱 URL (Apps Script 배포 주소)</label>'
+    +'<input class="input" type="url" data-input="gdriveurl" value="'+esc(url)+'" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" aria-label="구글 드라이브 웹 앱 URL"></div>'
+    +'<div class="formrow" style="margin-top:7px"><label>보안 키(토큰) · 선택 — 비워도 됩니다</label>'
+    +'<input class="input" type="text" data-input="gdrivekey" value="'+esc(tok)+'" placeholder="원하면 스크립트의 TOKEN 과 같은 값" autocomplete="off" spellcheck="false" aria-label="구글 드라이브 보안 키(토큰)"></div>'
+    +'<p class="bkhint" style="margin-top:5px">보안 키는 URL 을 아는 사람이 함부로 백업을 보내지 못하게 막는 선택 값입니다. <b>백업 파일(backupSettings)에는 URL·토글만 담고 보안 키는 담지 않습니다.</b></p>'
+    +'<div class="actions" style="margin-top:9px;flex-wrap:wrap">'
+    +'<button class="btn primary" data-act="gdrivetest" id="bkGdriveTestBtn"'+(BK.gdriveBusy?' disabled':'')+'>'+(BK.gdriveBusy?'전송 중…':'지금 드라이브로 전송 테스트')+'</button>'
+    +'<button class="btn" data-act="gdrivecopy" id="bkGdriveCopyBtn">📋 구글 드라이브 스크립트 복사</button></div>'
+    +'<div class="bkdev" id="bkGdriveLast" style="margin-top:8px">마지막 전송 · <b>'+esc(bkGdriveLastText())+'</b> '+badge+'</div>'
+    +(BK.gdriveErr?('<div class="bkerr">'+esc(BK.gdriveErr)+'</div>'):'')
+    +(BK.gdriveOk?('<div class="bkok">'+esc(BK.gdriveOk)+'</div>'):'')
+    +'<div class="bkhint" style="margin-top:8px"><b>3줄 설치 안내</b><br>'
+    +'1) <b>📋 구글 드라이브 스크립트 복사</b> 를 누른 뒤 <a href="https://script.google.com" target="_blank" rel="noopener" style="color:var(--pine);font-weight:800;text-decoration:underline">script.google.com</a> → <b>새 프로젝트 → Code.gs</b> 에 붙여넣고(원하면 TOKEN 값도 수정) 저장합니다.<br>'
+    +'2) <b>배포 → 새 배포 → 웹 앱</b> · 실행: 나 · 액세스: <b>모든 사용자(Anyone)</b> 로 배포합니다.<br>'
+    +'3) 나온 <b>https://script.google.com/macros/s/.../exec</b> 주소를 위 URL 칸에 붙여넣고 <b>지금 드라이브로 전송 테스트</b>를 누르면 드라이브에 <b>HallOrder-백업</b> 폴더가 생기고 날짜별 JSON 파일이 저장됩니다.</div>'
+    +'<details class="gdcode"><summary>📄 Code.gs 전체 코드 보기 (복사가 안 될 때 길게 눌러 복사)</summary><pre id="bkGdriveCode">'+esc(bkGdriveScriptText())+'</pre></details>'
+    +'</div>';
+}
+function bkGdriveSetUrl(v){
+  if(guestAppNow()) return;
+  var u=String(v||'').trim();
+  if(u && !bkGdriveUrlOk(u)){ toast('구글 드라이브 웹 앱 URL 은 https://script.google.com/macros/s/.../exec 형식만 사용할 수 있습니다'); try{ bkPaint(); }catch(e){} return; }
+  bkSaveSchedule({gdriveUrl:u}, u?'구글 드라이브 웹 앱 URL 저장':'구글 드라이브 웹 앱 URL 지움');
+}
+function bkGdriveSetToken(v){
+  if(guestAppNow()) return;
+  bkSaveSchedule({gdriveToken:String(v||'').trim()}, '');
+}
+function bkGdriveToggle(){
+  if(guestAppNow()) return;
+  var s=bkSchedule(), on=!!s.gdriveOn;
+  if(!on && !bkGdriveUrlOk(s.gdriveUrl)){ toast('먼저 구글 드라이브 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 넣어 주세요'); return; }
+  bkSaveSchedule({gdriveOn:!on}, !on?'☁️ 구글 드라이브 자동 백업 켜짐 · 매일 자동 백업·수동 백업 직후에도 드라이브로 보냅니다':'☁️ 구글 드라이브 자동 백업 꺼짐');
+}
+function bkGdriveCopyScript(){
+  if(guestAppNow()) return;
+  var txt=bkGdriveScriptText();
+  function done(okk){
+    if(okk) toast('📋 구글 드라이브 스크립트(Code.gs) 복사 완료 · script.google.com → 새 프로젝트 → Code.gs 에 붙여넣기','ok');
+    else toast('복사가 안 되면 카드 아래 <Code.gs 전체 코드 보기>를 길게 눌러 복사해 주세요');
+  }
+  function fallback(){
+    try{
+      var ta=document.createElement('textarea'); ta.value=txt;
+      ta.style.position='fixed'; ta.style.opacity='0'; ta.style.left='-9999px';
+      document.body.appendChild(ta); ta.focus();
+      var okk=false; try{ ta.select(); okk=document.execCommand('copy'); }catch(e2){ okk=false; }
+      try{ document.body.removeChild(ta); }catch(e3){}
+      done(okk);
+    }catch(e4){ done(false); }
+  }
+  try{
+    if(typeof navigator!=='undefined' && navigator && navigator.clipboard && typeof navigator.clipboard.writeText==='function'){
+      navigator.clipboard.writeText(txt).then(function(){ done(true); }, function(){ fallback(); });
+      return;
+    }
+  }catch(e){}
+  fallback();
+}
+function bkGdriveDirectSend(url, token, done){
+  /* 서버가 없거나 연결이 안 될 때 이 브라우저에서 바로 보내는 fallback (Apps Script 가 CORS 를 허용하면 성공) */
+  try{
+    var snap=bkSnapshotLocal();
+    var body={ backup: snap };
+    if(token) body.token=String(token);
+    fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),redirect:'follow'})
+      .then(function(r){ return r.text().then(function(t){ return {ok:r.ok, status:r.status, text:t}; }); })
+      .then(function(x){
+        var js=null; try{ js=JSON.parse(x.text||'{}'); }catch(e){ js=null; }
+        if(x.ok && !(js&&js.ok===false)){ done(true,'', (js&&js.at)||new Date().toISOString(), (js&&(js.file||js.name))||''); }
+        else { done(false, (js&&js.error)||('HTTP '+(x.status||''))); }
+      })['catch'](function(){ done(false,'서버가 꺼져 있어 브라우저에서 직접 보내지 못했습니다(CORS) · 서버가 켜져 있으면 서버 중계로 전송됩니다'); });
+  }catch(e){ done(false,'전송하지 못했습니다'); }
+}
+function bkGdriveTest(){
+  if(guestAppNow()) return;
+  if(BK.gdriveBusy){ toast('잠시만요 · 구글 드라이브로 보내는 중입니다'); return; }
+  var s=bkSchedule(), url=String(s.gdriveUrl||'').trim(), token=bkGdriveToken();
+  if(!bkGdriveUrlOk(url)){ toast('구글 드라이브 웹 앱 URL(https://script.google.com/macros/s/.../exec)을 먼저 넣어 주세요'); return; }
+  BK.gdriveBusy=true; BK.gdriveErr=''; BK.gdriveOk=''; bkPaint();
+  function done(okk, detail, at, file){
+    BK.gdriveBusy=false;
+    var rec={ ok:!!okk, at:at||new Date().toISOString(), error:okk?'':String(detail||''), file:String(file||'') };
+    BK.gdriveLast=rec;
+    if(okk){ BK.gdriveOk='☁️ 구글 드라이브로 전송했습니다'+(file?(' · '+file):''); BK.gdriveErr=''; }
+    else { BK.gdriveErr='구글 드라이브 전송 실패 · '+String(detail||'알 수 없는 오류'); BK.gdriveOk=''; }
+    if(!bkServer()){ try{ LS.set(BK_GDRIVE_LAST_KEY, rec); }catch(e){} }
+    bkPaint();
+    toast(okk?('☁️ 구글 드라이브 전송 성공'+(file?(' · '+file):'')):('☁️ 구글 드라이브 전송 실패 · '+String(detail||'')), okk?'ok':'');
+  }
+  if(bkServer()){
+    fetch(apiUrl('api/backup/gdrive'),{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({url:url, token:token, test:true})})
+      .then(function(r){ return r.json().then(function(d){ return {status:r.status, ok:r.ok, d:d}; }); })
+      .then(function(x){
+        var d=x.d||{};
+        if(d&&d.ok){ var g=d.gdrive||{}; done(true,'', g.at||'', g.file||d.file||''); }
+        else { var g2=d.gdrive||{}; done(false, (d&&d.error)||('서버 오류 '+x.status), g2.at||'', ''); }
+      })['catch'](function(){ bkGdriveDirectSend(url, token, done); });
+    return;
+  }
+  bkGdriveDirectSend(url, token, done);
 }
 /* ═════════════════════ v20.78 · 🖥️ PC DB 서버 모드 ═════════════════════
    내 PC(app.py)를 이 매장(아이디) 하나의 '메인 DB 서버'로 만든다.
@@ -14107,6 +14316,8 @@ function adfindEntries(){
       if(sTitle.indexOf('자주 쓰는 버튼 크기')>=0) sId='uiBtnScaleCard';
       /* v20.87 · 🖥️ 화면 크기 카드는 카드 자체(#screenSizeCard)로 바로 이동·하이라이트 */
       if(sTitle.indexOf('화면 크기')>=0) sId='screenSizeCard';
+      /* v20.87 · ☁️ 구글 드라이브 자동 백업(Apps Script) 카드는 카드 자체(#bkGdriveCard)로 이동·하이라이트 */
+      if(target==='adminBackupPane'&&sTitle.indexOf('구글 드라이브 자동 백업')>=0) sId='bkGdriveCard';
       add(src.tab,fold,sId,sTitle,sSub,'sec');
     }
     reLab.lastIndex=0;
@@ -14159,13 +14370,18 @@ function adfindSearch(q){
       out.push(e);
     }
   });
-  out.sort(function(a,b){ return a.score-b.score; });
+  out.sort(function(a,b){
+    if(a.score!==b.score) return a.score-b.score;
+    /* v20.87 · 구글 드라이브 백업 카드가 검색되면 맨 위로 — 누르면 이 카드로 바로 이동 */
+    var ag=(a.id==='bkGdriveCard')?0:1, bg=(b.id==='bkGdriveCard')?0:1;
+    return ag-bg;
+  });
   ADFIND.res=out.slice(0,24);
   return ADFIND.res;
 }
 function adfindBodyHTML(){
   var q=String(ADFIND.q||'').trim();
-  if(!q) return '<p class="adfind-hint">영업시간 · 마감 · 백업 · 복구 · 원산지 · 추천 · 옵션 · 테마 · 간판 · QR · 테이블 · 직원 · 비밀번호 · 알림 · 주방 · 결제 · 동기화 · PC 서버 · 가게 …</p>';
+  if(!q) return '<p class="adfind-hint">영업시간 · 마감 · 백업 · 복구 · 구글 드라이브 · 클라우드 · 화면 크기 · 원산지 · 추천 · 옵션 · 테마 · 간판 · QR · 테이블 · 직원 · 비밀번호 · 알림 · 주방 · 결제 · 동기화 · PC 서버 · 가게 …</p>';
   var res=adfindSearch(q);
   if(!res.length) return '<div class="adfind-empty">일치하는 설정이 없습니다 · 다른 낱말이나 초성(예: ㅇㅇㅅㄱ)으로 찾아보세요</div>';
   return '<div class="adfind-list">'+res.map(function(e,i){
@@ -14201,6 +14417,8 @@ function adfindGo(i){
   if(e.id==='uiBtnScaleCard'){ target='uiBtnScaleCard'; el=adfindEl(target); }
   /* v20.87 · 🖥️ 화면 크기 카드 — 접힌 주문·요금·화면 설정을 연 뒤 카드로 이동 */
   if(e.id==='screenSizeCard'){ target='screenSizeCard'; el=adfindEl(target); }
+  /* v20.87 · ☁️ 구글 드라이브 자동 백업 카드 — 백업 탭을 연 뒤 카드로 이동 */
+  if(e.id==='bkGdriveCard'){ target='bkGdriveCard'; el=adfindEl(target); }
   if(!el) el=adfindEl('adminPanel');
   if(el&&e.fold){ try{ el.open=true; }catch(err){} }
   try{
@@ -14232,9 +14450,17 @@ function setAdminTab(t){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function bkSaveSchedule(patch,msg){
-  var cur=bkSchedule(), next={ on:('on' in patch)?!!patch.on:!!cur.on,
-                               time:patch.time||cur.time||'04:00',
-                               target:patch.target||cur.target||'drive' };
+  var cur=bkSchedule();
+  var next={ on:('on' in patch)?!!patch.on:!!cur.on,
+             time:patch.time||cur.time||'04:00',
+             target:patch.target||cur.target||'drive' };
+  /* v20.87 · 구글 드라이브 자동 백업 설정(gdriveUrl·gdriveOn·gdriveToken)도 같이 저장한다 */
+  var gu=('gdriveUrl' in patch)?String(patch.gdriveUrl||'').trim():(cur.gdriveUrl||'');
+  var gon=('gdriveOn' in patch)?!!patch.gdriveOn:!!cur.gdriveOn;
+  var tok=('gdriveToken' in patch)?String(patch.gdriveToken||'').trim():bkGdriveToken();
+  if(gu) next.gdriveUrl=gu;
+  if(gon) next.gdriveOn=true;
+  if(tok) next.gdriveToken=tok;
   BK.err='';BK.ok='';
   if(!bkServer()){
     LS.set(BK_SCHED_KEY,next);
@@ -14244,21 +14470,35 @@ function bkSaveSchedule(patch,msg){
     try{ bkDeviceAutoCheck(); }catch(e){}
     return;
   }
-  if(BK.busy) return;
+  /* 서버 모드 — 낙관적으로 화면 상태를 먼저 바꿔, 바로 이어 누르는 버튼도 새 설정으로 판단하게 한다 */
+  BK.schedule=next; BK.loaded=true;
+  BK.gdSaveMsg=msg||'';
+  if(BK.busy){ BK.gdSaveQueued=true; return; }
+  bkScheduleFlush();
+}
+function bkScheduleFlush(){
+  if(BK.busy||!bkServer()) return;
   BK.busy=true;
-  fetch(apiUrl('api/backup/schedule'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(next)})
+  var next=bkSchedule();
+  var body={ on:next.on, time:next.time, target:next.target,
+             gdriveUrl:(next.gdriveUrl||''), gdriveOn:!!next.gdriveOn, gdriveToken:bkGdriveToken() };
+  fetch(apiUrl('api/backup/schedule'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
     .then(function(r){ return r.json(); })
     .then(function(d){
       BK.busy=false;
       if(d&&d.ok&&d.schedule){
-        BK.schedule={on:!!d.schedule.on,time:d.schedule.time||next.time,target:d.schedule.target||next.target};
+        BK.schedule={on:!!d.schedule.on,time:d.schedule.time||next.time,target:d.schedule.target||next.target,
+                     gdriveOn:!!d.schedule.gdriveOn,gdriveUrl:String(d.schedule.gdriveUrl||''),
+                     gdriveToken:String(d.schedule.gdriveToken||'')};
         BK.loaded=true; bkPaint();
-        if(msg) toast(msg,'ok');
+        var m=BK.gdSaveMsg; BK.gdSaveMsg='';
+        if(m) toast(m,'ok');
         try{ bkDeviceAutoCheck(); }catch(e){}
       }else{
         BK.err=(d&&d.error)||'자동 백업 설정을 저장하지 못했습니다';
         bkPaint(); toast(BK.err);
       }
+      if(BK.gdSaveQueued){ BK.gdSaveQueued=false; try{ bkScheduleFlush(); }catch(e){} }
     })['catch'](function(){ BK.busy=false; BK.err='서버에 연결하지 못했습니다'; bkPaint(); });
 }
 function bkToggle(){
@@ -14522,6 +14762,16 @@ function bkDownload(){
   bkPushHistory({name:name,bytes:txt.length,created_at_iso:snap.created_at_iso,rev:0,counts:snap.counts,reason:'download'});
   bkPaint();
   toast(okLocal?('DB 백업 저장 · '+name):'이 화면에서는 파일 저장을 지원하지 않습니다', okLocal?'ok':'');
+  /* v20.87 · 기기(로컬) 모드에서도 gdriveOn 이면 방금 만든 백업을 구글 드라이브로 보낸다 */
+  var schedL=bkSchedule();
+  if(schedL.gdriveOn && bkGdriveUrlOk(schedL.gdriveUrl) && typeof bkGdriveDirectSend==='function'){
+    bkGdriveDirectSend(schedL.gdriveUrl, bkGdriveToken(), function(okk,detail,at,file){
+      var rec={ ok:!!okk, at:at||new Date().toISOString(), error:okk?'':String(detail||''), file:String(file||'') };
+      BK.gdriveLast=rec; try{ LS.set(BK_GDRIVE_LAST_KEY,rec); }catch(e){}
+      try{ bkPaint(); }catch(e){}
+      toast(okk?('☁️ 구글 드라이브 전송 성공'+(file?(' · '+file):'')):('☁️ 구글 드라이브 전송 실패 · '+String(detail||'')), okk?'ok':'');
+    });
+  }
 }
 function bkValidate(obj){
   if(!obj||typeof obj!=='object') return '이 파일은 홀주문 백업 파일이 아닙니다(JSON 형식 오류)';
@@ -18132,6 +18382,7 @@ function handleClick(e){
   if(ui.guest && (act==='backuptoggle'||act==='backuptime'||act==='backuptarget'||act==='backupnow'
     ||act==='updaterestoreyes'||act==='updaterestoreclose'||act==='devicebackup'||act==='devicerestore'
     ||act==='devicegoodrestore'||act==='backuprefresh'||act==='backuprestore'||act==='backupcancel')) return;
+  if(ui.guest && (act==='gdrivetoggle'||act==='gdrivetest'||act==='gdrivecopy')) return;   /* v20.87 · 손님 앱에서는 구글 드라이브 백업 실행 차단 */
   if(act==='backuptoggle'){ bkToggle(); return; }
   if(act==='backuptime'){ bkSetTime(v); return; }
   if(act==='backuptarget'){ bkSetTarget(v); return; }
@@ -18158,6 +18409,10 @@ function handleClick(e){
   if(act==='backuprefresh'){ bkLoad(true); toast('백업 이력을 새로 불러왔습니다'); return; }
   if(act==='backuprestore'){ bkDoRestore(); return; }
   if(act==='backupcancel'){ BK.pend=null; BK.err=''; bkPaint(); toast('복구를 취소했습니다'); return; }
+  /* v20.87 · ☁️ 구글 드라이브 자동 백업 (Apps Script 웹 앱 URL) */
+  if(act==='gdrivetoggle'){ bkGdriveToggle(); return; }
+  if(act==='gdrivetest'){ bkGdriveTest(); return; }
+  if(act==='gdrivecopy'){ bkGdriveCopyScript(); return; }
 
   /* v12 · 🏢 본사 승인·구독 · 입금 자동 승인 */
   if(act==='tqreg'){ tqRegister(); return; }
@@ -19674,6 +19929,9 @@ function handleChange(e){
     return;
   }
   if(el.dataset&&el.dataset.input==='bktime'){ if(guestAppNow()) return; bkSetTime(el.value); return; }
+  /* v20.87 · 구글 드라이브 자동 백업 — URL·보안 키 입력을 바꿈면 저장(손님 앱 차단) */
+  if(el.dataset&&el.dataset.input==='gdriveurl'){ if(guestAppNow()) return; bkGdriveSetUrl(el.value); return; }
+  if(el.dataset&&el.dataset.input==='gdrivekey'){ if(guestAppNow()) return; bkGdriveSetToken(el.value); return; }
   if(el.dataset.act==='mergepick'){ tsheet.mergeTo=Number(el.value)||0; renderTableSheet(); return; }
   if(el.dataset.act==='crpick'){
     tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
