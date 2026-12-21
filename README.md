@@ -572,3 +572,24 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 **④ 합석 합계 통일 (`1~4` 어느 번호로 조회해도)** — `mergedTableLabel`·`tableData` 가 합석 구성원 번호(예: `3`)를 받으면 `tableHostOf` 로 대표 테이블(`1`)을 먼저 찾아 **합쳐진 테이블 전체 합계(주문 + 카운터 추가 항목 포함, 천 단위 콤마)** 로 답합니다. 그래서 **주문자(서빙) 상단 테이블 요약 배너**(`staffTableBarHTML` · `staffOrderSummaryHTML`), **손님 QR `이미 주문한 내역` / `지금까지 주문한 내역` 합계**(`guestOrderedBox` · `myOrdersHTML` · `paintMyOrdersBtn`, 추가 항목까지 합산·표시), **카운터 테이블 카드·상세 모달**(`counterTablesHTML` · `tableSheetHTML`), **결제 금액**(`settlePanel` · `doSettle` · `payPartAmount`) 어느 화면에서든 `1번`을 보든 `3번`을 보든 같은 합산 금액이 보이고, 3번 자리에서 들어온 주문은 `단일` 경우까지 계속 `origbadge`('3번 자리')로 구분됩니다.
 
 - appVer `v20.89` (v20.88 기능 모두 보존 — v20.88: 중복 백업 정리·천단위 콤마·백업 위치 가이드·모든 설정 백업·지점 순서·계산 확인 버튼 정렬·통일 설정 카드·카테고리 관리·0원 메뉴·합석 범위·카운터 확인·매출 초기화)
+
+## 22. 🧹 v20.90 — 최종관리자 설정창 4대 접힘 폴더로 단순화 (중요도순 · 기본 접힘 · 바깥 카드 0개)
+
+최종관리자(`#v-admin`) 화면을 예전의 3개 가로 서브탭(`지점 설정 | ☁️ 구글 드라이브 백업 | 🏢 본사 승인·구독`)과 흩어진 접힘 카드 대신, **중요도 순 4개의 최상위 접힘 폴더**로 단순화했습니다. 처음 열면 **네 폴더 모두 접힌 상태**로 깔끔한 4줄만 보이고, 폴더 바깥에 떠 있던 카드·탭은 0개입니다(상단 헤더 `최종관리자` + `🔍 설정 찾기` + 마감 후 미결제 경고 배너만 그대로 바로 보입니다). 각 폴더 안에는 하위 접힘(`details.advfold.sub`)이 들어 있어 **부모 폴더를 접으면 하위 항목까지 함께 완전히 숨겨집니다**.
+
+1. **🏪 가게·메뉴** (`#admFoldStore`, 매일 1순위)
+   - 🏪 가게 정보 · 간판 (`#advFoldStore`) — 가게 이름 · 영업시간(오픈~마감 · 마감 후 차단 · +2시간 미결제 알림) · 좌표·허용 반경 · 대표 사진 · 고객 메뉴 테마 · 원산지 푸터
+   - 📋 메뉴 · 카테고리 관리 (`#adminMenuFold` → `#adminMenuBox`) — `#adminCatsBox`(메뉴 카테고리 추가·수정·순서·삭제) · `#mgCatSelect` · 0원 메뉴 · 옵션 · 추천/신메뉴 · 품절 · 음성 말투
+   - 📢 손님·주문자 공지 문구 (`#advFoldNotice`) · 📱 주문 규칙 · 테이블 수량·요금 (`#advFoldOrder`) · 🎨 광고·홍보 배너 (`#advFoldAd`)
+2. **⚙️ 기기·화면·소리** (`#admFoldDevice`)
+   - 공용 기기 설정 카드(`deviceSettingsCardHTML('adm')` → `#deviceSettingsCard`) 하나: 🖥️ 화면 크기 5단계(`#screenSizeCard`) · 🎚️ 자주 쓰는 버튼 크기 1~10단계(`#uiBtnScaleCard`) · 🔊 알림음 볼륨 0~300% + 🔔 소리 테스트(`#kitchenVolCard`) — 카운터·주방·서빙 `⚙️ 설정` 시트와 같은 공용 카드
+3. **👥 직원·기록** (`#admFoldStaff`)
+   - 📱 연결된 기기 · 원격 차단(`#advFoldDevs` → `#devRegFold`) · 📢 직원 공지(`#advFoldStaffNotice`) · 🧾 오늘 마감 요약 · 👤 직원별 주문 실적(`#advFoldClose` → `#closeCard` · `#staffStatsCard`, 기본 접힘 유지) · 🧾 카운터 조정내역(`#advFoldCadj`)
+4. **💾 백업·보안·연결** (`#admFoldBackup`)
+   - ☁️ 백업 · 복구(`#advFoldBk` → `#adminBackupPane`: `#bkTop`·`#bkDriveCard`·`#bkDriveBody`·`#bkRest` — ☁️ 구글 드라이브 자동 백업(Apps Script) `#bkGdriveCard`, 백업 위치 클릭 3줄 가이드, 매일 자동 백업, 이 기기 저장본·`lastGood` 복구, 수동 JSON 다운로드/복원, 백업 이력)
+   - 🔒 보안 · 잠금(`#advFoldPin`) · 🧹 매출 초기화(`#advFoldReset` → `#salesResetCard`, 관리자 PIN 필수 + 2차 확인 + 안전 스냅샷 유지)
+   - 🔗 연결 · 서버 · 본사 관리(`#advFoldConnect` → `#adminUtils`, `#adminTenantPane`: 매장 연결 설정·서버용 PC DB·앱 서버 연결·로그아웃, 지점 관리 롱프레스 순서 드래그 + ▲▼, 본사 어드민·가맹점 계정 관리, 신규 가맹점 신청, 가맹점 리스트, 웹훅·결제 로그·PG 안내, 회사 홍보·로그인 첫 화면)
+
+- **🔍 설정 찾기 자동 펼침** — `ADM_FOLD_PARENT` 부모 사슬 + `admFoldOpenChain()` 으로 검색 결과를 누르면 해당 항목이 속한 **최상위 폴더와 하위 접힘(있는 경우)을 모두 펼친 뒤** 대상 카드로 스크롤·하이라이트합니다. 결과 배지에는 최상위 폴더 이름(`🏪 가게·메뉴` · `⚙️ 기기·화면·소리` · `👥 직원·기록` · `💾 백업·보안·연결`)이 표시됩니다.
+- **호환 유지** — `adminTabsHTML()` 은 빈 문자열, `setAdminTab('backup'|'tenant'|'store')` 는 각각 `💾 백업·보안·연결`+`☁️ 백업·복구` / `🔗 연결·서버·본사 관리` / `🏪 가게·메뉴` 폴더를 펼치는 호환 래퍼로 남아 예전 호출이 깨지지 않습니다. `bkPaint()` 의 `ADMIN_TAB` 게이팅을 제거해 백업·본사 내용은 폴더 안에 항상 렌더되고, `renderAdmin()` 은 다시 그려도 펼쳐 둔 `<details>` 상태를 유지합니다. 기존 DOM ID(`#bkGdriveCard`·`#salesResetCard`·`#screenSizeCard`·`#uiBtnScaleCard`·`#kitchenVolCard`·`#adminCatsBox`·`#adminMenuBox`·`#staffStatsCard`·`#adminStores`·`#tqList` 등)와 핸들러·데이터·권한·손님 QR 차단은 100% 보존됩니다.
+- appVer `v20.90` (v20.89 기능 모두 보존)

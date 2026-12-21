@@ -2175,11 +2175,7 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
   display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .admintabs .atab.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
 .admintabs .atab .live{width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
-#v-admin[data-admintab="backup"] #adminGrid,
-#v-admin[data-admintab="backup"] #adminMenuTitle,
-#v-admin[data-admintab="backup"] #adminMenuFold,
-#v-admin[data-admintab="backup"] #adminMenuBox{display:none!important}
-#v-admin:not([data-admintab="backup"]) #adminBackupPane{display:none!important}
+/* v20.90 · 3개 서브탭(data-admintab) 숨김 규칙 삭제 — 백업·본사 관리도 4대 폴더 안에 항상 렌더된다 */
 .bkpane{display:grid;gap:8px;min-width:0}
 .bkhero{position:relative;overflow:hidden;padding:14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--pine) 26%,var(--line));
   background:linear-gradient(140deg,color-mix(in srgb,var(--pine) 13%,var(--card)),var(--card) 62%);box-shadow:var(--shadow)}
@@ -2261,11 +2257,7 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .bkitem .bi-s{flex:none;font-family:var(--mono);font-size:10.5px;color:var(--faint)}
 
 /* ═════════ v12 · 본사 승인·구독(가맹점 라이선스) + 매장 잠금 게이트 ═════════ */
-#v-admin[data-admintab="tenant"] #adminGrid,
-#v-admin[data-admintab="tenant"] #adminMenuTitle,
-#v-admin[data-admintab="tenant"] #adminMenuFold,
-#v-admin[data-admintab="tenant"] #adminMenuBox{display:none!important}
-#v-admin:not([data-admintab="tenant"]) #adminTenantPane{display:none!important}
+/* v20.90 · 본사 관리(data-admintab=tenant) 숨김 규칙 삭제 — 연결·서버·본사 관리 폴더 안에 항상 렌더된다 */
 .admintabs .atab .live.alert{background:var(--tomato)}
 @media (max-width:440px){ .admintabs .atab{font-size:11px;height:36px;gap:3px} }
 .tqpane{display:grid;gap:8px;min-width:0}
@@ -2799,6 +2791,23 @@ body{padding-top:0}
 .mgt-ln .q{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
 .mgt-ln .amt{font-family:var(--mono);font-size:10.5px}
 .advfold .advbody .sec-title:first-child{margin-top:0}
+/* ═════════════ v20.90 · 최종관리자 4대 접힘 폴더 (중요도순 · 기본 접힘) + 그 안의 하위 접힘 ═════════════ */
+#v-admin>.advfold.admfold{margin-top:9px}
+#v-admin>.advfold.admfold>summary{padding:12px 13px;min-height:44px}
+#v-admin>.advfold.admfold>summary b{font-size:14px;letter-spacing:-.02em}
+#v-admin>.advfold.admfold>summary .n{font-size:11px}
+#v-admin .advfold.sub{margin-top:8px;box-shadow:none;background:var(--card2);border-color:var(--line2);border-radius:12px}
+#v-admin .advfold.sub:first-child{margin-top:0}
+#v-admin .advfold.sub>summary{padding:9px 11px;min-height:38px}
+#v-admin .advfold.sub>summary b{font-size:12px}
+#v-admin .advfold.sub>summary .n{font-size:10.5px}
+#v-admin .advfold.sub .advbody{padding:9px 10px 10px}
+#v-admin .advfold.sub .advfold.sub{margin-top:6px}
+@media (max-width:400px){
+  #v-admin>.advfold.admfold>summary{padding:11px 11px;gap:6px}
+  #v-admin>.advfold.admfold>summary b{font-size:13px}
+  #v-admin .advfold.sub>summary{padding:8px 10px}
+}
 
 /* ═════════════════════ v20.9 · 태블릿 주방(#v-kitchen) — 최근 완료 6건 + 대기 4개가 한 화면에 꽉 ═════════════════════
    · 768~1023px: 대기 주문 2×2 콤팩트 그리드
@@ -3750,74 +3759,142 @@ body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:
         <span class="badge warn">전 지점</span>
       </div>
       <!-- v20.61 · #9427 '기기 로그인 화면 열기' 카드는 뻐다 — 기기 모드 변경·로그아웃은 상단 🔄 모드변경 하나로 -->
-      <!-- v17 · 예전 화면에 떠 있던 🔗·⚙ 대신 최종관리자 안의 작은 유틸 버튼 (자주 안 바꾸므로 접어 둔다) -->
-      <details class="advfold" id="advFoldLink">
-        <summary><b>🔗 연결·서버 설정</b><span class="n">매장 연결 · 앱 서버 주소</span><span class="car">▾</span></summary>
-        <div class="advbody"><div class="adminutils" id="adminUtils">
-          <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
-          <button class="btn tiny" data-act="pcdb" aria-label="내 PC를 DB 서버로">🖥️ 서버용 (내 PC를 DB 서버로)</button>
-          <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
-          <button class="btn tiny" data-act="hqlogout" aria-label="로그아웃하고 회사 첫 화면 보기">🚪 로그아웃 (회사 첫 화면 보기)</button>
-        </div>
-        <p class="hint" style="margin:6px 0 0">같은 매장 기기를 붙이거나 앱 서버 주소를 바꿀 때만 엽니다 · 한 번 맞추면 거의 건드리지 않습니다.<br>
-          <b>로그아웃</b>을 누르면 이 기기는 회사 홍보 + 매장 로그인 첫 화면으로 돌아가고, 그 화면에서 다시 매장 아이디·비밀번호를 넣어 들어옵니다.</p></div>
-      </details>
-      <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
-      <div class="admintabs" id="adminTabs"></div>
       <!-- v20.82 · 🔍 설정 찾기 검색 바 · 결과 -->
       <div id="adminFind"></div>
-      <!-- v20.58 · 지점 관리는 아래 🏢 본사 승인·구독 탭 안으로 옮겼다(현재 지점 설정을 깔끔하게) -->
       <!-- v20.81 · 마감 후 미결제 · 2시간 경과 경고 배너 -->
       <div id="admBizAlert"></div>
-      <div class="admin-grid" id="adminGrid">
-        <div id="adminPanel"></div>
-      </div>
-      <details class="advfold" id="adminMenuFold">
-        <summary id="adminMenuTitle"><b>📋 메뉴 관리</b><span class="n">전 지점 공통 · 주문자 메뉴판 (접고 펼치기)</span><span class="car">▾</span></summary>
-        <div class="advbody"><div id="adminMenuBox"></div></div>
+
+      <!-- ══════════ v20.90 · 최종관리자 4대 접힘 폴더 (중요도 순 · 전부 기본 접힘 · 바깥 카드 0개) ══════════
+           ① 🏪 가게·메뉴  →  ② ⚙️ 기기·화면·소리  →  ③ 👥 직원·기록  →  ④ 💾 백업·보안·연결
+           · 각 폴더 안의 하위 접힘(advfold sub)은 부모 폴더를 접으면 함께 완전히 숨는다.
+           · 예전 3개 서브탭(#adminTabs)·바깥의 흩어진 카드들은 모두 이 4대 폴더 안으로 통합했다.
+           · 🔍 설정 찾기는 admFoldOpenChain(ADM_FOLD_PARENT)으로 부모 폴더까지 자동으로 펼친다. -->
+      <details class="advfold admfold" id="admFoldStore" data-admfold="store">
+        <summary><b>🏪 가게·메뉴</b><span class="n">가게 정보·영업시간·간판 · 메뉴·카테고리 · 공지 · 주문 규칙 · 광고·홍보</span><span class="car">▾</span></summary>
+        <div class="advbody">
+          <details class="advfold admfold sub" id="advFoldStore">
+            <summary><b>🏪 가게 정보 · 간판</b><span class="n">가게 이름 · 영업시간(오픈~마감 · 마감 후 차단 · +2시간 미결제 알림) · 좌표·허용 반경 · 대표 사진 · 테마 · 원산지 푸터</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admStoreInfoBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="adminMenuFold">
+            <summary id="adminMenuTitle"><b>📋 메뉴 · 카테고리 관리</b><span class="n">전 지점 공통 · 주문자 메뉴판 · 메뉴 카테고리 · 0원 메뉴 · 옵션 · 추천/신메뉴 · 품절 · 음성 말투</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="adminMenuBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldNotice">
+            <summary><b>📢 손님·주문자 공지 문구</b><span class="n">손님 QR 메뉴판 맨 위 공지</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admNoticeBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldOrder">
+            <summary><b>📱 주문 규칙 · 테이블 수량·요금</b><span class="n">휴대폰 번호 필수 · 직원 번호 필수 · 셀프 음료 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admOrderBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldAd">
+            <summary><b>🎨 광고·홍보 배너</b><span class="n">주문 직후 광고 · 지점 홍보</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admAdBox"></div></div>
+          </details>
+        </div>
       </details>
 
-      <!-- v11 · DB 백업 · 새 폰 복구 (관리자 탭을 '☁️ 구글 드라이브 백업'으로 골랐을 때만 보인다)
-           v20.88 · 구버전 연결 안내 카드는 삭제 — ☁️ 구글 드라이브 자동 백업(Apps Script) 하나로 통일 -->
-      <div class="bkpane" id="adminBackupPane">
-        <div id="bkTop"></div>
-        <div class="sec-title">① 매일 자동 백업 · 백업 위치 <span class="n">매일 정해진 시각 · Google Drive / 서버 / 이 기기</span></div>
-        <div class="bkcard" id="bkDriveCard">
-          <div id="bkDriveBody"></div>
-        </div>
-        <div id="bkRest"></div>
-      </div>
+      <details class="advfold admfold" id="admFoldDevice" data-admfold="device">
+        <summary><b>⚙️ 기기·화면·소리</b><span class="n">화면 크기 5단계 · 자주 쓰는 버튼 크기 1~10단계 · 알림음 볼륨 0~300% 부스트 · 🔔 소리 테스트</span><span class="car">▾</span></summary>
+        <div class="advbody"><div id="admDeviceBox"></div></div>
+      </details>
 
-      <!-- v12 · 본사(슈퍼 어드민) 승인·구독 관리 — 가입 승인/정지 · 입금 자동 승인 웹훅
-           관리자 서브탭을 '🏢 본사 승인·구독' 으로 골랐을 때만 보인다(스크립트가 채운다) -->
-      <div class="tqpane" id="adminTenantPane">
-        <div id="tqAuth"></div>
-        <div class="tqkpi" id="tqKpi"></div>
-        <!-- v20.60 · 👑 본사 어드민 · 가맹점 관리자 계정 관리 (본사 어드민 마스터 계정 + 가맹점별 관리자 ID·PIN·상태) -->
-        <div class="sec-title">👑 본사 어드민 · 가맹점 관리자 계정 관리 <span class="n">마스터 계정 · 관리자 ID · 초기 PIN · 정지</span></div>
-        <div class="bkcard" id="tqAccounts"></div>
-        <!-- v20.58 · 지점 관리(지점 목록 · 추가 · 삭제 · 전환) — 본사 승인·구독 탭 안으로 이동 -->
-        <div class="sec-title">🏪 지점 관리 <span class="n" id="adminStoreCount"></span></div>
-        <div class="storecards" id="adminStores"></div>
-        <div class="actions" style="margin-top:8px">
-          <button class="btn small primary" data-act="addstore" style="flex:1">＋ 새 지점 추가</button>
-          <button class="btn small" data-act="delstore" style="flex:1">🗑 지점 삭제</button>
+      <details class="advfold admfold" id="admFoldStaff" data-admfold="staff">
+        <summary><b>👥 직원·기록</b><span class="n">연결된 기기 · 직원 공지 · 오늘 마감 요약·직원별 실적 · 카운터 조정내역</span><span class="car">▾</span></summary>
+        <div class="advbody">
+          <details class="advfold admfold sub" id="advFoldDevs">
+            <summary><b>📱 연결된 기기 · 원격 차단</b><span class="n">닉네임 · 역할 · 최근 접속 · 강제 해제</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admDevsBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldStaffNotice">
+            <summary><b>📢 직원 공지</b><span class="n">최종관리자 입력 · 직원 서빙 화면에 팝업으로 알림</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admStaffNoticeBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldClose">
+            <summary><b>🧾 오늘 마감 요약 · 👤 직원별 주문 실적</b><span class="n">오늘 매출·결제수단별·조정·미정산 · 영업일 기준 직원별 주문 통계 (기본 접힘)</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admCloseBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldCadj">
+            <summary><b>🧾 카운터 조정내역</b><span class="n">오늘 테이블 수량 조정 · 카운터 항목 추가 기록</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admCadjBox"></div></div>
+          </details>
         </div>
-        <p class="hint" style="margin-top:4px">
-          지점마다 QR·메뉴·주문·매출이 따로 쌓이고, 매장 아이디로 기기를 연결합니다 · 카드를 누르면 그 지점 설정으로 전환합니다.<br>
-          <b>꾹 눌러(0.35초) 위아래로 끌면 지점 순서를 바꿀 수 있습니다</b> · PC 에서는 카드 오른쪽 <b>▲ ▼</b> 버튼으로도 옮깁니다.
-        </p>
-        <div class="sec-title">신규 가맹점 신청 테스트 <span class="n">가입 → 승인 대기(잠금)</span></div>
-        <div class="bkcard" id="tqReg"></div>
-        <div class="sec-title">가맹점 리스트 <span class="n" id="tqListN">전 지점</span></div>
-        <div id="tqList" style="display:grid;gap:7px"></div>
-        <div class="sec-title">⚡ 입금·결제 자동 승인 웹훅 <span class="n">PG · 무통장 입금</span></div>
-        <div class="bkcard" id="tqHook"></div>
-        <div class="sec-title">최근 결제/승인 로그 <span class="n" id="tqLogN">0건</span></div>
-        <div class="bkcard" id="tqLog"></div>
-        <div class="sec-title">상용 PG 연동 안내</div>
-        <div class="bkcard" id="tqPg"></div>
-      </div>
+      </details>
+
+      <details class="advfold admfold" id="admFoldBackup" data-admfold="backup">
+        <summary><b>💾 백업·보안·연결</b><span class="n">구글 드라이브 자동 백업·복구 · 보안·잠금 · 매출 초기화 · 연결·서버·본사 관리</span><span class="car">▾</span></summary>
+        <div class="advbody">
+          <details class="advfold admfold sub" id="advFoldBk">
+            <summary><b>☁️ 백업 · 복구</b><span class="n">구글 드라이브 자동 백업(Apps Script) · 매일 자동 백업 · 이 기기 저장본/lastGood 복구 · JSON 다운로드·복원 · 백업 이력</span><span class="car">▾</span></summary>
+            <div class="advbody">
+              <!-- v11 · DB 백업 · 새 폰 복구 (v20.90 · 백업·보안·연결 폴더 안으로 통합)
+                   v20.88 · 구버전 연결 안내 카드는 삭제 — ☁️ 구글 드라이브 자동 백업(Apps Script) 하나로 통일 -->
+              <div class="bkpane" id="adminBackupPane">
+                <div id="bkTop"></div>
+                <div class="sec-title">① 매일 자동 백업 · 백업 위치 <span class="n">매일 정해진 시각 · Google Drive / 서버 / 이 기기</span></div>
+                <div class="bkcard" id="bkDriveCard">
+                  <div id="bkDriveBody"></div>
+                </div>
+                <div id="bkRest"></div>
+              </div>
+            </div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldPin">
+            <summary><b>🔒 보안 · 잠금</b><span class="n">최종관리자·카운터 PIN 변경 · 비밀번호 힌트 · 카운터 잠금 (서버 동기화)</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admPinBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldReset">
+            <summary><b>🧹 매출 초기화</b><span class="n">주문·추가 항목·정산 초기화 · 관리자 PIN 필수 · 2차 확인 · 안전 스냅샷 자동</span><span class="car">▾</span></summary>
+            <div class="advbody"><div id="admResetBox"></div></div>
+          </details>
+          <details class="advfold admfold sub" id="advFoldConnect">
+            <summary><b>🔗 연결 · 서버 · 본사 관리</b><span class="n">매장 연결 설정 · 서버용 PC DB · 앱 서버 연결 · 로그아웃 · 지점 관리 · 본사 어드민/가맹점 계정 · 신규 가맹점 신청 · 가맹점 리스트 · 웹훅·결제 로그·PG</span><span class="car">▾</span></summary>
+            <div class="advbody">
+              <!-- v17 · 예전 화면에 떠 있던 🔗·⚙ 대신 최종관리자 안의 작은 유틸 버튼 (v20.90 · 연결·서버·본사 관리 폴더 안으로 통합) -->
+              <div class="adminutils" id="adminUtils">
+                <button class="btn tiny" data-act="openpair" aria-label="매장 연결 설정">🔗 매장 연결 설정</button>
+                <button class="btn tiny" data-act="pcdb" aria-label="내 PC를 DB 서버로">🖥️ 서버용 (내 PC를 DB 서버로)</button>
+                <button class="btn tiny" data-act="openserver" aria-label="앱 서버 연결">⚙ 앱 서버 연결</button>
+                <button class="btn tiny" data-act="hqlogout" aria-label="로그아웃하고 회사 첫 화면 보기">🚪 로그아웃 (회사 첫 화면 보기)</button>
+              </div>
+              <p class="hint" style="margin:0 0 8px">같은 매장 기기를 붙이거나 앱 서버 주소를 바꿀 때만 씁니다 · 한 번 맞추면 거의 건드리지 않습니다.<br>
+                <b>로그아웃</b>을 누르면 이 기기는 회사 홍보 + 매장 로그인 첫 화면으로 돌아가고, 그 화면에서 다시 매장 아이디·비밀번호를 넣어 들어옵니다.</p>
+              <div id="admHeadBox"></div>
+              <!-- v12 · 본사(슈퍼 어드민) 승인·구독 관리 — 가입 승인/정지 · 입금 자동 승인 웹훅 (v20.90 · 연결·서버·본사 관리 폴더 안으로 통합) -->
+              <div class="tqpane" id="adminTenantPane">
+                <div id="tqAuth"></div>
+                <div class="tqkpi" id="tqKpi"></div>
+                <!-- v20.60 · 👑 본사 어드민 · 가맹점 관리자 계정 관리 (본사 어드민 마스터 계정 + 가맹점별 관리자 ID·PIN·상태) -->
+                <div class="sec-title">👑 본사 어드민 · 가맹점 관리자 계정 관리 <span class="n">마스터 계정 · 관리자 ID · 초기 PIN · 정지</span></div>
+                <div class="bkcard" id="tqAccounts"></div>
+                <!-- v20.58 · 지점 관리(지점 목록 · 추가 · 삭제 · 전환) -->
+                <div class="sec-title">🏪 지점 관리 <span class="n" id="adminStoreCount"></span></div>
+                <div class="storecards" id="adminStores"></div>
+                <div class="actions" style="margin-top:8px">
+                  <button class="btn small primary" data-act="addstore" style="flex:1">＋ 새 지점 추가</button>
+                  <button class="btn small" data-act="delstore" style="flex:1">🗑 지점 삭제</button>
+                </div>
+                <p class="hint" style="margin-top:4px">
+                  지점마다 QR·메뉴·주문·매출이 따로 쌓이고, 매장 아이디로 기기를 연결합니다 · 카드를 누르면 그 지점 설정으로 전환합니다.<br>
+                  <b>꾹 눌러(0.35초) 위아래로 끌면 지점 순서를 바꿀 수 있습니다</b> · PC 에서는 카드 오른쪽 <b>▲ ▼</b> 버튼으로도 옮깁니다.
+                </p>
+                <div class="sec-title">신규 가맹점 신청 테스트 <span class="n">가입 → 승인 대기(잠금)</span></div>
+                <div class="bkcard" id="tqReg"></div>
+                <div class="sec-title">가맹점 리스트 <span class="n" id="tqListN">전 지점</span></div>
+                <div id="tqList" style="display:grid;gap:7px"></div>
+                <div class="sec-title">⚡ 입금·결제 자동 승인 웹훅 <span class="n">PG · 무통장 입금</span></div>
+                <div class="bkcard" id="tqHook"></div>
+                <div class="sec-title">최근 결제/승인 로그 <span class="n" id="tqLogN">0건</span></div>
+                <div class="bkcard" id="tqLog"></div>
+                <div class="sec-title">상용 PG 연동 안내</div>
+                <div class="bkcard" id="tqPg"></div>
+              </div>
+              <div id="admHqBox"></div>
+            </div>
+          </details>
+        </div>
+      </details>
 
       <div class="pinwrap" id="pinGate-admin" hidden>
         <div class="pincard">
@@ -14343,12 +14420,7 @@ function bkPaint(){
     if(rest) rest.innerHTML='';
     return;
   }
-  if(ADMIN_TAB!=='backup'){
-    if(top) top.innerHTML='';
-    if(body) body.innerHTML='';
-    if(rest) rest.innerHTML='';
-    return;
-  }
+  /* v20.90 · 3개 서브탭 폐지 — 백업은 💾 백업·보안·연결 폴더 안에 항상 렌더한다(ADMIN_TAB 게이팅 제거) */
   if(top) top.innerHTML=bkTopHTML();
   if(body) body.innerHTML=bkDriveBodyHTML();
   if(rest) rest.innerHTML=bkRestHTML();
@@ -15059,93 +15131,159 @@ function adfindMatch(hay,q){
   var ti=adfindInit(t), qi=adfindInit(qq);
   return !!(qi.length>=2 && ti.indexOf(qi)>=0);
 }
+/* ═════════════════════ v20.90 · 최종관리자 4대 폴더 공통 구조
+   최상위 접힘 4개(중요도순 · 기본 접힘): admFoldStore → admFoldDevice → admFoldStaff → admFoldBackup
+   · 각 폴더 안의 하위 접힘(advFold*)은 부모 폴더를 접으면 함께 완전히 숨는다.
+   · ADM_FOLD_PARENT: 하위 접힘 → 부모 사슬 — 🔍 설정 찾기가 부모 폴더까지 자동으로 펼치는 데 쓴다. */
+var ADM_TOP_FOLDS=['admFoldStore','admFoldDevice','admFoldStaff','admFoldBackup'];
+var ADM_TOP_LABEL={admFoldStore:'🏪 가게·메뉴',admFoldDevice:'⚙️ 기기·화면·소리',admFoldStaff:'👥 직원·기록',admFoldBackup:'💾 백업·보안·연결'};
+var ADM_FOLD_PARENT={
+  admFoldStore:'', admFoldDevice:'', admFoldStaff:'', admFoldBackup:'',
+  advFoldStore:'admFoldStore', adminMenuFold:'admFoldStore', advFoldNotice:'admFoldStore', advFoldOrder:'admFoldStore', advFoldAd:'admFoldStore',
+  advFoldDevs:'admFoldStaff', advFoldStaffNotice:'admFoldStaff', advFoldClose:'admFoldStaff', advFoldCadj:'admFoldStaff',
+  advFoldBk:'admFoldBackup', advFoldPin:'admFoldBackup', advFoldReset:'admFoldBackup', advFoldConnect:'admFoldBackup',
+  devRegFold:'advFoldDevs'
+};
+function admFoldOpenChain(id){
+  try{
+    var chain=[], g=0, cur=String(id||'');
+    while(cur&&g++<8){ chain.push(cur); cur=ADM_FOLD_PARENT[cur]||''; }
+    chain.reverse().forEach(function(f){
+      var d=adfindEl(f);
+      if(d){ try{ d.open=true; }catch(e){} }
+      try{ admFoldOpen[f]=true; }catch(e2){}
+    });
+  }catch(e){}
+}
 function adfindEntries(){
   var list=[];
-  function add(tab,fold,id,title,sub,kind){
+  function add(top,fold,id,title,sub,kind){
     title=String(title||'').replace(/\s+/g,' ').trim(); sub=String(sub||'').replace(/\s+/g,' ').trim();
     if(!title) return;
-    list.push({tab:tab,fold:fold||'',id:id||fold||'',title:title,sub:sub,kind:kind||'sec'});
+    top=top||'admFoldStore'; fold=fold||top; id=id||fold||top;
+    list.push({top:top,fold:fold,id:id,tab:(top==='admFoldBackup'?'backup':'store'),title:title,sub:sub,kind:kind||'sec'});
   }
-  /* 탭 손합 */
-  add('store','','adminPanel','🏪 지점 설정','가게·주문·메뉴·QR·테이블·직원·결제 설정','tab');
-  add('backup','','adminBackupPane','☁️ 구글 드라이브 백업','자동 백업 · 백업 파일 다운로드 · 새 폰 복구','tab');
-  add('tenant','','adminTenantPane','🏢 본사 승인·구독','가맹점 관리자 계정 · 지점 관리 · 입금 웹훅','tab');
-  var ap=adfindEl('adminPanel'), bpe=adfindEl('adminBackupPane'), tpe=adfindEl('adminTenantPane'), mhe=adfindEl('adminMenuBox');
-  var apH=ap?ap.innerHTML:'';
-  var bp=bpe?bpe.innerHTML:'';
-  if(!bp){ try{ bp=bkTopHTML()+bkDriveBodyHTML()+bkRestHTML(); }catch(e){ bp=''; } }
-  var tp=tpe?tpe.innerHTML:'';
-  var srcs=[{tab:'store',html:apH,base:'adminPanel'},{tab:'backup',html:bp,base:'adminBackupPane'},{tab:'tenant',html:tp,base:'adminTenantPane'}];
-  var reFold=/<details[^>]*class="advfold"[^>]*id="([^"]+)"[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g;
+  /* ① 4대 최상위 폴더 그 자체 */
+  add('admFoldStore','admFoldStore','admFoldStore','🏪 가게·메뉴','가게 정보·간판·테마·영업시간·원산지 푸터 · 메뉴·카테고리 관리 · 손님·주문자 공지 · 주문 규칙 · 광고·홍보','fold');
+  add('admFoldDevice','admFoldDevice','admFoldDevice','⚙️ 기기·화면·소리','공용 기기 설정 카드 · 화면 크기 5단계 · 자주 쓰는 버튼 크기 1~10단계 · 알림음 볼륨 0~300% · 소리 테스트','fold');
+  add('admFoldStaff','admFoldStaff','admFoldStaff','👥 직원·기록','연결된 기기 목록·원격 차단 · 직원 공지 · 오늘 마감 요약 · 직원별 주문 실적 · 카운터 조정내역','fold');
+  add('admFoldBackup','admFoldBackup','admFoldBackup','💾 백업·보안·연결','구글 드라이브 자동 백업·복구 · 보안·잠금(PIN) · 매출 초기화 · 연결·서버·본사 관리(지점·가맹점·웹훅·PG)','fold');
+  /* ② 폴더 안의 하위 접힘 */
+  add('admFoldStore','advFoldStore','advFoldStore','🏪 가게 정보 · 간판','가게 이름 · 가게 영업시간 오픈~마감·마감 후 차단·+2시간 미결제 알림 · 좌표·허용 반경 · 대표 사진 · 고객 메뉴 테마 · 원산지 표시 푸터','fold');
+  add('admFoldStore','adminMenuFold','adminMenuFold','📋 메뉴 · 카테고리 관리','메뉴 추가·수정 · 메뉴 카테고리 · 0원 메뉴 · 옵션(맵기 선택·요청 사항) · 추천 메뉴 · 신메뉴 · 원산지 · 품절 · 음성 말투 별칭','fold');
+  add('admFoldStore','advFoldNotice','advFoldNotice','📢 손님·주문자 공지 문구','손님 QR 메뉴판 맨 위 공지','fold');
+  add('admFoldStore','advFoldOrder','advFoldOrder','📱 주문 규칙 · 테이블 수량·요금','주문 시 휴대폰 번호 필수 · 직원 오더 담당 번호 필수 · 음료·주류 셀프 모드 · 테이블 수량·요금 · 카운터 메뉴 권한 · 테이블 화면 모형','fold');
+  add('admFoldStore','advFoldAd','advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 배너 · 가게 홍보','fold');
+  add('admFoldStaff','advFoldDevs','advFoldDevs','📱 연결된 기기 · 원격 차단','등록 기기 닉네임 · 역할 · 최근 접속 · 강제 해제','fold');
+  add('admFoldStaff','advFoldStaffNotice','advFoldStaffNotice','📢 직원 공지','최종관리자 입력 · 직원 서빙 화면에 팝업으로 알림','fold');
+  add('admFoldStaff','advFoldClose','advFoldClose','🧾 오늘 마감 요약 · 👤 직원별 주문 실적','오늘 매출·결제수단별·카운터 조정·미정산 · 영업일 기준 직원별 주문 통계 (건수·금액·취소·손님 QR)','fold');
+  add('admFoldStaff','advFoldCadj','advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록','fold');
+  add('admFoldBackup','advFoldBk','advFoldBk','☁️ 백업 · 복구','구글 드라이브 자동 백업(Apps Script) · 백업 위치 연결 방법 · 매일 자동 백업 · 이 기기 저장본·lastGood 복구 · 수동 JSON 다운로드/복원 · 백업 이력','fold');
+  add('admFoldBackup','advFoldPin','advFoldPin','🔒 보안 · 잠금','최종관리자·카운터 PIN 변경 · 비밀번호 힌트 · 카운터 잠금 (서버 동기화)','fold');
+  add('admFoldBackup','advFoldReset','advFoldReset','🧹 매출 초기화','매출 초기화 · 주문·추가 항목·정산 초기화 · 관리자 PIN 필수 · 2차 확인 · 안전 백업 스냅샷 자동','fold');
+  add('admFoldBackup','advFoldConnect','advFoldConnect','🔗 연결 · 서버 · 본사 관리','매장 연결 설정 · 서버용 PC DB · 앱 서버 연결 · 로그아웃 · 지점 관리(순서 드래그·▲▼) · 본사 어드민·가맹점 계정 관리 · 신규 가맹점 신청 · 가맹점 리스트 · 웹훅·결제 로그·PG 안내 · 회사 홍보·로그인 첫 화면','fold');
+  /* ③ 기기·화면·소리 카드 3종 (폴더 바로 아래 — #screenSizeCard · #uiBtnScaleCard · #kitchenVolCard) */
+  add('admFoldDevice','admFoldDevice','screenSizeCard','🖥️ 화면 크기 (5단계)','화면 사이즈 · 화면 설정 · 폰(플립5~)·큰폰·태블릿·아이패드·노트북·24인치 모니터','sec');
+  add('admFoldDevice','admFoldDevice','uiBtnScaleCard','🎚️ 자주 쓰는 버튼 크기 (1~10단계)','자주 쓰는 버튼 크기 · UI 버튼 크기 · 확인·계산·품절·주문·테이블','sec');
+  add('admFoldDevice','admFoldDevice','kitchenVolCard','🔊 알림음 볼륨 (0~300% 부스트)','알림음 · 볼륨 설정 · 소리 테스트 · 주방 알림음 · 직원 주문 접수 소리','sec');
+  /* ④ 카드·섹션 직접 지정 */
+  add('admFoldBackup','advFoldReset','salesResetCard','🧹 매출 초기화','매출 초기화 · 초기화 · 주문·정산·추가 항목 삭제 · 데이터 관리 · 관리자 PIN · 안전 백업','sec');
+  add('admFoldBackup','advFoldBk','bkGdriveCard','☁️ 구글 드라이브 자동 백업 (Apps Script)','구글 드라이브 · 클라우드 · Apps Script 웹 앱 배포 주소 · 스크립트 복사 · 지금 드라이브로 전송 테스트','sec');
+  add('admFoldBackup','advFoldBk','bkDriveCard','① 매일 자동 백업 · 백업 위치','매일 정해진 시각 · Google Drive / 서버 / 이 기기 · 백업 위치 · Google Drive 연결 방법','sec');
+  add('admFoldStaff','advFoldClose','staffStatsCard','👤 직원별 주문 실적','영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)','sec');
+  add('admFoldStore','adminMenuFold','adminCatsBox','🏷️ 메뉴 카테고리','메뉴 카테고리 추가·이름 수정·순서 변경·삭제 · 주문자·손님 QR 탭 순서','sec');
+  add('admFoldBackup','advFoldConnect','admHeadBox','🏢 지점 계약 정보','연간 사용료 · 계약 기간 · 갱신 예정 · 사업자·연락처','sec');
+  add('admFoldBackup','advFoldConnect','adminUtils','🔗 매장 연결 설정 · 서버용 PC DB · 앱 서버 연결 · 로그아웃','같은 매장 기기 연결 · 내 PC를 DB 서버로 · 앱 서버 주소 · 회사 첫 화면으로','sec');
+  add('admFoldBackup','advFoldConnect','tqAccounts','👑 본사 어드민 · 가맹점 관리자 계정 관리','본사 어드민 마스터 계정 · 가맹점 관리자 ID · 초기 PIN · 정지','sec');
+  add('admFoldBackup','advFoldConnect','adminStores','🏪 지점 관리','지점 목록 · 지점 추가·삭제·전환 · 꾹 눌러 순서 드래그 · ▲▼','sec');
+  add('admFoldBackup','advFoldConnect','tqReg','신규 가맹점 신청 테스트','가맹점 가입 → 승인 대기(잠금)','sec');
+  add('admFoldBackup','advFoldConnect','tqList','가맹점 리스트','전 지점 가맹점 목록','sec');
+  add('admFoldBackup','advFoldConnect','tqHook','⚡ 입금·결제 자동 승인 웹훅','PG · 무통장 입금 입금자명·이용료 매칭 자동 승인','sec');
+  add('admFoldBackup','advFoldConnect','tqLog','최근 결제/승인 로그','입금·승인·정지 이벤트 로그','sec');
+  add('admFoldBackup','advFoldConnect','tqPg','상용 PG 연동 안내','토스페이먼츠 / 포트원 웹훅 URL · X-Webhook-Secret','sec');
+  /* ⑤ 렌더된 박스 내용(섹션·라벨·스위치)을 훑어 검색 항목을 만든다 */
   var reSec=/<div class="sec-title"[^>]*>([\s\S]*?)<\/div>/g;
   var reLab=/<label[^>]*>([\s\S]*?)<\/label>/g;
   var reSw=/<div class="switchrow"[^>]*>[\s\S]*?<b>([\s\S]*?)<\/b>([\s\S]*?)<\/div>/g;
   var reBk=/<div class="bk-lab"[^>]*>([\s\S]*?)<\/div>/g;
-  function scanSub(src,inner,target,fold){
+  function scanHTML(inner,top,fold,target){
+    if(!inner) return;
     var m;
     reSec.lastIndex=0;
     while((m=reSec.exec(inner))){
       var st=m[1], sb=/<span class="n">([\s\S]*?)<\/span>/.exec(st);
       var sTitle=adfindPlain(st.replace(/<span class="n">[\s\S]*?<\/span>/,''));
-      /* v20.83 · 👤 직원별 주문 실적 카드는 카드 자체(#staffStatsCard)로 이동·하이라이트한다 */
-      var isStaffCard=(target==='adminPanel'&&sTitle.indexOf('직원별 주문 실적')>=0);
+      var isStaffCard=(sTitle.indexOf('직원별 주문 실적')>=0);
       var sId=isStaffCard?'staffStatsCard':target;
       var sSub=sb?adfindPlain(sb[1]):'';
-      /* v20.84 · 접힌 헤더 한 줄에서도 '직원·실적·통계' 검색이 잡히게 안내 문구를 붙인다 */
       if(isStaffCard) sSub=(sSub?sSub+' · ':'')+'영업일 기준 · 직원별 주문 통계 (건수·금액·취소·손님 QR)';
-      /* v20.84 · 🎚️ 버튼 크기 카드는 카드 자체(#uiBtnScaleCard)로 바로 이동·하이라이트 */
       if(sTitle.indexOf('자주 쓰는 버튼 크기')>=0) sId='uiBtnScaleCard';
-      /* v20.87 · 🖥️ 화면 크기 카드는 카드 자체(#screenSizeCard)로 바로 이동·하이라이트 */
       if(sTitle.indexOf('화면 크기')>=0) sId='screenSizeCard';
-      /* v20.87 · ☁️ 구글 드라이브 자동 백업(Apps Script) 카드는 카드 자체(#bkGdriveCard)로 이동·하이라이트 */
-      if(target==='adminBackupPane'&&sTitle.indexOf('구글 드라이브 자동 백업')>=0) sId='bkGdriveCard';
-      /* v20.88 · 백업 위치·구글 드라이브 연결 방법도 같은 카드로 안내 */
-      if(target==='adminBackupPane'&&sTitle.indexOf('백업 위치')>=0) sId='bkDriveCard';
-      add(src.tab,fold,sId,sTitle,sSub,'sec');
+      if(sTitle.indexOf('구글 드라이브 자동 백업')>=0) sId='bkGdriveCard';
+      if(sTitle.indexOf('백업 위치')>=0) sId='bkDriveCard';
+      if(sTitle.indexOf('매출 초기화')>=0) sId='salesResetCard';
+      add(top,fold,sId,sTitle,sSub,'sec');
     }
     reLab.lastIndex=0;
-    while((m=reLab.exec(inner))) add(src.tab,fold,target,adfindPlain(m[1]),'','label');
+    while((m=reLab.exec(inner))) add(top,fold,target,adfindPlain(m[1]),'','label');
     reSw.lastIndex=0;
     while((m=reSw.exec(inner))){
       var sb2=/<span>([\s\S]*?)<\/span>/.exec(m[2]);
-      add(src.tab,fold,target,adfindPlain(m[1]),sb2?adfindPlain(sb2[1]):'','switch');
+      add(top,fold,target,adfindPlain(m[1]),sb2?adfindPlain(sb2[1]):'','switch');
     }
     reBk.lastIndex=0;
-    while((m=reBk.exec(inner))) add(src.tab,fold,target,adfindPlain(m[1]),'','label');
+    while((m=reBk.exec(inner))) add(top,fold,target,adfindPlain(m[1]),'','label');
   }
-  srcs.forEach(function(src){
-    var h=src.html; if(!h) return;
-    var m, anyFold=false; reFold.lastIndex=0;
-    while((m=reFold.exec(h))){
-      anyFold=true;
-      var foldId=m[1], sum=m[2], inner=m[3];
-      var bm=/<b>([\s\S]*?)<\/b>/.exec(sum), sm=/<span class="n">([\s\S]*?)<\/span>/.exec(sum);
-      add(src.tab,foldId,foldId,bm?adfindPlain(bm[1]):adfindPlain(sum),sm?adfindPlain(sm[1]):'','fold');
-      scanSub(src,inner,foldId,foldId);
+  function scanBox(boxId,top,fold){
+    var el=adfindEl(boxId); var inner=el?el.innerHTML:'';
+    /* QuickJS 등 박스가 아직 안 그려졌으면 그때그때 HTML을 만들어 훑는다(백업 박스는 내용이 여러 id 로 나뉘어 있다) */
+    if(!inner){
+      try{
+        if(boxId==='bkTop') inner=bkTopHTML();
+        else if(boxId==='bkDriveBody') inner=bkDriveBodyHTML();
+        else if(boxId==='bkRest') inner=bkRestHTML();
+      }catch(e){ inner=''; }
     }
-    /* 접힌 details 바깥의 맨 위 섹션·라벨들 */
-    var rest=anyFold?h.replace(reFold,' '):h;
-    reFold.lastIndex=0;
-    if(rest){ scanSub(src,rest,src.base,''); }
-  });
-  /* v20.88 · ⚙️ 이 기기 화면·소리 설정 통일 카드 — 검색에서도 세 항목이 각각 정확히 이동·하이라이트되게 */
-  add('store','advFoldOrder','screenSizeCard','🖥️ 화면 크기 (5단계)','화면 사이즈 · 화면 설정 · 폰(플립5~)·큰폰·태블릿·아이패드·노트북·24인치 모니터','sec');
-  add('store','advFoldOrder','uiBtnScaleCard','🎚️ 자주 쓰는 버튼 크기 (1~10단계)','자주 쓰는 버튼 크기 · UI 버튼 크기 · 확인·계산·품절·주문·테이블','sec');
-  add('store','advFoldOrder','kitchenVolCard','🔊 알림음 볼륨 (0~300% 부스트)','알림음 · 볼륨 설정 · 소리 테스트 · 주방 알림음 · 직원 주문 접수 소리','sec');
-  add('store','advFoldReset','salesResetCard','🧹 매출 초기화','매출 초기화 · 초기화 · 주문·정산·추가 항목 삭제 · 데이터 관리 · 관리자 PIN · 안전 백업','sec');
-  /* 📋 메뉴 관리(접힌 details 바깥, #adminMenuBox) + 메뉴 편집 중 옵션·원산지·추천 */
-  add('store','adminMenuFold','adminMenuFold','📋 메뉴 관리','메뉴 추가·수정 · 옵션(맵기 선택·요청 사항) · 추천 메뉴 · 신메뉴 · 원산지 · 말투 별칭','fold');
-  var mh=(mhe?mhe.innerHTML:'');
+    scanHTML(inner,top,fold,boxId);
+  }
+  var boxes=[
+    ['admStoreInfoBox','admFoldStore','advFoldStore'],
+    ['admNoticeBox','admFoldStore','advFoldNotice'],
+    ['admOrderBox','admFoldStore','advFoldOrder'],
+    ['admAdBox','admFoldStore','advFoldAd'],
+    ['admDevsBox','admFoldStaff','advFoldDevs'],
+    ['admStaffNoticeBox','admFoldStaff','advFoldStaffNotice'],
+    ['admCloseBox','admFoldStaff','advFoldClose'],
+    ['admCadjBox','admFoldStaff','advFoldCadj'],
+    ['admPinBox','admFoldBackup','advFoldPin'],
+    ['admResetBox','admFoldBackup','advFoldReset'],
+    ['admHeadBox','admFoldBackup','advFoldConnect'],
+    ['admHqBox','admFoldBackup','advFoldConnect'],
+    ['bkTop','admFoldBackup','advFoldBk'],
+    ['bkDriveBody','admFoldBackup','advFoldBk'],
+    ['bkRest','admFoldBackup','advFoldBk'],
+    ['tqAuth','admFoldBackup','advFoldConnect'],
+    ['tqKpi','admFoldBackup','advFoldConnect'],
+    ['tqAccounts','admFoldBackup','advFoldConnect'],
+    ['tqReg','admFoldBackup','advFoldConnect'],
+    ['tqHook','admFoldBackup','advFoldConnect'],
+    ['tqLog','admFoldBackup','advFoldConnect'],
+    ['tqPg','admFoldBackup','advFoldConnect'],
+    ['tqList','admFoldBackup','advFoldConnect']
+  ];
+  boxes.forEach(function(b){ scanBox(b[0],b[1],b[2]); });
+  /* 📋 메뉴 편집 중 옵션·원산지·추천 (메뉴 폼 안의 것들) */
+  var mhe=adfindEl('adminMenuBox'), mh=(mhe?mhe.innerHTML:'');
   if(mh){
     if(mh.indexOf('mg-opts')>=0){
-      add('store','adminMenuFold','adminMenuFold','⚙️ 옵션 · 요청 사항','맵기 선택 · 요청 사항 · 커스텀 옵션 그룹','sec');
-      if(mh.indexOf('mgbestdesc')>=0) add('store','adminMenuFold','adminMenuFold','추천 설명 (선택)','⭐ 추천 메뉴 카드에 보이는 설명','label');
-      if(mh.indexOf('mgorigin')>=0) add('store','adminMenuFold','adminMenuFold','원산지 (선택)','메뉴별 원산지 · 카드·상세 표시','label');
-      if(mh.indexOf('⭐ 추천 메뉴')>=0) add('store','adminMenuFold','adminMenuFold','⭐ 추천 메뉴 · 🆕 신메뉴','고객 추천 탭 노출 선택','switch');
+      add('admFoldStore','adminMenuFold','adminMenuFold','⚙️ 옵션 · 요청 사항','맵기 선택 · 요청 사항 · 커스텀 옵션 그룹','sec');
+      if(mh.indexOf('mgbestdesc')>=0) add('admFoldStore','adminMenuFold','adminMenuFold','추천 설명 (선택)','⭐ 추천 메뉴 카드에 보이는 설명','label');
+      if(mh.indexOf('mgorigin')>=0) add('admFoldStore','adminMenuFold','adminMenuFold','원산지 (선택)','메뉴별 원산지 · 카드·상세 표시','label');
+      if(mh.indexOf('⭐ 추천 메뉴')>=0) add('admFoldStore','adminMenuFold','adminMenuFold','⭐ 추천 메뉴 · 🆕 신메뉴','고객 추천 탭 노출 선택','switch');
     }
   }
   var seen={}, out=[];
-  list.forEach(function(e){ var k=e.tab+'|'+e.fold+'|'+e.id+'|'+e.title+'|'+e.sub; if(!seen[k]){ seen[k]=1; out.push(e); } });
+  list.forEach(function(e){ var k=e.top+'|'+e.fold+'|'+e.id+'|'+e.title+'|'+e.sub; if(!seen[k]){ seen[k]=1; out.push(e); } });
   return out;
 }
 function adfindSearch(q){
@@ -15169,13 +15307,13 @@ function adfindSearch(q){
 }
 function adfindBodyHTML(){
   var q=String(ADFIND.q||'').trim();
-  if(!q) return '<p class="adfind-hint">영업시간 · 마감 · 백업 · 복구 · 구글 드라이브 · 클라우드 · 화면 크기 · 버튼 크기 · 볼륨 · 원산지 · 추천 · 옵션 · 테마 · 간판 · QR · 테이블 · 직원 · 비밀번호 · 알림 · 주방 · 결제 · 동기화 · PC 서버 · 가게 …</p>';
+  if(!q) return '<p class="adfind-hint">가게·메뉴 · 주문 규칙 · 영업시간 · 마감 · 카테고리 · 공지 · 화면 크기 · 버튼 크기 · 볼륨 · 직원 · 연결된 기기 · 마감 요약 · 직원별 실적 · 조정내역 · 백업 · 복구 · 구글 드라이브 · 보안 · PIN · 매출 초기화 · 연결 · 서버 · 지점 · 본사 · 웹훅 · PG …</p>';
   var res=adfindSearch(q);
   if(!res.length) return '<div class="adfind-empty">일치하는 설정이 없습니다 · 다른 낱말이나 초성(예: ㅇㅇㅅㄱ)으로 찾아보세요</div>';
   return '<div class="adfind-list">'+res.map(function(e,i){
     return '<button type="button" class="adfind-item" data-act="adfindgo" data-v="'+i+'"><b>'+esc(e.title)+'</b>'
       +(e.sub?'<span>'+esc(e.sub)+'</span>':'')
-      +'<em>'+esc(e.tab==='backup'?'☁️ 백업':(e.tab==='tenant'?'🏢 본사 승인·구독':'🏪 지점 설정'))+'</em></button>';
+      +'<em>'+esc(ADM_TOP_LABEL[e.top]||(e.tab==='backup'?'💾 백업·보안·연결':'🏪 가게·메뉴'))+'</em></button>';
   }).join('')+'</div>';
 }
 function adfindHTML(){
@@ -15193,50 +15331,48 @@ function paintAdFind(){
 }
 function adfindGo(i){
   var e=ADFIND.res[i]; if(!e) return;
-  try{ setAdminTab(e.tab); }catch(err){}
+  /* v20.90 · 4대 접힘 폴더 — 항목이 속한 최상위 폴더 + 하위 접힘(부모 사슬)을 자동으로 모두 펼친다 */
+  try{ if(e.tab) ADMIN_TAB=e.tab; }catch(err){}
+  if(e.id==='bkGdriveCard'){ try{ BK.guideOpen=true; }catch(err){} }
   /* v20.84 · 🔍 설정 찾기로 직원별 주문 실적 카드에 오면 접힌 표를 자동으로 펼친다 */
   if(e.id==='staffStatsCard'||e.fold==='staffStatsCard'){ staffStatsOpen=true; try{ renderAdmin(); }catch(err){} }
-  if(e.fold){ try{ var d=adfindEl(e.fold); if(d) d.open=true; }catch(err){} admFoldOpen[e.fold]=true; }
-  if(e.tab==='backup'){ try{ bkPaint(); bkLoad(); }catch(err){} }
-  else if(e.tab==='tenant'){ try{ tqPaint(); tqLoad(); }catch(err){} }
-  else { try{ bkPaint(); }catch(err){} }
-  var target=e.fold||e.id||'adminPanel', el=adfindEl(target);
-  /* v20.84 · 🎚️ 버튼 크기 카드 — advFoldOrder 를 연 뒤 카드 자체를 목표로 잡아 하이라이트 */
-  if(e.id==='uiBtnScaleCard'){ target='uiBtnScaleCard'; el=adfindEl(target); }
-  /* v20.87~88 · 🖥️ 화면 크기 · 🔊 알림음 볼륨 카드 — 접힌 주문·요금·화면 설정을 연 뒤 카드로 이동 */
-  if(e.id==='screenSizeCard'||e.id==='kitchenVolCard'||e.id==='salesResetCard'){ target=e.id; el=adfindEl(target); }
-  /* v20.87 · ☁️ 구글 드라이브 자동 백업 카드 — 백업 탭을 연 뒤 카드로 이동 */
-  if(e.id==='bkGdriveCard'){ BK.guideOpen=true; target='bkGdriveCard'; el=adfindEl(target); }
-  if(e.id==='bkDriveCard'){ target='bkDriveCard'; el=adfindEl(target); }
-  if(!el) el=adfindEl('adminPanel');
-  if(el&&e.fold){ try{ el.open=true; }catch(err){} }
+  try{ admFoldOpenChain(e.top); }catch(err){}
+  try{ admFoldOpenChain(e.fold); }catch(err){}
+  try{ bkPaint(); }catch(err){}
+  try{ tqPaint(); }catch(err){}
+  try{ bkLoad(); }catch(err){}
+  try{ tqLoad(); }catch(err){}
+  var target=e.id||e.fold||e.top||'admFoldStore', el=adfindEl(target);
+  if(!el && e.fold) el=adfindEl(e.fold);
+  if(!el) el=adfindEl(e.top||'admFoldStore');
+  if(!el) el=adfindEl('admFoldStore');
+  /* 실제 브라우저에서는 대상의 부모 <details> 도 모두 펼친다(안전망) */
+  try{
+    var p=el;
+    while(p){ if(p.tagName&&String(p.tagName).toUpperCase()==='DETAILS'){ p.open=true; } p=p.parentNode; }
+  }catch(err){}
   try{
     if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'center'});
     else if(typeof window!=='undefined'&&window.scrollTo) window.scrollTo({top:(el&&el.offsetTop)?Math.max(0,el.offsetTop-70):120,behavior:'smooth'});
   }catch(err){}
   try{ if(el&&el.classList){ el.classList.add('adfind-hl'); setTimeout(function(){ try{ el.classList.remove('adfind-hl'); }catch(err2){} },2200); } }catch(err){}
-  ADFIND.hit={tab:e.tab,fold:e.fold||'',id:target,title:e.title};
-  toast('🔍 '+e.title+(e.fold||e.tab!=='store'?' · 설정을 열었습니다':' · 여기로 이동했습니다'),'ok');
+  ADFIND.hit={tab:e.tab,top:e.top||'',fold:e.fold||'',id:target,title:e.title};
+  toast('🔍 '+e.title+' · '+(ADM_TOP_LABEL[e.top]||'설정')+' 폴더를 열었습니다','ok');
   try{ paintAdFind(); }catch(err){}
 }
-function adminTabsHTML(){
-  var sched=bkSchedule(), on=!!sched.on, pend=0;
-  S.stores.forEach(function(s){ if(licState(s).key!=='approved') pend++; });
-  return '<button class="atab'+(ADMIN_TAB==='store'?' on':'')+'" data-act="admintab" data-v="store">🏪 지점 설정</button>'
-    +'<button class="atab'+(ADMIN_TAB==='tenant'?' on':'')+'" data-act="admintab" data-v="tenant">'
-    +'<span>🏢 본사 승인·구독</span>'+(pend?'<span class="live alert"></span>':'')+'</button>'
-    +'<button class="atab'+(ADMIN_TAB==='backup'?' on':'')+'" data-act="admintab" data-v="backup">'
-    +'<span>☁️ 구글 드라이브 백업</span>'+(on?'<span class="live"></span>':'')+'</button>';
-}
+/* v20.90 · 예전 3개 서브탭 호환 래퍼 — 호출되면 해당 4대 폴더를 펼치고 스크롤한다 */
+function adminTabsHTML(){ return ''; }
 function setAdminTab(t){
   ADMIN_TAB=(t==='backup')?'backup':(t==='tenant'?'tenant':'store');
   var vw=$('#v-admin'); if(vw&&vw.setAttribute) vw.setAttribute('data-admintab',ADMIN_TAB);
-  var tEl=$('#adminTabs'); if(tEl) tEl.innerHTML=adminTabsHTML();
-  if(ADMIN_TAB==='backup'){ bkLoad(); bkPaint(); }
-  else if(ADMIN_TAB==='tenant'){ bkPaint(); tqPaint(); tqLoad(); }
-  else { bkPaint(); }
+  var fid=(ADMIN_TAB==='backup')?'advFoldBk':(ADMIN_TAB==='tenant'?'advFoldConnect':'admFoldStore');
+  try{ admFoldOpenChain(fid); }catch(e){}
+  try{ bkPaint(); }catch(e){}
+  try{ tqPaint(); }catch(e){}
+  if(ADMIN_TAB==='backup'){ try{ bkLoad(); }catch(e){} }
+  else if(ADMIN_TAB==='tenant'){ try{ tqLoad(); }catch(e){} }
   try{ paintAdFind(); }catch(e){}
-  window.scrollTo({top:0,behavior:'smooth'});
+  try{ var d=adfindEl(fid); if(d&&d.scrollIntoView) d.scrollIntoView({behavior:'smooth',block:'start'}); }catch(e){}
 }
 function bkSaveSchedule(patch,msg){
   var cur=bkSchedule();
@@ -15381,7 +15517,7 @@ function bkDeviceAutoCheck(now){
   var filed=txt?bkDeviceAutoFile(txt,name):false;
   var rec={ date:dkey(nowD), at:nowD.toISOString(), name:(filed?name:''), filed:!!filed };
   LS.set(BK_DEV_LAST_KEY, rec);
-  try{ if(ADMIN_TAB==='backup') bkPaint(); }catch(e){}
+  try{ bkPaint(); }catch(e){}
   try{ toast('📱 매일 자동 백업 · 이 기기에 저장했습니다'+(filed?' · '+name:''),'ok'); }catch(e){}
   return true;
 }
@@ -15427,7 +15563,7 @@ function deviceBackupNow(reason){
     if(!old||old.message!==warn){
       try{ toast('🛡️ 빈 DB 덮어쓰기 방지 · 자동 백업을 건너뛰었습니다 · '+warn); }catch(e){}
     }
-    try{ if(ADMIN_TAB==='backup') bkPaint(); }catch(e){}
+    try{ bkPaint(); }catch(e){}
     return false;
   }
   /* 직전 정상 백업은 lastGood 별도 슬롯에 남겨 둔다 — 잘못된 수동 저장이 생겨도 되돌릴 수 있다 */
@@ -17010,7 +17146,7 @@ function screenSizeSheetHTML(){
 function deviceSettingsCardHTML(mode){
   if(guestAppNow()) return '';
   var m=String(mode||'dev');
-  var prefix=(m==='adm')?'admKds':(m==='ct'?'ctDev':(m==='kds'?'kdsDev':(m==='stf'?'stfDev':'devKds')));
+  var prefix=((m==='adm'||m==='admin'))?'admKds':(m==='ct'?'ctDev':(m==='kds'?'kdsDev':(m==='stf'?'stfDev':'devKds')));
   return '<div class="ds-card" id="deviceSettingsCard">'
     +'<div class="ds-head"><span class="ds-ic">⚙️</span><span class="ds-tx"><b>이 기기 화면·소리 설정</b>'
     +'<span>이 기기(사람)에게만 적용 · 화면 크기 · 자주 쓰는 버튼 크기 · 알림음 볼륨</span></span></div>'
@@ -17197,7 +17333,8 @@ function closeSummaryHTML(storeId, day){
     +staffStatsHTML(storeId, day);
 }
 
-function adminPanelHTML(){
+/* v20.90 · 최종관리자 4대 폴더 안의 각 박스에 채울 HTML 묶음 (예전 adminPanelHTML 하나 → 폴더별 박스로 분리) */
+function adminPanelsHTML(){
   var st=storeById(ui.adminStore), ads=adsSync(st), ad=st.ad, sec=adSec(st);
   var dleft=Math.ceil((new Date(st.until+'T23:59:59').getTime()-Date.now())/86400000);
   /* v20.24 · 광고 최대 3개 슬롯 — 1번 슬롯(st.ads[0])은 기존 st.ad 와 같은 개체 */
@@ -17332,37 +17469,42 @@ function adminPanelHTML(){
     +'<span>켜면 카운터 화면에 들어갈 때 카운터 비밀번호를 물어봅니다. 끄면 카운터를 바로 엽니다.</span></div>'
     +'<button class="switch'+(counterLockOn()?' on':'')+'" data-act="ctlocktoggle" aria-label="카운터 실행 시 잠금"></button></div></div>'
     +pinFormHTML('counter');
-  /* v17 · 한 번 정해 두고 자주 안 바꾸는 설정은 접어 둔다 — 자주 쓰는 등록 기기·메뉴 관리가 넓게 보인다 */
-  function fold(id,title,sub,body){
-    return '<details class="advfold" id="'+id+'"><summary><b>'+title+'</b>'
-      +'<span class="n">'+sub+'</span><span class="car">▾</span></summary>'
-      +'<div class="advbody">'+body+'</div></details>';
-  }
-  /* v20.66 · #9823 오늘 마감 1장 요약 — 최종관리자를 열면 맨 위에서 오늘 숫자를 먼저 본다 */
+  /* v20.66 · #9823 오늘 마감 1장 요약 — 👥 직원·기록 폴더 안 ‘오늘 마감 요약 · 직원별 주문 실적’에 들어간다 */
   var V_CLOSE = closeSummaryHTML(st.id);
-  return V_CLOSE
-    + V_HEAD
-    + V_DEVS
-    + V_STAFFNOTICE
-    + V_HQ
-    + fold('advFoldOrder','⚙️ 주문·요금·화면 설정','이 기기 화면 크기·버튼 크기·알림음 볼륨 · 직원 번호 필수 · 셀프 음료 · 테이블 수량·요금', V_DEVICE+V_ORDER+V_TIER+V_PERM+V_MODE)
-    + fold('advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록', V_CADJ)
-    + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
-    + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
-    + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 영업시간 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
-    + fold('advFoldReset','🧹 매출 초기화','매출 초기화 · 주문·추가·정산 초기화 · 데이터 관리 · 관리자 PIN · 안전 백업 자동', V_RESET)
-    + fold('advFoldPin','🔒 보안·잠금','최종관리자·카운터 PIN · 카운터 잠금 · 비밀번호 힌트', V_PIN);
+  /* v20.90 · 4대 폴더별 박스 내용 — 모든 기존 섹션을 하나도 빠짐없이 중요도 순서대로 담는다 */
+  return {
+    head: V_HEAD,                      /* 💾 백업·보안·연결 → 연결·서버·본사 관리 (지점 계약 정보) */
+    info: V_INFO,                      /* 🏪 가게·메뉴 → 가게 정보·간판 */
+    notice: V_NOTICE,                  /* 🏪 가게·메뉴 → 손님·주문자 공지 문구 */
+    order: V_ORDER+V_TIER+V_PERM+V_MODE, /* 🏪 가게·메뉴 → 주문 규칙·테이블 수량·요금 */
+    ad: V_AD+V_PROMO,                  /* 🏪 가게·메뉴 → 광고·홍보 배너 */
+    device: V_DEVICE,                  /* ⚙️ 기기·화면·소리 (공용 기기 설정 카드 하나) */
+    devs: V_DEVS,                      /* 👥 직원·기록 → 연결된 기기·원격 차단 */
+    staffNotice: V_STAFFNOTICE,        /* 👥 직원·기록 → 직원 공지 */
+    close: V_CLOSE,                    /* 👥 직원·기록 → 오늘 마감 요약 · 직원별 주문 실적(#staffStatsCard) */
+    cadj: V_CADJ,                      /* 👥 직원·기록 → 카운터 조정내역 */
+    pin: V_PIN,                        /* 💾 백업·보안·연결 → 보안·잠금 */
+    reset: V_RESET,                    /* 💾 백업·보안·연결 → 매출 초기화(#salesResetCard) */
+    hq: V_HQ                           /* 💾 백업·보안·연결 → 연결·서버·본사 관리 (회사 홍보·로그인 첫 화면) */
+  };
+}
+/* 예전 이름 호환 — 남은 호출이 있어도 4대 폴더 내용을 합쳐 돌려준다 */
+function adminPanelHTML(){
+  var s=adminPanelsHTML();
+  return s.info+s.notice+s.order+s.ad+s.device+s.devs+s.staffNotice+s.close+s.cadj+s.head+s.pin+s.reset+s.hq;
 }
 var admFoldOpen={};
 function renderAdmin(){
-  var pan=$('#adminPanel');
-  if(pan&&pan.querySelectorAll){
-    pan.querySelectorAll('details[id]').forEach(function(d){ admFoldOpen[d.id]=!!d.open; });
-  }
+  /* v20.90 · 다시 그려도 펼쳐 둔 <details> 상태를 유지한다(기본은 전부 접힘) */
+  var openMap={};
+  try{
+    var ds=document.querySelectorAll('#v-admin details[id]');
+    for(var di=0;di<ds.length;di++){ if(ds[di]&&ds[di].id){ openMap[ds[di].id]=!!ds[di].open; admFoldOpen[ds[di].id]=!!ds[di].open; } }
+  }catch(e){}
   var st=storeById(ui.adminStore);
-  $('#adminStoreCount').textContent=num(S.stores.length)+'개 지점';
+  if($('#adminStoreCount')) $('#adminStoreCount').textContent=num(S.stores.length)+'개 지점';
   var stOrd=sortStores(S.stores);
-  $('#adminStores').innerHTML=stOrd.map(function(x,i){
+  if($('#adminStores')) $('#adminStores').innerHTML=stOrd.map(function(x,i){
     return '<div class="storecard'+(x.id===ui.adminStore?' sel':'')+'" role="button" tabindex="0" data-act="astore" data-v="'+x.id+'" data-sid="'+esc(x.id)+'" aria-label="'+esc(x.name)+' 지점 선택 · 꾹 눌러 위아래로 순서 바꾸기">'
       +'<div class="sc-top"><span class="sc-drag" aria-hidden="true">⋮⋮</span><span class="n">'+esc(x.name)+'</span>'+stateBadge(x)
       +'<span class="store-ord"><button type="button" class="sord-btn" data-act="storeup" data-v="'+esc(x.id)+'"'+(i===0?' disabled':'')+' aria-label="'+esc(x.name)+' 위로 이동">▲</button>'
@@ -17371,18 +17513,24 @@ function renderAdmin(){
       +'<div class="sc-ad"><i class="'+(x.ad.on?'on':'')+'"></i>광고 '+(x.ad.on?('ON · '+adSec(x)+'초 · '+num(activeAds(x).length)+'개'):'OFF')+' · 좌석 '+feeLabelBare(x)+'</div>'
       +'</div>';
   }).join('');
-  $('#adminPanel').innerHTML=adminPanelHTML();
-  if(pan&&pan.querySelectorAll){
-    pan.querySelectorAll('details[id]').forEach(function(d){ if(admFoldOpen[d.id]) d.open=true; });
-  }
+  /* v20.90 · 4대 폴더 안의 박스에만 내용을 채운다 — 폴더 바깥에 뜨는 카드 0개 */
+  var secs=adminPanelsHTML();
+  var fills=[['admStoreInfoBox',secs.info],['admNoticeBox',secs.notice],['admOrderBox',secs.order],['admAdBox',secs.ad],
+             ['admDeviceBox',secs.device],['admDevsBox',secs.devs],['admStaffNoticeBox',secs.staffNotice],
+             ['admCloseBox',secs.close],['admCadjBox',secs.cadj],['admPinBox',secs.pin],['admResetBox',secs.reset],
+             ['admHeadBox',secs.head],['admHqBox',secs.hq]];
+  fills.forEach(function(p){ var el=$('#'+p[0]); if(el) el.innerHTML=p[1]; });
   if($('#adminMenuBox')) $('#adminMenuBox').innerHTML=menuAdminHTML('admin');
-  /* v11 · 관리자 서브탭 · ☁️ 구글 드라이브 백업 */
   var vw=$('#v-admin'); if(vw&&vw.setAttribute) vw.setAttribute('data-admintab',ADMIN_TAB);
-  var tEl=$('#adminTabs'); if(tEl) tEl.innerHTML=adminTabsHTML();
-  var bp=$('#adminBackupPane');
-  if(bp){ bkPaint(); if(ADMIN_TAB==='backup') bkLoad(); }
-  /* v12 · 🏢 본사 승인·구독 */
-  if($('#adminTenantPane')&&ADMIN_TAB==='tenant'){ tqPaint(); tqLoad(); }
+  /* v20.90 · 백업·본사 관리도 서브탭 없이 항상 렌더(폴더를 펼치면 바로 보인다) */
+  try{ bkPaint(); }catch(e){}
+  try{ tqPaint(); }catch(e){}
+  try{ bkLoad(); }catch(e){}
+  try{ tqLoad(); }catch(e){}
+  try{
+    var ds2=document.querySelectorAll('#v-admin details[id]');
+    for(var dj=0;dj<ds2.length;dj++){ var oid=ds2[dj]&&ds2[dj].id; if(oid&&openMap[oid]){ try{ ds2[dj].open=true; }catch(e2){} } }
+  }catch(e){}
   try{ paintBizAlert(); }catch(e){}
   /* v20.82 · 🔍 설정 찾기 검색 바·결과를 다시 그린다(검색 중이면 새 결과) */
   try{ paintAdFind(); }catch(e){}
@@ -21428,7 +21576,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.89', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.90', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
