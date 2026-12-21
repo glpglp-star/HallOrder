@@ -2116,7 +2116,33 @@ body.device-locked .kds-fab{bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 .morerow .mr-amt{flex:none;font-family:var(--mono);font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 
 /* ═════════ v11 · 관리자 서브탭 + ☁️ 구글 드라이브 DB 백업 · 새 폰 복구 ═════════ */
+/* v20.82 · 품절 관리 시트(주방·카운터) + 관리자 메뉴 관리 기록 표시 */
+.soldlist{display:grid;gap:6px;max-height:56vh;overflow:auto;padding:2px 0 4px}
+.soldrow{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--card2)}
+.soldrow.off{border-color:var(--tomato);background:color-mix(in srgb,var(--tomato) 7%,var(--card2))}
+.soldinfo{flex:1;min-width:0}
+.soldinfo b{display:block;font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.soldinfo span{display:block;font-size:11px;color:var(--muted);margin-top:1px}
+.soldrec{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;color:var(--tomato);margin-top:3px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--tomato) 10%,transparent)}
+.mg-soldrec{display:inline-block;font-size:10.5px;font-weight:800;color:var(--tomato);margin-top:3px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--tomato) 10%,transparent)}
 .admintabs{display:flex;gap:5px;padding:4px;background:var(--card2);border-radius:12px;margin:0 0 11px;min-width:0}
+/* v20.82 · 🔍 최종관리자 설정 찾기 (검색 바 · 결과 목록 · 이동 하이라이트) */
+#adminFind:empty{display:none}
+.adfind{margin:0 0 10px;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.adfind-bar{display:flex;align-items:center;gap:6px;padding:0 4px 0 8px;height:42px;border-radius:11px;background:var(--card2);border:1px solid var(--line)}
+.adfind-bar .adfind-ic{font-size:15px;flex:none}
+.adfind-bar input{flex:1;min-width:0;height:38px;border:0;background:transparent;font-size:14px;font-weight:700;color:var(--ink);outline:none;-webkit-appearance:none}
+.adfind-bar input::-webkit-search-cancel-button{display:none}
+.adfind-x{flex:none;width:34px;height:34px;border-radius:50%;font-size:14px;font-weight:800;color:var(--muted)}
+.adfind-hint{margin:8px 4px 2px;font-size:11.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+.adfind-empty{margin:8px 4px 2px;font-size:12.5px;font-weight:700;color:var(--muted);padding:8px 10px;border-radius:10px;background:var(--card2)}
+.adfind-list{display:grid;gap:5px;margin-top:8px;max-height:280px;overflow:auto}
+.adfind-item{display:block;width:100%;text-align:left;padding:9px 10px;border-radius:11px;border:1px solid var(--line);background:var(--card2)}
+.adfind-item b{display:block;font-size:13px;font-weight:800;color:var(--ink);line-height:1.35}
+.adfind-item span{display:block;font-size:11.5px;color:var(--muted);line-height:1.4;margin-top:2px;word-break:keep-all}
+.adfind-item em{display:inline-block;font-style:normal;font-size:10px;font-weight:800;color:var(--pine);margin-top:4px;padding:1px 6px;border-radius:999px;background:color-mix(in srgb,var(--pine) 12%,transparent)}
+.adfind-hl{outline:3px solid #ffd600!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(59,130,246,.35)!important;border-radius:12px;animation:adfindPulse 1.1s ease-in-out 2}
+@keyframes adfindPulse{0%,100%{box-shadow:0 0 0 6px rgba(59,130,246,.18)!important}50%{box-shadow:0 0 0 9px rgba(59,130,246,.45)!important}}
 .admintabs .atab{flex:1;min-width:0;height:38px;border-radius:9px;font-size:12.5px;font-weight:800;color:var(--muted);
   display:flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .admintabs .atab.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
@@ -2917,7 +2943,7 @@ body.guest-mode .appbar{display:none!important}
 body.guest-mode main{padding-left:0!important;padding-right:0!important}
 body.guest-mode .wrap{padding:0!important;max-width:none!important}
 body.guest-mode .orderer{max-width:none}
-body.guest-mode #ordererMain{max-width:600px;margin:0 auto;padding:0 0 118px;position:relative}
+body.guest-mode #ordererMain{max-width:600px;margin:0 auto;padding:0 0 calc(150px + env(safe-area-inset-bottom,0px));position:relative}
 body.guest-mode #promoTop,body.guest-mode #promoMid,body.guest-mode #promoBottom,
 body.guest-mode #serveVoiceBar,body.guest-mode #serveDock,body.guest-mode #staffNoticeBar,
 body.guest-mode #staffTopCorner,body.guest-mode #ordBannerBar,body.guest-mode #ordNoticeBar{display:none!important}
@@ -2996,14 +3022,14 @@ body.guest-mode .selfnote b,body.guest-mode .noticebar b{color:var(--cg-ink)}
 .mcount-txt b{font-weight:800}
 .mallg{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--cg-sub);padding:6px 2px;white-space:nowrap}
 .mallg svg{width:15px;height:15px}
-body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:14px;margin:0 16px 10px;padding:14px 14px 14px 18px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:pointer;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s}
+body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:12px 12px 12px 16px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:pointer;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s}
 body.guest-mode .mrow.menu-row:active{background:var(--cg-soft);transform:none}
 .mrow-info{min-width:0;flex:1}
-body.guest-mode .mrow .menu-info b{display:block;font-size:16.5px;font-weight:800;color:var(--cg-ink);line-height:1.3;letter-spacing:-.025em;word-break:keep-all}
+body.guest-mode .mrow .menu-info b{display:block;font-size:16.5px;font-weight:800;color:var(--cg-ink);line-height:1.3;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
 body.guest-mode .mrow .menu-info>span{display:none}
 body.guest-mode .mrow .menu-info .price{font-family:var(--body);font-size:16px;font-weight:800;color:var(--cg-price);margin-top:6px;letter-spacing:-.01em}
 .mrow-note{display:block;font-size:12.5px;font-weight:600;color:var(--cg-note);margin-top:2px;letter-spacing:-.01em}
-.mrow-ph{position:relative;flex:none;width:100px;height:100px;border-radius:14px;background:var(--cg-soft);overflow:visible;display:grid;place-items:center}
+.mrow-ph{position:relative;flex:none;width:92px;height:92px;border-radius:14px;background:var(--cg-soft);overflow:visible;display:grid;place-items:center}
 .mrow-ph .phclip{position:absolute;inset:0;border-radius:14px;overflow:hidden;display:grid;place-items:center}
 .mrow-ph img{width:100%;height:100%;object-fit:cover;display:block}
 .mrow-ph.art{color:#c3c7cc}
@@ -3011,17 +3037,45 @@ body.guest-mode .mrow .menu-info .price{font-family:var(--body);font-size:16px;f
 .mbadge{position:absolute;left:0;top:0;z-index:3;background:#ffd600;color:#111827;font-size:11px;font-weight:800;letter-spacing:.02em;line-height:1;padding:7px 10px 6px 8px;border-radius:14px 0 12px 0;white-space:nowrap}
 .msold{position:absolute;inset:0;z-index:2;background:rgba(118,121,126,.62);display:grid;place-items:center;border-radius:14px}
 .msold b{color:#fff;font-size:15px;font-weight:800;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.25)}
-.mrow-add{position:absolute;right:-5px;bottom:-5px;z-index:4;width:34px;height:34px;border-radius:50%;background:#fff;border:1px solid var(--cg-card-bd);box-shadow:0 2px 6px rgba(17,24,39,.12);display:grid;place-items:center;color:var(--cg-ink);font-size:23px;font-weight:500;line-height:1}
-.mrow-add:active{transform:scale(.94);background:var(--cg-soft)}
-body.guest-mode .mrow.off .mrow-info{opacity:.58}
+.mrow-add{position:absolute;right:-6px;bottom:-6px;z-index:4;width:44px;height:44px;border-radius:50%;background:var(--cg-pill-on);border:2px solid #fff;box-shadow:0 3px 10px rgba(17,24,39,.22);display:grid;place-items:center;color:var(--cg-pill-on-ink);font-size:28px;font-weight:800;line-height:1}
+.mrow-add:active{transform:scale(.94);background:var(--cg-price)}
+/* v20.82 · 담기 − / + 수량 컨트롤을 메뉴 정보와 사진 사이에 배치(0개일 땐 비우고 사진 탭 = +1) */
+.mrow-qty{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-width:48px}
+.mrow-qty:empty{min-width:0}
+.mrow-ph{border:0;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .09s ease,filter .09s ease}
+.mrow-ph:active{transform:scale(.95);filter:brightness(.93)}
+.mrow-ph:focus-visible{outline:3px solid var(--cg-tab-line);outline-offset:2px}
+.mrow-qty .mrow-mini{width:40px;height:40px;border-radius:50%;background:#fff;border:1.5px solid var(--cg-card-bd);font-size:24px;font-weight:800;line-height:1;color:var(--cg-ink);display:grid;place-items:center}
+.mrow-qty .mrow-mini-plus{background:var(--cg-pill-on);color:var(--cg-pill-on-ink);border-color:var(--cg-pill-on)}
+.mrow-qty .mrow-q{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:999px;background:var(--cg-pill-on);color:var(--cg-pill-on-ink);font-size:18px;font-weight:900;line-height:1;box-shadow:0 0 0 3px color-mix(in srgb,var(--cg-tab-line) 18%,transparent)}
+/* v20.82 · 장바구니에 담긴 메뉴 카드 강조 + 진한 수량 배지 */
+body.guest-mode .mrow.menu-row.in-cart{border-color:var(--cg-tab-line)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--cg-tab-line) 22%,transparent),0 3px 12px rgba(17,24,39,.07)!important;position:relative}
+body.guest-mode .mrow.menu-row.in-cart::before{content:"";position:absolute;left:0;top:14px;bottom:14px;width:4px;border-radius:0 4px 4px 0;background:var(--cg-tab-line)}
+.mcard.in-cart{border-color:var(--cg-tab-line);box-shadow:0 0 0 2px color-mix(in srgb,var(--cg-tab-line) 22%,transparent)}
+.mcard-ph .mcard-q{position:absolute;right:6px;top:6px;z-index:3;min-width:26px;height:26px;padding:0 7px;border-radius:999px;background:var(--cg-pill-on);color:var(--cg-pill-on-ink);font-size:14px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+body.guest-mode .mrow.off .mrow-info{opacity:.48}
 body.guest-mode .mrow.off .menu-info b{text-decoration:none;color:var(--cg-sub)}
 body.guest-mode .mrow.off .menu-info .price{color:var(--cg-faint)}
+/* v20.82 · 품절 메뉴 — 카드는 희미하게(0.48 · 사진 grayscale) 상품절 배지만 선명하게 */
+body.guest-mode .mrow.menu-row.off .mrow-info,body.guest-mode .mrow.menu-row.off .mrow-qty{opacity:.48}
+body.guest-mode .mrow.menu-row.off .mrow-ph .phclip{opacity:.48;filter:grayscale(.75)}
+body.guest-mode .mrow.menu-row.off .mrow-ph .mbadge{opacity:.48}
+body.guest-mode .mrow.menu-row.off .mrow-ph .msold{opacity:1;background:rgba(17,24,39,.58);z-index:5}
+body.guest-mode .mrow.menu-row.off .mrow-ph .msold b{opacity:1;color:#fff;font-size:16px;font-weight:900;letter-spacing:.04em;background:rgba(17,24,39,.92);padding:5px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.32);text-shadow:none}
+.mcard.off .mcard-ph{opacity:.48;filter:grayscale(.75)}
+.mcard.off .mcard-nm,.mcard.off .mcard-pr,.mcard.off .mcard-desc,.mcard.off .mtags,.mcard.off .morign{opacity:.48}
+.mcard.off .mcard-ph .msold{opacity:1;background:rgba(17,24,39,.58);z-index:5}
+.mcard.off .mcard-ph .msold b{opacity:1;color:#fff;font-size:15px;font-weight:900;letter-spacing:.03em;background:rgba(17,24,39,.92);padding:4px 10px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.32);text-shadow:none}
 .mtags{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:3px}
+/* v20.82 · 메뉴별 원산지 — 메뉴 카드/행 설명 아래 작은 회색 줄 */
+.morign{display:block;font-size:11.5px;font-weight:600;color:var(--cg-faint);letter-spacing:-.01em;margin-top:3px;line-height:1.35}
+.mrow .morign{margin-top:4px}
+.mcard .morign{font-size:10.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mtag{display:inline-block;font-size:12px;font-weight:700;line-height:1.2;white-space:nowrap}
 .mtag.ice{color:#2f6df6}
 .mtag.hot{color:#e5484d}
 .mtag.tag{color:var(--cg-sub);font-weight:700}
-.mrow-q{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--cg-pill-on);color:var(--cg-pill-on-ink);font-size:11px;font-weight:800}
+.mrow-q{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 7px;border-radius:999px;background:var(--cg-pill-on);color:var(--cg-pill-on-ink);font-size:15px;font-weight:900;line-height:1}
 .mempty{padding:44px 20px;text-align:center;color:var(--cg-faint);font-size:13.5px;line-height:1.6}
 .mempty b{display:block;font-size:16px;color:var(--cg-ink);font-weight:800;margin-bottom:4px}
 
@@ -3043,6 +3097,8 @@ body.guest-mode .mrow.off .menu-info .price{color:var(--cg-faint)}
 .mcard .mbadge{font-size:10.5px;padding:6px 9px 5px 7px;border-radius:14px 0 12px 0}
 .mcard .msold{border-radius:14px}
 .mcard-nm{display:block;font-size:14.5px;font-weight:800;color:var(--cg-ink);line-height:1.32;letter-spacing:-.02em;margin-top:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* v20.82 · 추천 카드 설명(추천 설명 우선 · 없으면 기본 설명) 2줄 말줄임 */
+.mcard-desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:11.5px;font-weight:600;color:var(--cg-sub);line-height:1.35;margin-top:3px;height:2.7em;word-break:keep-all}
 .mcard .mtags{margin-top:2px}
 .mcard-pr{display:block;font-size:14.5px;font-weight:800;color:var(--cg-price);letter-spacing:-.01em;margin-top:3px}
 .mcard.off .mcard-nm,.mcard.off .mcard-pr{color:var(--cg-faint)}
@@ -3051,12 +3107,13 @@ body.guest-mode .mrow.off .menu-info .price{color:var(--cg-faint)}
 .mbanner b{display:block;font-size:18px;font-weight:800;letter-spacing:-.02em}
 .mbanner span{display:block;font-size:13px;color:#4b5563;margin-top:3px;line-height:1.45}
 
-/* ── 하단 어두운 플로팅 바 + 원산지 표시 알약 ── */
+/* v20.82 · 지점 전체 원산지 문구 — 플로팅 알약 제거, 메뉴 목록 맨 아래 푸터(일반 흐름 · fixed 아님) */
+.corigin-foot{display:block;position:static;margin:18px 18px 4px;padding:10px 12px;border-radius:12px;background:var(--cg-soft, #f6f7f8);border:1px solid var(--cg-line, #eceef0);font-size:11.5px;font-weight:600;line-height:1.55;color:var(--cg-sub, #6b7280);letter-spacing:-.01em;word-break:keep-all}
+.corigin-foot b{display:block;font-size:11px;font-weight:800;color:var(--cg-ink, #111827);margin-bottom:2px}
+.corigin-foot[hidden]{display:none!important}
+/* ── 하단 어두운 플로팅 바 ── */
 .custbar-wrap{position:fixed;left:0;right:0;bottom:0;z-index:58;pointer-events:none;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))}
 .custbar-wrap[hidden]{display:none!important}
-.corigin{pointer-events:auto;width:max-content;max-width:100%;margin:0 auto 8px;display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:999px;background:rgba(255,255,255,.96);border:1px solid var(--cg-origin-bd);box-shadow:0 2px 8px rgba(17,24,39,.06);font-size:11.5px;font-weight:700;color:var(--cg-origin-ink);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.corigin b{font-weight:800;color:var(--cg-ink)}
-.corigin[hidden]{display:none!important}
 .custbar{pointer-events:auto;max-width:576px;margin:0 auto;background:var(--cg-bar);border-radius:22px;box-shadow:0 10px 26px rgba(0,0,0,.22);color:#fff}
 .custbar-in{height:62px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 12px 0 18px}
 .cbar-left{display:inline-flex;align-items:center;gap:6px;height:48px;padding:0 4px;color:var(--cg-yellow);font-size:17px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
@@ -3066,7 +3123,9 @@ body.guest-mode .mrow.off .menu-info .price{color:var(--cg-faint)}
 .cbar-cart{position:relative;display:inline-flex;align-items:center;gap:8px;height:48px;padding:0 6px 0 4px;color:var(--cg-yellow);font-size:16px;font-weight:800;letter-spacing:-.02em;white-space:nowrap}
 .cbar-bag{position:relative;width:34px;height:34px;display:grid;place-items:center;flex:none}
 .cbar-bag svg{width:30px;height:30px}
-.cbar-badge{position:absolute;right:-4px;top:-2px;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#e2382b;color:#fff;font-size:11.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--cg-yellow)}
+.cbar-badge{position:absolute;right:-6px;top:-4px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#ffd600;color:#111827;font-size:13px;font-weight:900;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px var(--cg-bar)}
+.cbar-total{font-size:16.5px;font-weight:900;color:var(--cg-yellow);letter-spacing:-.01em;white-space:nowrap}
+.cbar-total[hidden]{display:none!important}
 .cbar-cart.no-count .cbar-badge{display:none}
 
 /* ── 옵션/상세 화면 (전체 화면 시트) ── */
@@ -3131,7 +3190,8 @@ body.guest-mode .mrow.off .menu-info .price{color:var(--cg-faint)}
 .cdet-foot-in{max-width:600px;margin:0 auto}
 .cdet-row1{display:flex;align-items:center;justify-content:space-between;padding:2px 2px 10px}
 .cdet-step{display:inline-flex;align-items:center;gap:12px}
-.cdet-step button{width:34px;height:34px;border-radius:50%;border:1px solid #dfe2e7;display:grid;place-items:center;font-size:20px;font-weight:500;color:var(--cg-ink);line-height:1;background:#fff}
+.cdet-step button{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--cg-line);display:grid;place-items:center;font-size:26px;font-weight:800;color:var(--cg-ink);line-height:1;background:var(--cg-soft)}
+.cdet-step button[data-d="1"]{background:var(--cg-pill-on);color:var(--cg-pill-on-ink);border-color:var(--cg-pill-on)}
 .cdet-step button:disabled{opacity:.35}
 .cdet-step .q{min-width:22px;text-align:center;font-size:17px;font-weight:800;color:var(--cg-ink)}
 .cdet-total{font-size:21px;font-weight:800;letter-spacing:-.02em;color:var(--cg-price)}
@@ -3266,6 +3326,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
       <div id="custChips" hidden></div>
       <div id="promoMid"></div>
       <div class="menu-grid" id="menuGrid"></div>
+      <!-- v20.82 · 지점 전체 원산지 문구(푸터) — 메뉴 맨 아래 일반 흐름, 장바구니 플로팅 바와 겹치지 않음 -->
+      <div class="corigin-foot" id="custOrigin" hidden></div>
       <div id="promoBottom"></div>
 
       <!-- v20.22 · 서빙 음성 주문은 메뉴 아래쪽(스크롤 내리면 맨 밑에 노출) 가운데 배치 -->
@@ -3393,6 +3455,7 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
         <h2>최종관리자</h2>
         <span class="sub">슈퍼어드민 · 동호님</span>
         <span style="flex:1"></span>
+        <button class="btn small" data-act="adfindopen" id="adFindBtn" aria-label="최종관리자 설정 찾기">🔍 설정 찾기</button>
         <span class="badge warn">전 지점</span>
       </div>
       <!-- v20.61 · #9427 '기기 로그인 화면 열기' 카드는 뻐다 — 기기 모드 변경·로그아웃은 상단 🔄 모드변경 하나로 -->
@@ -3410,6 +3473,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
       </details>
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
+      <!-- v20.82 · 🔍 설정 찾기 검색 바 · 결과 -->
+      <div id="adminFind"></div>
       <!-- v20.58 · 지점 관리는 아래 🏢 본사 승인·구독 탭 안으로 옮겼다(현재 지점 설정을 깔끔하게) -->
       <!-- v20.81 · 마감 후 미결제 · 2시간 경과 경고 배너 -->
       <div id="admBizAlert"></div>
@@ -3516,9 +3581,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
   </div>
 </div>
 
-<!-- ══════════ v20.79 · 손님 하단 플로팅 바 (원산지 알약 + 어두운 바) ══════════ -->
+<!-- ══════════ v20.79 · 손님 하단 플로팅 바 (어두운 바 · v20.82 원산지 알약은 메뉴 아래 푸터로 이동) ══════════ -->
 <div class="custbar-wrap" id="custBarWrap" hidden>
-  <div class="corigin" id="custOrigin" hidden></div>
   <div class="custbar" id="custBar">
     <div class="custbar-in">
       <button type="button" class="cbar-left" data-act="myorders" aria-label="테이블 주문 내역 보기">
@@ -3527,6 +3591,7 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>
       </button>
       <button type="button" class="cbar-cart no-count" id="custCartBtn" data-act="opencart" aria-label="장바구니 열기">
+        <span id="custBarTotal" class="cbar-total" hidden></span>
         <span class="cbar-bag"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 8V6.8a5.5 5.5 0 0 1 11 0V8h2.1a1 1 0 0 1 1 1.1l-.9 10.2a2.2 2.2 0 0 1-2.2 2H6.5a2.2 2.2 0 0 1-2.2-2L3.4 9.1A1 1 0 0 1 4.4 8h2.1Zm2 0h7V6.8a3.5 3.5 0 0 0-7 0V8Z"/></svg><span class="cbar-badge" id="custBarCount">0</span></span>
         <span id="custBarLabel">장바구니</span>
       </button>
@@ -3865,7 +3930,7 @@ var xtra={open:false,pick:'',qty:1,sess:{}};   /* v20.62 · #9576 sess = 이번 
 /* v14 · 메뉴판에 없는 항목 빠른 추가 프리셋 · 주방 주문 추가 시트 상태 */
 var XP_PRESETS=['콜키지','포장비','봉사료','사리','케이크','얼음'];
 var kdsNew={table:1,lines:[],memo:'',cat:'전체'};
-var mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true,aliases:[]};
+var mgDraft={id:null,name:'',price:'',cat:'',desc:'',origin:'',bestDesc:'',isBest:false,isNew:false,photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true,aliases:[],optionGroups:[],optAuto:false,optExplicit:false,optDirty:false};
 var mgAliasRaw='', mgAliasRec=null;
 var mgDel=null, pinEntry={counter:'',admin:''};
 /* v7 · 기기 모드 로그인 시트 상태 · 공지 문구 편집 시트 상태 */
@@ -6025,6 +6090,7 @@ function refreshSheet(){
   else if(sheetKind==='settle') renderSettleSheet();
   else if(sheetKind==='cadj') renderCadjSheet();
   else if(sheetKind==='servemenu') renderServeMenuSheet();
+  else if(sheetKind==='soldout') renderSoldoutSheet();
   else if(sheetKind==='salesdetail'){ var sdc=$('#sheetContent'); if(sdc) sdc.innerHTML=salesDetailSheetHTML(salesScope); }
 }
 
@@ -6286,12 +6352,15 @@ function myOrdersHTML(){
       : '<div class="empty"><b>아직 주문한 내역이 없어요</b>메뉴를 담아 주문하면 여기에 바로 쌓입니다</div>')
     +'<div class="actions" style="margin-top:14px"><button class="btn primary block" data-act="closesheet">메뉴 보러 가기</button></div>';
 }
+/* v20.82 · '이미 주문한 내역' 접힘/펼침 상태(기본 false = 한 줄 요약만) */
+var custHistOpen=false;
 function paintGuestOrderedBox(){
   var box=$('#guestOrderedBox'); if(!box) return;
   if(!ui.guest){ box.innerHTML=''; return; }
   var list=myOrdersOf(ui.store,ui.table);
   if(!list.length){ box.innerHTML=''; return; }
   var total=sum(list,function(o){ return totalOf(o.items); });
+  var open=!!custHistOpen;
   var rows=list.map(function(o){
     var stBadge=o.confirmedAt
       ?'<span style="font-size:11px;font-weight:700;color:#0b6e4f;background:#dff3e8;padding:2px 6px;border-radius:999px">조리완료</span>'
@@ -6302,13 +6371,17 @@ function paintGuestOrderedBox(){
       +stBadge
       +'</div>';
   }).join('');
-  box.innerHTML='<div style="margin:8px 0 10px;padding:10px 12px;border:1.5px solid #b9dac7;background:#f2faf5;border-radius:14px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">'
-    +'<b style="font-size:13.5px;color:#0b3b2c">✅ 이미 주문한 내역 ('+list.length+'건)</b>'
-    +'<span style="font-size:13.5px;font-weight:900;color:#0b3b2c">'+num(total)+'원</span>'
-    +'</div>'
-    +rows
-    +'<div style="font-size:11px;color:#4d6b5c;margin-top:5px">아래 메뉴판에서 고르는 항목은 <b>지금 새로 추가할 주문</b>입니다.</div>'
+  box.innerHTML='<div class="ghist'+(open?' open':'')+'" style="margin:8px 0 10px;padding:'+(open?'10px 12px':'8px 12px')+';border:1.5px solid #b9dac7;background:#f2faf5;border-radius:14px">'
+    +'<button type="button" data-act="chisttoggle" aria-expanded="'+(open?'true':'false')+'" aria-label="이미 주문한 내역 '+(open?'접기':'펼치기')+'" '
+    +'style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;background:transparent;border:0;padding:0;margin:0;cursor:pointer;text-align:left;font:inherit">'
+    +'<b style="font-size:13.5px;color:#0b3b2c;flex:1;min-width:0">✅ 이미 주문한 내역 ('+list.length+'건)</b>'
+    +'<span style="font-size:13.5px;font-weight:900;color:#0b3b2c;white-space:nowrap">'+num(total)+'원</span>'
+    +'<span class="ghist-arw" aria-hidden="true" style="font-size:12px;color:#0b3b2c;line-height:1">'+(open?'▴':'▾')+'</span>'
+    +'</button>'
+    +(open
+      ? '<div class="ghist-body" style="margin-top:5px">'+rows
+        +'<div style="font-size:11px;color:#4d6b5c;margin-top:5px">아래 메뉴판에서 고르는 항목은 <b>지금 새로 추가할 주문</b>입니다.</div></div>'
+      : '')
     +'</div>';
 }
 function paintMyOrdersBtn(){
@@ -6625,8 +6698,7 @@ function custTabNow(){
   return custCats().indexOf(t)>=0?t:CUST_TAB_ALL;
 }
 function custFilterNow(){
-  var f=String(ui.custFilter||'all');
-  for(var i=0;i<CUST_FILTERS.length;i++) if(CUST_FILTERS[i].id===f) return f;
+  /* v20.82 · 중복 서브필터 알약 줄 제거 — 상단 밑줄 카테고리 탭만 쓰고 필터는 항상 'all' 고정 */
   return 'all';
 }
 function custSearchNow(){ return String(ui.custSearch||'').trim(); }
@@ -6639,22 +6711,41 @@ function custOrderCounts(){
   });
   return out;
 }
+/* v20.82 · 메뉴에 직접 표시된 추천(대표)·신메뉴 여부 — 추천 탭 메뉴판과 빈 상태 판단에 쓴다 */
+function custIsNewMark(m){
+  /* v20.82 · 관리자가 저장한 isNew 불리언이 있으면 그 값을 최우선 — 체크 해제(false)면 자동 감지도 무시 */
+  if(m && typeof m.isNew==='boolean') return m.isNew;
+  var b=String(m&&m.badge||'').trim().toUpperCase();
+  var tg=Array.isArray(m&&m.tags)?m.tags.join(' '):String(m&&m.tags||'');
+  return !!(m&&(m.isNew||m.new||b==='NEW'||/신메뉴|신상/.test(b)||/신메뉴|신상/.test(tg)));
+}
+function custIsBestMark(m){
+  /* v20.82 · 관리자가 저장한 isBest 불리언이 있으면 그 값을 최우선 — false 면 설명의 대표/추천/인기도 무시 */
+  if(m && typeof m.isBest==='boolean') return m.isBest;
+  var b=String(m&&m.badge||'').trim().toUpperCase();
+  var tg=Array.isArray(m&&m.tags)?m.tags.join(' '):String(m&&m.tags||'');
+  var isBest=!!(m&&(m.isBest||m.best||b==='BEST'||b==='인기'||b==='추천'||/대표|추천|인기/.test(String(m.desc||''))));
+  if(!isBest && /^(대표|추천|인기|신메뉴|신상|한정|베스트)$/.test(String(m&&m.desc||'').trim().split(/\s*·\s*/)[0]||'')) isBest=true;
+  if(!isBest && /대표|추천|인기|베스트/.test(tg)) isBest=true;
+  return isBest;
+}
 function custFlags(){
   var pool=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
   var flags={newIds:{},bestIds:{}};
   var expNew=[],expBest=[],recent=[],sideRe=/추가|사리|리필|공기밥|앞접시|쌈채소|김치|파절이|고추|마늘|음료|소주|맥주|청하|복분자/;
   var now=Date.now();
+  var anyBestBool=false, anyNewBool=false;
   pool.forEach(function(m){
-    var b=String(m.badge||'').trim().toUpperCase();
-    var tg=Array.isArray(m.tags)?m.tags.join(' '):String(m.tags||'');
-    var isNew=!!(m.isNew||m.new||b==='NEW'||/신메뉴|신상/.test(b)||/신메뉴|신상/.test(tg));
-    var isBest=!!(m.isBest||m.best||b==='BEST'||b==='인기'||b==='추천'||/대표|추천|인기/.test(String(m.desc||'')));
+    if(m&&typeof m.isBest==='boolean') anyBestBool=true;
+    if(m&&typeof m.isNew==='boolean') anyNewBool=true;
+    var isNew=custIsNewMark(m);
+    var isBest=custIsBestMark(m);
     if(isNew) expNew.push(m);
     if(isBest) expBest.push(m);
     var at=Date.parse(m.createdAt||m.created_at||'')||0;
     if(at && now-at<30*24*3600*1000) recent.push(m);
   });
-  if(!expNew.length){
+  if(!expNew.length && !anyNewBool){
     if(recent.length) expNew=recent.slice();
     else {
       var mains=pool.filter(function(m){ return (Number(m.price)||0)>0 && !sideRe.test(String(m.name||'')); });
@@ -6663,7 +6754,7 @@ function custFlags(){
       expNew=cand.slice().sort(function(a,b){ return (Number(a.sortOrder)||0)-(Number(b.sortOrder)||0); }).slice(0,2);
     }
   }
-  if(!expBest.length){
+  if(!expBest.length && !anyBestBool){
     var cnt=custOrderCounts();
     var ranked=pool.filter(function(m){ return cnt[m.id]; }).sort(function(a,b){ return cnt[b.id]-cnt[a.id]; });
     expBest=ranked.length?ranked.slice(0,4):pool.slice(0,3);
@@ -6722,33 +6813,43 @@ function custNoteOf(m){
   return '';
 }
 function custNumOpt(v){ var n=Number(v); return isFinite(n)?n:0; }
+/* v20.82 · 자동 기본 옵션 템플릿 — 고객 화면과 관리자 편집 초안·빠른 버튼이 같은 값을 쓴다 */
+function custAutoGroupTemplate(kind){
+  if(kind==='spicy') return {key:'auto-spicy',name:'맵기 선택',required:false,multi:false,items:[
+    {name:'덜 맵게',price:0},{name:'보통',price:0,def:true},{name:'맵게',price:0}
+  ]};
+  return {key:'auto-req',name:'요청 사항',required:false,multi:true,items:[
+    {name:'덜 짜게 해 주세요',price:0},{name:'수저·물컵은 필요 없어요',price:0}
+  ]};
+}
+function custIsSpicyMenu(m){
+  return /찌개|냉면|비빔|매콤|제육|떡볶이|김치|순두부|짬뽕|라면|마라/.test(String(m&&m.name||'')+' '+String(m&&m.desc||''));
+}
+/* optionGroups 를 한 번도 건드리지 않은 메뉴(undefined)에만 붙는 자동 기본 옵션 */
+function custAutoOptGroupsOf(m){
+  var out=[];
+  if(!(m&&m.kitchen)) return out;
+  if(custIsSpicyMenu(m)) out.push(custAutoGroupTemplate('spicy'));
+  out.push(custAutoGroupTemplate('req'));
+  return out;
+}
 function custOptGroupsOf(m){
-  var raw=m.optionGroups||m.opts||m.options, out=[];
-  if(Array.isArray(raw)){
-    raw.forEach(function(g,gi){
-      if(!g) return;
-      if(typeof g==='string') g={name:g,items:[]};
-      var items=(g.items||g.options||g.list||[]).map(function(it){
-        if(typeof it==='string') return {name:it,price:0};
-        return {name:String(it&&(it.name||it.label)||''),price:custNumOpt(it&&it.price),def:!!(it&&it.def)};
-      }).filter(function(it){ return it.name; });
-      if(!items.length) return;
-      out.push({key:String(g.key||('g'+gi)),name:String(g.name||g.title||'옵션'),required:!!(g.required||g.req),multi:!!(g.multi||g.multiple||g.type==='checkbox'||g.type==='multi'),auto:false,items:items});
-    });
-  }
-  if(out.length) return out;
-  /* 옵션 정보가 없어도 바로 쓸 수 있게 — 매운 메뉴엔 맵기 선택(기본 보통), 모든 음식엔 요청 체크박스 */
-  if(m.kitchen){
-    var spicy=/찌개|냉면|비빔|매콤|제육|떡볶이|김치|순두부|짬뽕|라면|마라/.test(String(m.name||'')+' '+String(m.desc||''));
-    if(spicy){
-      out.push({key:'auto-spicy',name:'맵기 선택',required:false,multi:false,auto:true,items:[
-        {name:'덜 맵게',price:0,def:false},{name:'보통',price:0,def:true},{name:'맵게',price:0,def:false}
-      ]});
-    }
-    out.push({key:'auto-req',name:'요청 사항',required:false,multi:true,auto:true,items:[
-      {name:'덜 짜게 해 주세요',price:0},{name:'수저·물컵은 필요 없어요',price:0}
-    ]});
-  }
+  /* v20.82 · 관리자가 저장한 optionGroups(빈 배열 [] 포함)는 그대로 쓴다 — [] 이면 자동 옵션을 절대 재생성하지 않는다 */
+  var raw=Array.isArray(m.optionGroups)?m.optionGroups
+         :(Array.isArray(m.opts)?m.opts
+         :(Array.isArray(m.options)?m.options:null));
+  if(!raw) return custAutoOptGroupsOf(m);
+  var out=[];
+  raw.forEach(function(g,gi){
+    if(!g) return;
+    if(typeof g==='string') g={name:g,items:[]};
+    var items=(g.items||g.options||g.list||[]).map(function(it){
+      if(typeof it==='string') return {name:it,price:0};
+      return {name:String(it&&(it.name||it.label)||''),price:custNumOpt(it&&it.price),def:!!(it&&it.def)};
+    }).filter(function(it){ return it.name; });
+    if(!items.length) return;
+    out.push({key:String(g.key||('g'+gi)),name:String(g.name||g.title||'옵션'),required:!!(g.required||g.req),multi:!!(g.multi||g.multiple||g.type==='checkbox'||g.type==='multi'),auto:false,items:items});
+  });
   return out;
 }
 function custDetSelOf(m){
@@ -6916,7 +7017,7 @@ function custDwaejiHeadHTML(st){
 }
 function custOriginText(st){
   st=st||storeById(ui.store);
-  var t=String((st&&st.originText)||'').trim();
+  var t=String((st&&(st.originText||st.origin))||'').trim();
   if(t) return t;
   if(custThemeOf(st)==='dwaeji') return CUST_ORIGIN_DWAEJI;
   return '';
@@ -6933,8 +7034,9 @@ function paintCustChrome(st){
   /* v20.81 · 영업 마감 후 ~ 다음 오픈 전이면 손님 화면 상단에 마감 안내 배지 */
   var hb=$('#custHoursBar');
   if(hb) hb.innerHTML=guestHoursBannerHTML(st, new Date());
+  /* v20.82 · 원산지 문구는 메뉴 목록 맨 아래 푸터(#custOrigin · 비고정)에 조용히 표시 — 플로팅 알약 없음 */
   var org=$('#custOrigin');
-  if(org){ var ot=custOriginText(st); org.innerHTML=ot?('<b>원산지</b> '+esc(ot)):''; org.hidden=!ot; }
+  if(org){ var ot=custOriginText(st); org.innerHTML=ot?('<b>원산지 표시</b>'+esc(ot)):''; org.hidden=!ot; }
 }
 function custTabsHTML(st){
   st=st||storeById(ui.store);
@@ -6972,34 +7074,45 @@ function custRowHTML(m,flags){
   var ph=(m.photos&&m.photos.length)?m.photos[0]:'';
   var badge=custBadgeOf(m,flags), tags=custTagsOf(m), note=custNoteOf(m);
   var q=ui.cart[m.id]||0;
-  return '<div class="mrow menu-row'+(m.soldout?' off':'')+'" data-act="detail" data-v="'+esc(m.id)+'" data-mid="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+' 옵션 보기">'
+  /* v20.82 · [메뉴 정보] | [− 수량 +] | [사진] — 0개일 땐 가운데 비움
+     · 사진 탭 = 수량 +1 빠른 담기(필수 옵션 메뉴는 옵션 선택 열기) · 메뉴 글씨 탭 = 옵션/상세 */
+  var qtyCtl=q>0
+    ? '<div class="mrow-qty"><button type="button" class="mrow-mini" data-act="qty" data-v="'+esc(m.id)+'" data-d="-1" aria-label="'+esc(m.name)+' 수량 줄이기">−</button>'
+      +'<b class="mrow-q" aria-label="담김 '+q+'개">'+q+'</b>'
+      +'<button type="button" class="mrow-mini mrow-mini-plus" data-act="qty" data-v="'+esc(m.id)+'" data-d="1" aria-label="'+esc(m.name)+' 수량 늘리기">+</button></div>'
+    : '<div class="mrow-qty"></div>';
+  var phAct='qadd';   /* 품절이어도 사진 탭은 qadd — 핸들러가 '품절된 메뉴입니다' 안내 후 차단 */
+  return '<div class="mrow menu-row'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-act="detail" data-v="'+esc(m.id)+'" data-mid="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+' 옵션 보기">'
     +'<div class="mrow-info menu-info">'
       +'<b>'+esc(m.name)+'</b>'
       +'<div class="mtags">'
         +tags.map(function(t){ return '<span class="mtag '+t.cls+'">'+esc(t.t)+'</span>'; }).join('')
-        +(q>0?'<span class="mrow-q">담김 '+q+'</span>':'')
       +'</div>'
       +'<div class="price">'+won(m.price)+'</div>'
       +(note?'<div class="mrow-note">'+esc(note)+'</div>':'')
+      +(String(m.origin||'').trim()?'<div class="morign">원산지: '+esc(String(m.origin).trim())+'</div>':'')
     +'</div>'
-    +'<div class="mrow-ph'+(ph?'':' art')+'">'
-      +'<div class="phclip">'+(ph?'<img src="'+ph+'" alt="" loading="lazy">':(ICONS[m.icon]||ICONS.plate))
-        +(m.soldout?'<span class="msold"><b>품절</b></span>':'')+'</div>'
-      +(badge?'<span class="mbadge">'+esc(badge)+'</span>':'')
-      +(!m.soldout?'<button type="button" class="mrow-add" data-act="add" data-v="'+esc(m.id)+'" aria-label="'+esc(m.name)+' 바로 담기">+</button>':'')
-    +'</div>'
+    +qtyCtl
+    +'<button type="button" class="mrow-ph'+(ph?'':' art')+'" data-act="'+phAct+'" data-v="'+esc(m.id)+'" aria-label="'+esc(m.name)+(m.soldout?' 품절':' · 탭하면 수량 +1 담기')+'">'
+      +'<span class="phclip">'+(ph?'<img src="'+ph+'" alt="" loading="lazy">':(ICONS[m.icon]||ICONS.plate))
+        +(m.soldout?'<span class="msold"><b>품절</b></span>':'')+'</span>'
+      +(badge?'<span class="mbadge">'+esc(badge)+'</span>':'')+'</button>'
     +'</div>';
 }
 function custCardHTML(m,flags){
   var ph=(m.photos&&m.photos.length)?m.photos[0]:'';
   var badge=custBadgeOf(m,flags), tags=custTagsOf(m);
-  return '<button type="button" class="mcard'+(m.soldout?' off':'')+'" data-act="detail" data-v="'+esc(m.id)+'" aria-label="'+esc(m.name)+' 옵션 보기">'
+  var q=ui.cart[m.id]||0;
+  return '<button type="button" class="mcard'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-act="detail" data-v="'+esc(m.id)+'" aria-label="'+esc(m.name)+' 옵션 보기">'
     +'<div class="mcard-ph'+(ph?'':' art')+'">'+(ph?'<img src="'+ph+'" alt="" loading="lazy">':(ICONS[m.icon]||ICONS.plate))
       +(badge?'<span class="mbadge">'+esc(badge)+'</span>':'')
+      +(q>0?'<span class="mcard-q" aria-label="담김 '+q+'개">'+q+'</span>':'')
       +(m.soldout?'<span class="msold"><b>품절</b></span>':'')+'</div>'
     +'<b class="mcard-nm">'+esc(m.name)+'</b>'
+    +((String(m.bestDesc||'').trim()||String(m.desc||'').trim())?'<span class="mcard-desc">'+esc(String(m.bestDesc||'').trim()||String(m.desc||'').trim())+'</span>':'')
     +(tags.length?'<span class="mtags">'+tags.map(function(t){ return '<span class="mtag '+t.cls+'">'+esc(t.t)+'</span>'; }).join('')+'</span>':'')
     +'<span class="mcard-pr">'+won(m.price)+'</span>'
+    +(String(m.origin||'').trim()?'<span class="morign">원산지: '+esc(String(m.origin).trim())+'</span>':'')
     +'</button>';
 }
 function custListHeadHTML(n,q){
@@ -7018,18 +7131,16 @@ function custFeaturedHTML(st,flags){
   st=st||storeById(ui.store);
   var pool=ordererMenu().filter(function(m){ return !custDrinkHidden(m); });
   var secs=[];
-  var best=pool.filter(function(m){ return flags.bestIds[m.id]; });
-  if(!best.length) best=pool.slice(0,4);
-  secs.push({kick:'오늘 뭐 먹지?',ttl:'우리 가게 대표 메뉴',items:best.slice(0,8),cat:CUST_TAB_ALL,filter:'best'});
-  var news=pool.filter(function(m){ return flags.newIds[m.id] && best.indexOf(m)<0; });
-  if(!news.length) news=pool.filter(function(m){ return flags.newIds[m.id]; });
+  var best=pool.filter(function(m){ return custIsBestMark(m); });
+  if(best.length) secs.push({kick:'오늘 뭐 먹지?',ttl:'우리 가게 대표 메뉴',items:best.slice(0,8),cat:CUST_TAB_ALL,filter:'best'});
+  var news=pool.filter(function(m){ return custIsNewMark(m) && best.indexOf(m)<0; });
+  if(!news.length) news=pool.filter(function(m){ return custIsNewMark(m); });
   if(news.length) secs.push({kick:'새로 나왔어요',ttl:'신메뉴를 만나보세요',items:news.slice(0,8),cat:CUST_TAB_ALL,filter:'new'});
-  custCats().forEach(function(c){
-    var items=pool.filter(function(m){ return m.cat===c; });
-    if(!items.length) return;
-    secs.push({kick:c+' 메뉴',ttl:c+' 메뉴를 모았어요',items:items.slice(0,8),cat:c,filter:'all'});
-  });
   var promo=(st&&st.promo&&st.promo.on)?promoBannerHTML(st.promo):'';
+  if(!secs.length){
+    /* v20.82 · 추천 탭 = 추천 메뉴판만 — 추천 메뉴가 0건이면 짧은 빈 상태 안내 */
+    return '<div class="mfeat"><div class="mempty"><b>등록된 추천 메뉴가 없습니다</b>메뉴에 대표·추천 표시를 하면 여기에 모아 보여 드립니다.</div>'+(promo||'')+'</div>';
+  }
   var html='<div class="mfeat">';
   secs.forEach(function(sec,idx){
     if(idx===1&&promo) html+=promo;
@@ -7060,7 +7171,8 @@ function paintCustMenu(){
   var st=storeById(ui.store);
   var q=custSearchNow(), tab=custTabNow();
   var chips=$('#custChips');
-  if(chips){ chips.innerHTML=custChipsHTML(); chips.hidden=!(ui.custSearchOn||q||tab!==CUST_TAB_FEAT); }
+  /* v20.82 · 서브필터 알약 줄(전체/인기/신메뉴/품절 제외)은 그리지 않는다 — 밑줄 카테고리 탭만 */
+  if(chips){ chips.innerHTML=''; chips.hidden=true; }
   var grid=$('#menuGrid'); if(!grid) return;
   grid.innerHTML=custMenuHTML(st);
 }
@@ -7775,10 +7887,11 @@ function renderCartbar(){
     var wrapC=$('#custBarWrap'); if(wrapC) wrapC.hidden=!!locked;
     var cbC=$('#custCartBtn'); if(cbC&&cbC.classList) cbC.classList.toggle('no-count',!n);
     var bcC=$('#custBarCount'); if(bcC) bcC.textContent=String(n);
+    var btC=$('#custBarTotal'); if(btC){ btC.textContent=n>0?won(cartTotal()):''; btC.hidden=!(n>0); }
     var blC=$('#custBarLabel'); if(blC) blC.textContent=n>0?('장바구니 '+n+'개'):'장바구니';
     var btC=$('#custBarTable'); if(btC) btC.textContent=String(ui.table);
     var totC=$('#cartTotal'); if(totC) totC.textContent=won(cartTotal());
-    var orgC=$('#custOrigin'); if(orgC){ var otC=custOriginText(storeById(ui.store)); if(otC&&!orgC.innerHTML) orgC.innerHTML='<b>원산지</b> '+esc(otC); orgC.hidden=!otC; }
+    var orgC=$('#custOrigin'); if(orgC){ var otC=custOriginText(storeById(ui.store)); if(otC&&!orgC.innerHTML) orgC.innerHTML='<b>원산지 표시</b>'+esc(otC); orgC.hidden=!otC; }
     return;
   }
   var wrapH=$('#custBarWrap'); if(wrapH) wrapH.hidden=true;
@@ -12827,9 +12940,9 @@ function storeInfoHTML(st){
     +'<button type="button" data-act="custtheme" data-v="default" class="'+(custThemeOf(st)==='default'?'on':'')+'">기본(화이트)</button>'
     +'<button type="button" data-act="custtheme" data-v="dwaeji" class="'+(custThemeOf(st)==='dwaeji'?'on':'')+'">흑돼지 돼지사랑</button></div>'
     +'<p class="hint" style="margin-top:5px">손님 QR 메뉴 화면의 테마입니다 · <b>가게 이름에 돼지사랑이 있으면 흑돼지 테마가 자동</b>으로 쓰입니다(따로 고를 필요 없음).</p></div>'
-    +'<div class="formrow"><label>🏷️ 원산지 표시 (손님 화면 하단 알약)</label>'
+    +'<div class="formrow"><label>🏷️ 원산지 표시 (메뉴 목록 맨 아래 안내)</label>'
     +'<input class="input" data-input="storeorigin" maxlength="80" value="'+esc(st.originText||'')+'" placeholder="예) 돼지고기: 국내산 · 쌀: 국내산 · 배추김치: 국내산"></div>'
-    +'<p class="hint" style="margin-top:4px">비워 두면 흑돼지 테마에서는 기본 원산지(돼지고기·쌀·배추김치 국내산)가, 기본 테마에서는 표시되지 않습니다.</p>';
+    +'<p class="hint" style="margin-top:4px">비워 두면 흑돼지 테마에서는 기본 원산지(돼지고기·쌀·배추김치 국내산)가, 기본 테마에서는 표시되지 않습니다. 메뉴별 원산지는 아래 <b>메뉴 관리 → 수정</b>에서 넣습니다.</p>';
 }
 /* ═════════════════════ v20.60 · 지도에서 매장 위치 선택 (Leaflet + OpenStreetMap · 오프라인 폴백) ═════════════════════ */
 var MAP_PICK={lat:null,lng:null,zoom:16,offline:false,ready:false,search:'',map:null,marker:null,tiles:null};
@@ -13017,6 +13130,31 @@ function bkSchedule(){
   return {on:true,time:'04:00',target:'drive'};
 }
 function bkTargetLabel(t){ return t==='server'?'서버 로컬 스냅샷':(t==='device'?'📱 해당 기기':'Google Drive'); }
+/* v20.82 · 백업 파일에 담긴 백업 설정(backupSettings 우선 · 옛 파일은 settings.backup) — 민감 정보 없이 on/time/target 만 */
+function bkBackupSettingsOf(obj){
+  if(!obj||typeof obj!=='object') return null;
+  var b=obj.backupSettings;
+  if(!b||typeof b!=='object') b=(obj.settings&&obj.settings.backup);
+  if(!b||typeof b!=='object') return null;
+  var t=String(b.time||'04:00').slice(0,5);
+  if(!/^[0-9]{2}:[0-9]{2}$/.test(t)) t='04:00';
+  return { on:!!b.on, time:t, target:(b.target==='server'?'server':(b.target==='device'?'device':'drive')) };
+}
+/* v20.82 · 복구 후 백업 설정을 현재 기기·화면에 반영하고 자동 백업 스케줄러를 새 설정으로 즉시 재적용 */
+function bkApplyRestoredSettings(obj){
+  var bs=bkBackupSettingsOf(obj);
+  if(!bs) return false;   /* 구버전 백업 — 현재 기기 설정을 덮어쓰지 않는다 */
+  if(!bkServer()){ try{ LS.set(BK_SCHED_KEY,bs); }catch(e){} }
+  BK.schedule=bs; BK.loaded=true;
+  try{ bkPaint(); }catch(e){}
+  try{ bkDeviceAutoCheck(); }catch(e){}
+  return true;
+}
+function bkBackupSettingsLineHTML(obj){
+  var bs=bkBackupSettingsOf(obj);
+  if(!bs) return '<span class="bc-meta">⚙️ 백업 설정 없음 · 지금 이 기기의 백업 설정을 그대로 유지합니다</span>';
+  return '<span class="bc-meta">⚙️ 백업 설정 포함 · '+(bs.on?('자동 백업 ON · 매일 '+esc(bs.time)):'자동 백업 OFF')+' · '+esc(bkTargetLabel(bs.target))+'</span>';
+}
 function bkWhen(iso){
   if(!iso) return '아직 없음';
   var d=new Date(iso);
@@ -13121,6 +13259,7 @@ function bkConfirmHTML(){
   return '<div class="bkconf"><b>이 백업으로 복구할까요?</b>'
     +'<span class="bc-meta">'+esc(p.name)+' · '+(b.created_at_iso?esc(bkWhen(b.created_at_iso)):'시각 없음')+'</span>'
     +'<span class="bc-meta">'+esc(bkCountsText(bak))+'</span>'
+    +bkBackupSettingsLineHTML(b)
     +bkCompareHTML(cur,bak)
     +(down?('<span class="bc-meta bc-warn">⚠️ 지금 DB보다 적은 백업입니다 · '+esc(down)+' · 되돌리면 최근 기록이 사라질 수 있습니다</span>'):'')
     +'<span class="bc-meta">복구하면 지금 이 화면의 지점·메뉴·주문·정산이 백업 내용으로 바뀝니다. <b>복구 직전 지금 DB는 안전 스냅샷(reason: restore)으로 자동 저장</b>됩니다.</span>'
@@ -13606,6 +13745,160 @@ function pcdbBootCheck(){
   try{ pcdbLoad(true,true); }catch(e){}
   try{ setInterval(function(){ try{ pcdbLoad(true,true); }catch(e){} },60000); }catch(e){}
 }
+/* ═════════════════════ v20.82 · 🔍 최종관리자 설정 찾기 ═════════════════════
+   실제 최종관리자 화면(지점 설정·백업·본사 탭, 메뉴 관리)의 섹션·라벨·스위치 설명을
+   그때그때 스캔해 초성/부분 문자열로 찾고, 누르면 그 탭·접힌 설정을 열어 하이라이트한다. */
+var ADFIND={ open:false, q:'', res:[], hit:null };
+function adfindEl(id){ try{ var d=document.getElementById(id); if(d) return d; }catch(e){} try{ return $('#'+id); }catch(err){} return null; }
+function adfindPlain(h){
+  return String(h==null?'':h).replace(/<[^>]*>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&')
+    .replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
+}
+function adfindNorm(s){ return String(s||'').toLowerCase().replace(/\s+/g,''); }
+function adfindInit(s){
+  var out='', map='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+  s=String(s||'');
+  for(var i=0;i<s.length;i++){
+    var c=s.charCodeAt(i);
+    if(c>=0xAC00&&c<=0xD7A3) out+=map.charAt(Math.floor((c-0xAC00)/588));
+    else if(c>=0x3131&&c<=0x318E) out+=s.charAt(i);
+    else if(/[a-z0-9]/.test(s.charAt(i))) out+=s.charAt(i);
+  }
+  return out;
+}
+function adfindMatch(hay,q){
+  var t=adfindNorm(hay), qq=adfindNorm(q);
+  if(!qq) return false;
+  if(t.indexOf(qq)>=0) return true;
+  var ti=adfindInit(t), qi=adfindInit(qq);
+  return !!(qi.length>=2 && ti.indexOf(qi)>=0);
+}
+function adfindEntries(){
+  var list=[];
+  function add(tab,fold,id,title,sub,kind){
+    title=String(title||'').replace(/\s+/g,' ').trim(); sub=String(sub||'').replace(/\s+/g,' ').trim();
+    if(!title) return;
+    list.push({tab:tab,fold:fold||'',id:id||fold||'',title:title,sub:sub,kind:kind||'sec'});
+  }
+  /* 탭 손합 */
+  add('store','','adminPanel','🏪 지점 설정','가게·주문·메뉴·QR·테이블·직원·결제 설정','tab');
+  add('backup','','adminBackupPane','☁️ 구글 드라이브 백업','자동 백업 · 백업 파일 다운로드 · 새 폰 복구','tab');
+  add('tenant','','adminTenantPane','🏢 본사 승인·구독','가맹점 관리자 계정 · 지점 관리 · 입금 웹훅','tab');
+  var ap=adfindEl('adminPanel'), bpe=adfindEl('adminBackupPane'), tpe=adfindEl('adminTenantPane'), mhe=adfindEl('adminMenuBox');
+  var apH=ap?ap.innerHTML:'';
+  var bp=bpe?bpe.innerHTML:'';
+  if(!bp){ try{ bp=bkTopHTML()+bkDriveBodyHTML()+bkRestHTML(); }catch(e){ bp=''; } }
+  var tp=tpe?tpe.innerHTML:'';
+  var srcs=[{tab:'store',html:apH,base:'adminPanel'},{tab:'backup',html:bp,base:'adminBackupPane'},{tab:'tenant',html:tp,base:'adminTenantPane'}];
+  var reFold=/<details[^>]*class="advfold"[^>]*id="([^"]+)"[^>]*>\s*<summary>([\s\S]*?)<\/summary>([\s\S]*?)<\/details>/g;
+  var reSec=/<div class="sec-title"[^>]*>([\s\S]*?)<\/div>/g;
+  var reLab=/<label[^>]*>([\s\S]*?)<\/label>/g;
+  var reSw=/<div class="switchrow"[^>]*>[\s\S]*?<b>([\s\S]*?)<\/b>([\s\S]*?)<\/div>/g;
+  var reBk=/<div class="bk-lab"[^>]*>([\s\S]*?)<\/div>/g;
+  function scanSub(src,inner,target,fold){
+    var m;
+    reSec.lastIndex=0;
+    while((m=reSec.exec(inner))){
+      var st=m[1], sb=/<span class="n">([\s\S]*?)<\/span>/.exec(st);
+      add(src.tab,fold,target,adfindPlain(st.replace(/<span class="n">[\s\S]*?<\/span>/,'')),sb?adfindPlain(sb[1]):'','sec');
+    }
+    reLab.lastIndex=0;
+    while((m=reLab.exec(inner))) add(src.tab,fold,target,adfindPlain(m[1]),'','label');
+    reSw.lastIndex=0;
+    while((m=reSw.exec(inner))){
+      var sb2=/<span>([\s\S]*?)<\/span>/.exec(m[2]);
+      add(src.tab,fold,target,adfindPlain(m[1]),sb2?adfindPlain(sb2[1]):'','switch');
+    }
+    reBk.lastIndex=0;
+    while((m=reBk.exec(inner))) add(src.tab,fold,target,adfindPlain(m[1]),'','label');
+  }
+  srcs.forEach(function(src){
+    var h=src.html; if(!h) return;
+    var m, anyFold=false; reFold.lastIndex=0;
+    while((m=reFold.exec(h))){
+      anyFold=true;
+      var foldId=m[1], sum=m[2], inner=m[3];
+      var bm=/<b>([\s\S]*?)<\/b>/.exec(sum), sm=/<span class="n">([\s\S]*?)<\/span>/.exec(sum);
+      add(src.tab,foldId,foldId,bm?adfindPlain(bm[1]):adfindPlain(sum),sm?adfindPlain(sm[1]):'','fold');
+      scanSub(src,inner,foldId,foldId);
+    }
+    /* 접힌 details 바깥의 맨 위 섹션·라벨들 */
+    var rest=anyFold?h.replace(reFold,' '):h;
+    reFold.lastIndex=0;
+    if(rest){ scanSub(src,rest,src.base,''); }
+  });
+  /* 📋 메뉴 관리(접힌 details 바깥, #adminMenuBox) + 메뉴 편집 중 옵션·원산지·추천 */
+  add('store','adminMenuFold','adminMenuFold','📋 메뉴 관리','메뉴 추가·수정 · 옵션(맵기 선택·요청 사항) · 추천 메뉴 · 신메뉴 · 원산지 · 말투 별칭','fold');
+  var mh=(mhe?mhe.innerHTML:'');
+  if(mh){
+    if(mh.indexOf('mg-opts')>=0){
+      add('store','adminMenuFold','adminMenuFold','⚙️ 옵션 · 요청 사항','맵기 선택 · 요청 사항 · 커스텀 옵션 그룹','sec');
+      if(mh.indexOf('mgbestdesc')>=0) add('store','adminMenuFold','adminMenuFold','추천 설명 (선택)','⭐ 추천 메뉴 카드에 보이는 설명','label');
+      if(mh.indexOf('mgorigin')>=0) add('store','adminMenuFold','adminMenuFold','원산지 (선택)','메뉴별 원산지 · 카드·상세 표시','label');
+      if(mh.indexOf('⭐ 추천 메뉴')>=0) add('store','adminMenuFold','adminMenuFold','⭐ 추천 메뉴 · 🆕 신메뉴','고객 추천 탭 노출 선택','switch');
+    }
+  }
+  var seen={}, out=[];
+  list.forEach(function(e){ var k=e.tab+'|'+e.fold+'|'+e.id+'|'+e.title+'|'+e.sub; if(!seen[k]){ seen[k]=1; out.push(e); } });
+  return out;
+}
+function adfindSearch(q){
+  q=String(q||'').trim();
+  if(!q){ ADFIND.res=[]; return []; }
+  var qn=adfindNorm(q), out=[];
+  adfindEntries().forEach(function(e){
+    if(adfindMatch(e.title+' '+e.sub,q)){
+      e.score=(adfindNorm(e.title).indexOf(qn)>=0)?0:1;
+      out.push(e);
+    }
+  });
+  out.sort(function(a,b){ return a.score-b.score; });
+  ADFIND.res=out.slice(0,24);
+  return ADFIND.res;
+}
+function adfindBodyHTML(){
+  var q=String(ADFIND.q||'').trim();
+  if(!q) return '<p class="adfind-hint">영업시간 · 마감 · 백업 · 복구 · 원산지 · 추천 · 옵션 · 테마 · 간판 · QR · 테이블 · 직원 · 비밀번호 · 알림 · 주방 · 결제 · 동기화 · PC 서버 · 가게 …</p>';
+  var res=adfindSearch(q);
+  if(!res.length) return '<div class="adfind-empty">일치하는 설정이 없습니다 · 다른 낱말이나 초성(예: ㅇㅇㅅㄱ)으로 찾아보세요</div>';
+  return '<div class="adfind-list">'+res.map(function(e,i){
+    return '<button type="button" class="adfind-item" data-act="adfindgo" data-v="'+i+'"><b>'+esc(e.title)+'</b>'
+      +(e.sub?'<span>'+esc(e.sub)+'</span>':'')
+      +'<em>'+esc(e.tab==='backup'?'☁️ 백업':(e.tab==='tenant'?'🏢 본사 승인·구독':'🏪 지점 설정'))+'</em></button>';
+  }).join('')+'</div>';
+}
+function adfindHTML(){
+  if(!ADFIND.open) return '';
+  return '<div class="adfind" id="adFindBox">'
+    +'<div class="adfind-bar"><span class="adfind-ic">🔍</span>'
+    +'<input id="adFindInput" data-input="adfind" type="search" autocomplete="off" maxlength="30" placeholder="설정 찾기 (예: 영업시간, 백업, ㅇㅇㅅㄱ)" value="'+esc(ADFIND.q||'')+'" aria-label="관리자 설정 찾기">'
+    +'<button type="button" class="adfind-x" data-act="adfindclose" aria-label="설정 찾기 닫기">✕</button></div>'
+    +'<div id="adFindBody">'+adfindBodyHTML()+'</div></div>';
+}
+function paintAdFind(){
+  var box=adfindEl('adminFind'); if(!box) return;
+  box.innerHTML=adfindHTML();
+  if(ADFIND.open){ try{ setTimeout(function(){ var inp=adfindEl('adFindInput'); if(inp&&inp.focus) inp.focus(); },30); }catch(e){} }
+}
+function adfindGo(i){
+  var e=ADFIND.res[i]; if(!e) return;
+  try{ setAdminTab(e.tab); }catch(err){}
+  if(e.fold){ try{ var d=adfindEl(e.fold); if(d) d.open=true; }catch(err){} admFoldOpen[e.fold]=true; }
+  if(e.tab==='backup'){ try{ bkPaint(); bkLoad(); }catch(err){} }
+  else if(e.tab==='tenant'){ try{ tqPaint(); tqLoad(); }catch(err){} }
+  else { try{ bkPaint(); }catch(err){} }
+  var target=e.fold||e.id||'adminPanel', el=adfindEl(target);
+  if(!el) el=adfindEl('adminPanel');
+  if(el&&e.fold){ try{ el.open=true; }catch(err){} }
+  try{
+    if(el&&el.scrollIntoView) el.scrollIntoView({behavior:'smooth',block:'center'});
+    else if(typeof window!=='undefined'&&window.scrollTo) window.scrollTo({top:(el&&el.offsetTop)?Math.max(0,el.offsetTop-70):120,behavior:'smooth'});
+  }catch(err){}
+  try{ if(el&&el.classList){ el.classList.add('adfind-hl'); setTimeout(function(){ try{ el.classList.remove('adfind-hl'); }catch(err2){} },2200); } }catch(err){}
+  ADFIND.hit={tab:e.tab,fold:e.fold||'',id:target,title:e.title};
+  toast('🔍 '+e.title+(e.fold||e.tab!=='store'?' · 설정을 열었습니다':' · 여기로 이동했습니다'),'ok');
+  try{ paintAdFind(); }catch(err){}
+}
 function adminTabsHTML(){
   var sched=bkSchedule(), on=!!sched.on, pend=0;
   S.stores.forEach(function(s){ if(licState(s).key!=='approved') pend++; });
@@ -13622,6 +13915,7 @@ function setAdminTab(t){
   if(ADMIN_TAB==='backup'){ bkLoad(); bkPaint(); }
   else if(ADMIN_TAB==='tenant'){ bkPaint(); tqPaint(); tqLoad(); }
   else { bkPaint(); }
+  try{ paintAdFind(); }catch(e){}
   window.scrollTo({top:0,behavior:'smooth'});
 }
 function bkSaveSchedule(patch,msg){
@@ -13758,7 +14052,7 @@ function deviceBackupData(){
   var counts={stores:data.stores.length,menus:data.menus.length,orders:data.orders.length,
               extras:data.extras.length,settles:data.settles.length,meta:data.meta.length};
   return { version:1, app:'hall-order-saas', deviceBackup:true, created_at_iso:new Date().toISOString(),
-           rev:(SYNC.rev|0), seeded:true, counts:counts, data:data, blobs:{}, settings:{backup:bkSchedule()} };
+           rev:(SYNC.rev|0), seeded:true, counts:counts, data:data, blobs:{}, backupSettings:bkSchedule(), settings:{backup:bkSchedule()} };
 }
 function deviceBackupNow(reason){
   /* v20.6 · 업데이트 복구 안내가 떠 있는 동안에는 자동 저장으로 기존 저장본을 덮어쓰지 않는다 */
@@ -13876,7 +14170,7 @@ function bkSnapshotLocal(){
               extras:data.extras.length,settles:data.settles.length,meta:data.meta.length};
   return { version:1, app:'hall-order-saas', created_at_iso:new Date().toISOString(),
            rev:(SYNC.rev|0), seeded:true, counts:counts, data:data, blobs:{},
-           settings:{backup:bkSchedule()} };
+           backupSettings:bkSchedule(), settings:{backup:bkSchedule()} };
 }
 function bkPushHistory(info){
   var h=LS.get(BK_HIST_KEY,[]); if(!h||!h.length) h=[];
@@ -13965,8 +14259,8 @@ function bkApplyLocal(obj){
     for(x=0;x<rows.length;x++){ if(rows[x]&&rows[x].id) LS.set(pre+rows[x].id,rows[x]); }
   }
   if(obj.seeded!==false) LS.set(K.seed,true);
-  var stg=obj.settings&&obj.settings.backup;
-  if(stg&&typeof stg==='object'){
+  var stg=bkBackupSettingsOf(obj);
+  if(stg){
     var cur=bkSchedule();
     LS.set(BK_SCHED_KEY,{on:('on' in stg)?!!stg.on:!!cur.on,time:stg.time||cur.time,target:stg.target||cur.target});
   }
@@ -14017,6 +14311,8 @@ function bkDoRestore(){
       BK.pend=null;
       BK.ok='백업에서 복구했습니다 · '+bkCountsText(counts)+' · 복구 전 안전 스냅샷 저장됨';
       bkLoadLocal(); bkPaint(); render();
+      /* v20.82 · 백업 파일에 백업 설정이 있으면 그 설정으로 복원·저장 + 자동 백업 스케줄러 재적용 */
+      bkApplyRestoredSettings(obj);
       toast('백업 복구 완료 · 지점·메뉴·주문·정산을 되살렸습니다','ok');
     }catch(e){ BK.err='복구하지 못했습니다 · 저장 공간을 확인해 주세요'; bkPaint(); toast(BK.err); }
     return;
@@ -14043,6 +14339,8 @@ function bkDoRestore(){
       bkPaint();
       render();
       bkLoad(true);
+      /* v20.82 · 백업에 담긴 백업 설정을 화면·스케줄러에 즉시 반영(서버 /api/restore 도 같이 저장) */
+      bkApplyRestoredSettings(obj);
       toast('백업 복구 완료 · 지점·메뉴·주문·정산을 되살렸습니다','ok');
       bkUploadBlobs(blobs, function(okn,failn){
         BK.busy=false;
@@ -15407,6 +15705,8 @@ function renderAdmin(){
   /* v12 · 🏢 본사 승인·구독 */
   if($('#adminTenantPane')&&ADMIN_TAB==='tenant'){ tqPaint(); tqLoad(); }
   try{ paintBizAlert(); }catch(e){}
+  /* v20.82 · 🔍 설정 찾기 검색 바·결과를 다시 그린다(검색 중이면 새 결과) */
+  try{ paintAdFind(); }catch(e){}
 }
 
 /* ═════════════════════ 관리자 잠금 (PIN) ═════════════════════ */
@@ -16158,6 +16458,9 @@ function paintDevice(){
     document.body.classList.toggle('orderer-mode',ui.role==='orderer'&&!ui.guest);
     document.body.classList.toggle('admin-mode',ui.role==='admin'&&!ui.guest);
   }
+  /* v20.82 · 주방·카운터 상단 🚫 품절 빠른 버튼(현재 품절 수 배지) */
+  var soldN=soldoutCntNow();
+  var soldTopBtn='<button class="kds-topbtn'+(soldN?' on':'')+'" data-act="soldsheet" aria-label="품절 메뉴 관리">🚫 품절'+(soldN?' '+soldN:'')+'</button>';
   var ctb=$('#ctTopBar');
   if(ctb){
     var showCt=(ui.role==='counter'&&!ui.guest);
@@ -16170,6 +16473,7 @@ function paintDevice(){
         +'<button class="kds-topbtn" data-act="ctsndsheet" aria-label="카운터 반영 소리 설정">'+staffSoundLabel(ctSoundId())+'</button>'
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(cst?cst.short:'')+'</span>'
         +'</span>'
+        +soldTopBtn
         +'<button class="kds-topbtn kset" data-act="countersets" aria-label="카운터 설정">⚙️ 설정</button>';
     }else{ ctb.innerHTML=''; }
   }
@@ -16189,6 +16493,7 @@ function paintDevice(){
         +'<span class="store-pill fixed" style="height:26px;font-size:11px;padding:0 8px">🏪 '+esc(kst?kst.short:'')+'</span>'
         +'</span>'
         +'<span class="badge hot" style="font-size:10.5px;padding:2px 7px">대기 '+kcnt+'</span>'
+        +soldTopBtn
         +'<button class="kds-topbtn add" data-act="kdsaddopen">+ 주문 넣기</button>'
         +'<button class="kds-topbtn kset" data-act="kitchensets" aria-label="주방 설정">⚙️ 설정</button>';
     }else{ ktb.innerHTML=''; }
@@ -16513,7 +16818,110 @@ function noticeEditSheetHTML(st){
 }
 
 /* ═════════════════════ 메뉴 관리 ═════════════════════ */
-function mgReset(){ mgDraft={id:null,name:'',price:'',cat:'',desc:'',photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true,aliases:[]}; mgAliasRaw=''; mgDel=null; }
+function mgReset(){ mgDraft={id:null,name:'',price:'',cat:'',desc:'',origin:'',bestDesc:'',isBest:false,isNew:false,photos:[],icon:'pot',tone:'c1',vis:'all',kitchen:true,aliases:[],optionGroups:[],optAuto:false,optExplicit:false,optDirty:false}; mgAliasRaw=''; mgDel=null; }
+/* ═════════════════════ v20.82 · 관리자 전용 메뉴 옵션 편집(맵기 선택 · 요청 사항 · 커스텀 그룹) ═════════════════════ */
+/* 옵션 편집 UI·저장은 최종관리자(관리자) 역할에서만 — 서빙·주방·카운터·손님 QR 에서는 절대 노출·허용하지 않는다 */
+function menuOptAdminOnly(){ return ui.role==='admin' && !ui.guest; }
+function mgOptGuard(){
+  if(!menuOptAdminOnly()){ toast('메뉴 옵션 편집은 관리자(최종관리자) 권한에서만 가능합니다'); return false; }
+  return true;
+}
+function mgOptEnsure(){ if(!Array.isArray(mgDraft.optionGroups)) mgDraft.optionGroups=[]; return mgDraft.optionGroups; }
+function mgOptNextKey(){
+  var gs=mgOptEnsure(), used={}, i=1;
+  gs.forEach(function(g){ if(g&&g.key) used[g.key]=1; });
+  while(used['og'+i]) i++;
+  return 'og'+i;
+}
+function mgOptClone(gs){
+  return (Array.isArray(gs)?gs:[]).map(function(g,gi){
+    if(typeof g==='string') g={name:g,items:[]};
+    if(!g) return null;
+    var items=(g.items||g.options||g.list||[]).map(function(it){
+      if(typeof it==='string') return {name:it,price:0};
+      var o={name:String(it&&(it.name||it.label)||''),price:Math.max(0,Math.round(Number(it&&it.price)||0))};
+      if(it&&it.def) o.def=true;
+      return o;
+    });
+    return {key:String(g.key||('og'+(gi+1))),name:String(g.name||g.title||''),required:!!(g.required||g.req),multi:!!(g.multi||g.multiple||g.type==='checkbox'||g.type==='multi'),items:items};
+  }).filter(function(g){ return !!g; });
+}
+/* 저장용 정리 — 이름 없는 항목·항목 없는 그룹은 뺀다. 그룹이 하나도 없으면 [] 그대로 저장되어 고객 화면 옵션이 사라진다 */
+function mgOptClean(){
+  var out=[];
+  (mgDraft.optionGroups||[]).forEach(function(g,gi){
+    if(!g) return;
+    var nm=String(g.name||'').trim()||'옵션';
+    var items=[];
+    (g.items||[]).forEach(function(it){
+      var n=String(it&&it.name||'').trim(); if(!n) return;
+      var o={name:n,price:Math.max(0,Math.round(Number(it.price)||0))};
+      if(it&&it.def) o.def=true;
+      items.push(o);
+    });
+    if(!items.length) return;
+    out.push({key:String(g.key||('og'+(gi+1))),name:nm,required:!!g.required,multi:!!g.multi,items:items});
+  });
+  return out;
+}
+function mgOptQuick(kind){
+  if(!mgOptGuard()) return;
+  var gs=mgOptEnsure();
+  if(kind==='clear'){
+    gs.length=0; mgDraft.optDirty=true; renderMenuAdmin();
+    toast('옵션을 모두 뺐습니다 · 저장하면 손님 화면에서 옵션 칸이 사라집니다','ok');
+    return;
+  }
+  var tpl=custAutoGroupTemplate(kind==='spicy'?'spicy':'req');
+  var dup=false;
+  gs.forEach(function(g){ if(g&&(g.key===tpl.key||String(g.name||'').trim()===tpl.name)) dup=true; });
+  if(dup){ toast('이미 “'+tpl.name+'” 그룹이 있습니다'); return; }
+  gs.push(tpl);
+  mgDraft.optDirty=true;
+  renderMenuAdmin();
+  toast((kind==='spicy'?'🌶️ 맵기 선택':'📝 요청 사항')+' 그룹을 넣었습니다 · 저장을 눌러 반영','ok');
+}
+function mgOptsEditorHTML(){
+  if(!menuOptAdminOnly()) return '';
+  var gs=Array.isArray(mgDraft.optionGroups)?mgDraft.optionGroups:[];
+  var badge=mgDraft.optAuto?'<span class="badge warn" style="font-size:9.5px">현재 자동 기본값 · 저장 시 직접 설정으로 전환</span>':'';
+  var body='';
+  if(!gs.length){
+    body='<p class="mg-hint" style="margin:4px 0 0">옵션 없음 — 손님 <b>옵션 선택</b> 화면에 옵션 칸이 나오지 않습니다.</p>';
+  }else{
+    body=gs.map(function(g,gi){
+      var items=(g.items||[]).map(function(it,ii){
+        return '<div class="row" style="margin-top:5px;gap:5px">'
+          +'<input class="input" data-input="mgogitemname" data-v="'+gi+'" data-d="'+ii+'" placeholder="항목명 (예: 사리 추가)" value="'+esc(it.name)+'" style="flex:2;min-width:90px">'
+          +'<input class="input" data-input="mgogitemprice" data-v="'+gi+'" data-d="'+ii+'" inputmode="numeric" placeholder="추가금(원)" value="'+esc(String(Number(it.price)||0))+ '" style="flex:1;min-width:70px">'
+          +'<button class="btn tiny" data-act="mgogitemdel" data-v="'+gi+':'+ii+'" aria-label="'+esc(it.name||'항목')+' 삭제" style="color:var(--tomato);padding:0 7px">'+ICONS.trash+'</button></div>';
+      }).join('');
+      return '<div class="mg-optgrp" style="border:1px solid var(--line);border-radius:9px;padding:8px;margin-top:7px">'
+        +'<div class="row" style="gap:5px">'
+        +'<input class="input" data-input="mgogname" data-v="'+gi+'" placeholder="그룹명 (예: 맵기 선택)" value="'+esc(g.name)+'" style="flex:2;min-width:100px">'
+        +'<button class="btn tiny" data-act="mgogdel" data-v="'+gi+'" aria-label="'+esc(g.name||'그룹')+' 삭제" style="color:var(--tomato);padding:0 7px">그룹 삭제</button></div>'
+        +'<div class="row" style="gap:5px;margin-top:5px">'
+        +'<div class="seg" style="flex:1"><button type="button" data-act="mgogreq" data-v="'+gi+':1" class="'+(g.required?'on':'')+'">필수</button>'
+        +'<button type="button" data-act="mgogreq" data-v="'+gi+':0" class="'+(!g.required?'on':'')+'">선택</button></div>'
+        +'<div class="seg" style="flex:1"><button type="button" data-act="mgogmulti" data-v="'+gi+':0" class="'+(!g.multi?'on':'')+'">단일</button>'
+        +'<button type="button" data-act="mgogmulti" data-v="'+gi+':1" class="'+(g.multi?'on':'')+'">복수</button></div></div>'
+        +items
+        +'<div class="row" style="margin-top:5px"><button type="button" class="btn small" data-act="mgogitemadd" data-v="'+gi+'">＋ 항목 추가</button></div>'
+        +'</div>';
+    }).join('');
+  }
+  return '<div class="mg-opts" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:9px">'
+    +'<div class="row" style="justify-content:space-between;gap:6px"><span style="font-size:11px;font-weight:800">⚙️ 옵션 · 요청 사항 <span style="font-weight:600;color:var(--faint);font-size:10px">(관리자 전용)</span></span>'+badge+'</div>'
+    +'<p class="mg-hint" style="margin:4px 0 0">손님 메뉴의 <b>옵션 선택</b> 화면에 나오는 옵션을 직접 정합니다. 저장하면 이 메뉴는 자동 옵션 대신 아래 설정을 그대로 씁니다.</p>'
+    +'<div class="row" style="gap:5px;margin-top:6px">'
+    +'<button type="button" class="btn small" data-act="mgogquick" data-v="spicy">🌶️ 맵기 선택 넣기</button>'
+    +'<button type="button" class="btn small" data-act="mgogquick" data-v="req">📝 요청 사항 넣기</button>'
+    +'<button type="button" class="btn small" data-act="mgogquick" data-v="clear" style="color:var(--tomato)">🗑️ 전부 빼기</button>'
+    +'<button type="button" class="btn small primary" data-act="mgogadd">＋ 옵션 그룹 추가</button>'
+    +'</div>'
+    +body
+    +'</div>';
+}
 /* v17 · 메뉴별 평소 말투/음성 별칭(aliases) — 쉼표/줄바꿈 입력과 🎤 녹음 학습 */
 function aliasList(v){
   var arr=Array.isArray(v)?v:String(v==null?'':v).split(/[,\n\r，]+/);
@@ -16656,6 +17064,8 @@ function mgSave(){
   if(isNaN(price)){ toast('가격을 숫자로 입력해 주세요'); return; }
   var cat=String(mgDraft.cat||'').trim()||'기타';
   var desc=String(mgDraft.desc||'').trim();
+  var origin=String(mgDraft.origin||'').trim();
+  var bestDesc=String(mgDraft.bestDesc||'').trim();
   var vis=(mgDraft.vis==='counter')?'counter':'all';
   var kitchen=(mgDraft.kitchen!==false);
   var draftAliases=aliasList((mgDraft.aliases||[]).concat(aliasList(mgAliasRaw)));
@@ -16666,11 +17076,23 @@ function mgSave(){
     m.name=name; m.price=price; m.cat=cat; m.desc=desc; m.vis=vis; m.kitchen=kitchen;
     m.photos=mgDraft.photos.slice(0,3); m.icon=mgDraft.icon; m.tone=mgDraft.tone;
     m.aliases=draftAliases;
+    /* v20.82 · 메뉴별 원산지(빈 값이면 생략) */
+    if(origin) m.origin=origin; else if('origin' in m) delete m.origin;
+    /* v20.82 · 관리자만 — ⭐ 추천 메뉴 · 🆕 신메뉴 · 추천 설명을 불리언/문자열로 저장 */
+    if(menuOptAdminOnly()){
+      m.isBest=!!mgDraft.isBest; m.isNew=!!mgDraft.isNew;
+      if(bestDesc) m.bestDesc=bestDesc; else if('bestDesc' in m) delete m.bestDesc;
+    }
+    /* v20.82 · 관리자만 — 편집한 옵션 초안을 optionGroups 로 저장(전부 뺐으면 [] → 고객 화면 옵션 숨김) */
+    if(menuOptAdminOnly()) m.optionGroups=mgOptClean();
     if(!saveMenuItem(m)){ toast('저장 공간이 부족합니다 · 사진을 줄여 주세요'); return; }
     toast('메뉴를 수정했습니다 · '+esc(name)+' · '+(kitchen?'🍳 주방 전송':'🥤 홀 바로제공(주방 제외)'),'ok');
   }else{
     var nm={ id:uid('m'), cat:cat, name:name, price:price, desc:desc, vis:vis, kitchen:kitchen, sortOrder:sortOrderMax()+10,
              icon:mgDraft.icon, tone:mgDraft.tone, photos:mgDraft.photos.slice(0,3), soldout:false, aliases:draftAliases };
+    if(origin) nm.origin=origin;
+    if(menuOptAdminOnly()){ nm.isBest=!!mgDraft.isBest; nm.isNew=!!mgDraft.isNew; if(bestDesc) nm.bestDesc=bestDesc; }
+    if(menuOptAdminOnly()) nm.optionGroups=mgOptClean();
     if(!saveMenuItem(nm)){ toast('저장 공간이 부족합니다 · 사진을 줄여 주세요'); return; }
     S.menu.push(nm);
     toast('메뉴를 추가했습니다 · '+esc(name)+(vis==='counter'?' (카운터 전용)':'')+(kitchen?' · 🍳 주방 전송':' · 🥤 홀 바로제공'),'ok');
@@ -16688,13 +17110,61 @@ function mgDelete(id){
   renderMenuAdmin();
   toast('메뉴를 삭제했습니다');
 }
+/* ═════════════════════ v20.82 · 🚫 품절 빠른 관리(주방·카운터) + 누른 시각·역할 기록 ═════════════════════ */
+function soldoutRoleLabel(role){ return role==='kitchen'?'주방':(role==='counter'?'카운터':'관리자'); }
+function soldoutStoreId(){ return ui.role==='kitchen'?ui.kdsStore:(ui.role==='counter'?ui.ctStore:ui.adminStore); }
+function menuSoldoutApply(m,sold,by){
+  if(!m) return;
+  m.soldout=!!sold;
+  var at=new Date().toISOString();
+  m.soldoutAt=at;
+  m.soldoutBy=by||'관리자';
+  m.soldoutAction=m.soldout?'soldout':'resume';
+  if(!Array.isArray(m.soldoutLog)) m.soldoutLog=[];
+  m.soldoutLog.unshift({ at:at, by:m.soldoutBy, action:m.soldoutAction });
+  if(m.soldoutLog.length>10) m.soldoutLog=m.soldoutLog.slice(0,10);
+  saveMenuItem(m);
+}
+function soldoutRecText(m){
+  if(!m||!m.soldoutAt) return '';
+  var d=new Date(m.soldoutAt), t='';
+  if(!isNaN(d.getTime())) t=pad(d.getHours())+':'+pad(d.getMinutes());
+  return t+' · '+(m.soldoutBy||'관리자')+' '+(m.soldoutAction==='resume'?'재개':'품절');
+}
+function soldoutCntNow(){
+  return menuSeq().filter(function(m){ return m.soldout; }).length;
+}
+function soldoutSheetHTML(){
+  var sid=soldoutStoreId(), st=storeById(sid)||{};
+  var list=menuSeq().filter(function(m){ return m.vis!=='counter'; });
+  var nSold=list.filter(function(m){ return m.soldout; }).length;
+  return '<div class="sheet-head"><div><h3>🚫 품절 관리</h3><div class="sub">'+esc(st.short||'')+' · 품절 '+nSold+'/'+list.length+' · 누른 즉시 손님 화면·서버에 반영</div></div>'
+    +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
+    +'<div class="soldlist">'+list.map(function(m){
+      /* v20.82 · 주방은 품절 걸기만 — 이미 품절된 메뉴는 재개 불가 안내 · 카운터·관리자는 판매 재개 가능 */
+      var canResume=(ui.role!=='kitchen');
+      var actBtn=m.soldout
+        ? (canResume
+            ? '<button type="button" class="btn tiny primary" data-act="soldtoggle" data-v="'+esc(m.id)+'">판매 재개</button>'
+            : '<span class="badge warn" style="font-size:10.5px;white-space:nowrap">품절됨 · 카운터/관리자에서 재개</span>')
+        : '<button type="button" class="btn tiny" data-act="soldtoggle" data-v="'+esc(m.id)+'">품절</button>';
+      return '<div class="soldrow'+(m.soldout?' off':'')+'">'
+        +'<div class="soldinfo"><b>'+esc(m.name)+'</b><span>'+won(m.price)+' · '+esc(m.cat)+'</span>'
+        +(m.soldoutAt?'<em class="soldrec">'+esc(soldoutRecText(m))+'</em>':'')
+        +'</div>'
+        +actBtn
+        +'</div>';
+    }).join('')+'</div>'
+    +'<div class="actions" style="margin-top:10px"><button class="btn primary block" data-act="closesheet">닫기</button></div>';
+}
+function renderSoldoutSheet(){ var sc=$('#sheetContent'); if(sc) sc.innerHTML=soldoutSheetHTML(); }
 function mgToggleSold(id){
   if(!canEditMenu(ui.role)){ menuEditBlocked(); return; }
   var m=menuById(id); if(!m) return;
-  m.soldout=!m.soldout;
-  saveMenuItem(m);
+  /* v20.82 · 누른 시각·역할·동작 기록(soldoutAt/soldoutBy/soldoutAction/soldoutLog) */
+  menuSoldoutApply(m,!m.soldout,soldoutRoleLabel(ui.role));
   renderMenuAdmin();
-  toast(m.name+(m.soldout?' · 품절 처리':' · 판매 재개'));
+  toast(m.name+(m.soldout?' · 품절 처리':' · 판매 재개')+' · '+soldoutRecText(m),m.soldout?'':'ok');
 }
 /* v14 · 메뉴별 주방 전송 여부 토글 (🍳 주방 전송 ↔ 🥤 홀 바로제공) */
 function mgToggleKitchen(id){
@@ -16709,9 +17179,17 @@ function mgPick(id){
   var m=menuById(id); if(!m) return;
   /* v20.13 · 수정 버튼을 누른 자리(스크롤 위치)를 유지한 채 바로 아래에 수정 창을 펼친다 */
   mgKeepScroll(m.id, function(){
-    mgDraft={ id:m.id, name:m.name, price:String(m.price), cat:m.cat, desc:m.desc||'', vis:(m.vis==='counter'?'counter':'all'),
+    mgDraft={ id:m.id, name:m.name, price:String(m.price), cat:m.cat, desc:m.desc||'', origin:m.origin||'', bestDesc:m.bestDesc||'', vis:(m.vis==='counter'?'counter':'all'),
               kitchen:menuKitchen(m), photos:(m.photos||[]).slice(0,3), icon:m.icon||'pot', tone:m.tone||'c1',
-              aliases:aliasList(m.aliases||[]) };
+              aliases:aliasList(m.aliases||[]), optionGroups:[], optAuto:false, optExplicit:false, optDirty:false };
+    mgDraft.isBest=(typeof m.isBest==='boolean')?m.isBest:!!custIsBestMark(m);
+    mgDraft.isNew=(typeof m.isNew==='boolean')?m.isNew:!!custIsNewMark(m);
+    /* v20.82 · 관리자가 열 때만 옵션 초안을 불러온다 — 저장한 적 없으면 지금 보이는 자동 기본값을 편집 초안으로 */
+    if(menuOptAdminOnly()){
+      var ogSrc=Array.isArray(m.optionGroups)?m.optionGroups:(Array.isArray(m.opts)?m.opts:(Array.isArray(m.options)?m.options:null));
+      if(ogSrc){ mgDraft.optionGroups=mgOptClone(ogSrc); mgDraft.optExplicit=true; }
+      else { var ogAuto=custAutoOptGroupsOf(m); if(ogAuto.length){ mgDraft.optionGroups=mgOptClone(ogAuto); mgDraft.optAuto=true; } }
+    }
     mgAliasRaw='';
     mgDel=null;
     renderMenuAdmin();
@@ -16760,6 +17238,13 @@ function mgFormInnerHTML(catId, cats){
   var kitchenSeg='<div class="row"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">주방 전송 여부</span>'
     +'<div class="seg" style="flex:1"><button data-act="mgkform" data-v="on" class="'+(mgDraft.kitchen!==false?'on':'')+'">🍳 주방 전송</button>'
     +'<button data-act="mgkform" data-v="off" class="'+(mgDraft.kitchen===false?'on':'')+'">🥤 홀 바로제공(주방 제외)</button></div></div>';
+  /* v20.82 · ⭐ 추천 메뉴 · 🆕 신메뉴 · 추천 설명 — 관리자 전용 */
+  var markSeg=menuOptAdminOnly()
+    ? '<div class="row" style="margin-top:6px"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">고객 메뉴 추천 표시 (관리자 전용)</span>'
+      +'<div class="seg" style="flex:1"><button type="button" data-act="mgbest" aria-pressed="'+(mgDraft.isBest?'true':'false')+'" class="'+(mgDraft.isBest?'on':'')+'">⭐ 추천 메뉴</button>'
+      +'<button type="button" data-act="mgnew" aria-pressed="'+(mgDraft.isNew?'true':'false')+'" class="'+(mgDraft.isNew?'on':'')+'">🆕 신메뉴</button></div></div>'
+      +(mgDraft.isBest?'<div class="row"><input class="input" data-input="mgbestdesc" maxlength="60" placeholder="추천 설명 (선택 · 예: 사장님 강추! 첫 주문에 딱)" value="'+esc(mgDraft.bestDesc||'')+'" style="flex:1;min-width:140px"></div>':'')
+    : '';
   return '<div class="row" style="justify-content:space-between">'
       +'<span style="font-size:11.5px;font-weight:800">'+(mgDraft.id?'메뉴 수정':'새 메뉴 추가')+' · 사진 최대 3장</span>'
       +(mgDraft.id?'<button class="btn tiny" data-act="mgcancel">수정 취소</button>':'')
@@ -16770,15 +17255,19 @@ function mgFormInnerHTML(catId, cats){
       +'<input class="input" data-input="mgprice" inputmode="numeric" placeholder="가격" value="'+esc(mgDraft.price)+'" style="flex:1;min-width:74px"></div>'
     +'<div class="row"><input class="input" data-input="mgcat" list="'+catId+'" placeholder="카테고리" value="'+esc(mgDraft.cat)+'" style="flex:1;min-width:90px">'
       +'<input class="input" data-input="mgdesc" placeholder="설명 (선택)" value="'+esc(mgDraft.desc)+'" style="flex:2;min-width:120px"></div>'
+    /* v20.82 · 메뉴별 원산지(선택) — 고객 메뉴 카드·상세에 표시 */
+    +'<div class="row"><input class="input" data-input="mgorigin" maxlength="60" placeholder="원산지 (선택 · 예: 돼지고기: 국내산)" value="'+esc(mgDraft.origin||'')+'" style="flex:1;min-width:140px"></div>'
     +'<datalist id="'+catId+'">'+cats.map(function(c){ return '<option value="'+esc(c)+'"></option>'; }).join('')+'</datalist>'
     +visSeg
     +kitchenSeg
+    +markSeg
     +'<div class="row" style="margin-top:8px"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">🎤 음성 말투 학습 · 평소 말투 별칭</span>'
       +'<textarea class="input" data-input="mgaliases" placeholder="쉼표나 줄바꿈으로 평소 말투 여러 개 (예: 돼지고기, 생고기 한판)" style="width:100%;min-height:46px;height:auto;padding:8px 10px;font-size:12.5px">'+esc(mgAliasRaw)+'</textarea></div>'
     +'<div class="row" style="margin-top:5px"><button class="btn small" data-act="mgaliasadd">＋ 입력한 말투 추가</button>'
       +'<button class="btn small primary" data-act="mgaliasrec" aria-label="말투 녹음 학습">🎤 말투 녹음 학습</button></div>'
     +aliasChipsHTML(mgDraft.aliases,'__draft')
     +'<p class="mg-hint">녹음 버튼을 누르고 평소 부르는 말투로 말하면 들린 문구 그대로 이 메뉴의 별칭에 저장됩니다. 서빙 음성 주문에서 메뉴명·줄임말보다 별칭을 먼저 찾습니다.</p>'
+    +mgOptsEditorHTML()
     +'<p class="mg-hint">카운터 전용 메뉴는 주문자 QR 메뉴판·음성 주문에 나오지 않고, 카운터에서만 주문·추가할 수 있습니다. <b>🥤 홀 바로제공(주방 제외)</b>은 주방 전송 없이 카운터 테이블·정산에만 합산되어 주방 화면과 알림에 뜨지 않습니다.</p>'
     +'<div class="row"><span style="font-size:10.5px;font-weight:800;color:var(--faint);width:100%">사진이 없을 때 기본 일러스트</span>'
       +'<div class="mg-artpick">'+arts+'</div></div>'
@@ -16813,7 +17302,7 @@ function menuAdminHTML(scope){
     }
     var row='<div class="mg-row'+(m.soldout?' off':'')+(editing?' editing':'')+'" data-mid="'+m.id+'">'
       +'<div class="mg-thumb">'+((m.photos&&m.photos[0])?'<img src="'+m.photos[0]+'" alt="">':(ICONS[m.icon]||ICONS.plate))+'</div>'
-      +'<div class="mg-nm"><b>'+esc(m.name)+(isCounterOnly(m)?' <span class="badge warn" style="font-size:9px">카운터 전용</span>':'')+(menuKitchen(m)?' <span class="badge ok" style="font-size:9px">🍳 주방 전송</span>':' <span class="badge" style="font-size:9px">🥤 홀 바로제공</span>')+'</b><span>'+esc(m.cat)+' · '+num(m.price)+'원 · 사진 '+((m.photos||[]).length)+'/3'+(m.soldout?' · 품절':'')+(menuKitchen(m)?'':' · 주방 제외')+'</span>'+aliasChipsHTML(m.aliases,m.id)+'</div>'
+      +'<div class="mg-nm"><b>'+esc(m.name)+(isCounterOnly(m)?' <span class="badge warn" style="font-size:9px">카운터 전용</span>':'')+(menuKitchen(m)?' <span class="badge ok" style="font-size:9px">🍳 주방 전송</span>':' <span class="badge" style="font-size:9px">🥤 홀 바로제공</span>')+'</b><span>'+esc(m.cat)+' · '+num(m.price)+'원 · 사진 '+((m.photos||[]).length)+'/3'+(m.soldout?' · 품절':'')+(menuKitchen(m)?'':' · 주방 제외')+'</span>'+aliasChipsHTML(m.aliases,m.id)+(m.soldoutAt?'<span class="mg-soldrec">🚫 '+esc(soldoutRecText(m))+'</span>':'')+'</div>'
       +tools+'</div>';
     /* v20.13 · 선택한 메뉴 바로 위에 그 자리 수정 창을 펼친다(맨 위로 스크롤하지 않음) */
     return (editing?inlineForm:'')+row;
@@ -16963,6 +17452,29 @@ function handleClick(e){
   if(act==='pcdbscript'){ pcdbDoScript(v); return; }
   if(act==='pcdbswitch'){ pcdbDoSwitch(false); return; }
   if(act==='pcdbcopy'){ pcdbCopy(v); return; }
+  /* v20.82 · 🔍 최종관리자 설정 찾기 */
+  if(act==='adfindopen'){ ADFIND.open=true; ADFIND.q=''; ADFIND.res=[]; ADFIND.hit=null; paintAdFind(); return; }
+  if(act==='adfindclose'){ ADFIND.open=false; ADFIND.q=''; ADFIND.res=[]; paintAdFind(); return; }
+  if(act==='adfindgo'){ adfindGo(parseInt(v,10)||0); return; }
+  /* v20.82 · 🚫 품절 빠른 관리 시트(주방·카운터·관리자) */
+  if(act==='soldsheet'){
+    if(!(ui.role==='kitchen'||ui.role==='counter'||ui.role==='admin')){ toast('품절 관리는 주방·카운터·관리자 화면에서만 쓸 수 있습니다'); return; }
+    openSheet(soldoutSheetHTML(),'soldout'); return;
+  }
+  if(act==='soldtoggle'){
+    if(!(ui.role==='kitchen'||ui.role==='counter'||ui.role==='admin')){ toast('품절 변경 권한이 없습니다'); return; }
+    var sm=menuById(v); if(!sm) return;
+    /* 주방은 품절 걸기만 가능 — 판매 재개는 카운터·관리자만 */
+    if(ui.role==='kitchen' && sm.soldout){ toast('주방에서는 품절만 걸 수 있습니다 · 재개는 카운터/관리자에서 해 주세요'); return; }
+    menuSoldoutApply(sm,!sm.soldout,soldoutRoleLabel(ui.role));
+    renderSoldoutSheet();
+    try{ renderKitchen(); }catch(e){}
+    try{ if(ui.role==='counter') renderCounter(); }catch(e){}
+    try{ renderMenuAdmin(); }catch(e){}
+    try{ paintDevice(); }catch(e){}
+    toast(sm.name+(sm.soldout?' · 품절 처리':' · 판매 재개')+' · '+soldoutRecText(sm), sm.soldout?'':'ok');
+    return;
+  }
   if(act==='backuptoggle'){ bkToggle(); return; }
   if(act==='backuptime'){ bkSetTime(v); return; }
   if(act==='backuptarget'){ bkSetTarget(v); return; }
@@ -17144,7 +17656,7 @@ function handleClick(e){
     ui.custTab=String(v||CUST_TAB_FEAT);
     ui.custSearch=''; ui.custSearchOn=false;
     ui.cat=(ui.custTab!==CUST_TAB_FEAT&&ui.custTab!==CUST_TAB_ALL)?ui.custTab:'전체';
-    ui.custFilter=String(el.dataset.f||'all');
+    ui.custFilter='all';
     saveUI(); renderOrderer();
     try{ window.scrollTo(0,0); }catch(e){}
     return;
@@ -17203,7 +17715,8 @@ function handleClick(e){
     var gsA=custOptGroupsOf(dmA), selA=custDetSelOf(dmA);
     for(var giA=0; giA<gsA.length; giA++){
       var gA=gsA[giA], vA=selA[gA.key];
-      if(gA.required && ((gA.multi&&(!vA||!vA.length)) || (!gA.multi&&(vA===undefined||vA===null||vA==='')))){
+      /* v20.82 · 필수 단일 선택은 실제로 고른 항목이 있어야 통과(기본 선택 없는 필수 그룹도 막힌다) */
+      if(gA.required && ((gA.multi&&(!vA||!vA.length)) || (!gA.multi&&(vA===undefined||vA===null||vA===''||!gA.items[Number(vA)])))){
         toast('필수 옵션을 선택해 주세요 · '+gA.name); return;
       }
     }
@@ -17307,6 +17820,19 @@ function handleClick(e){
     return;
   }
   if(act==='add'){ if(licBlockOrder(ui.store)) return; ui.cart[v]=(ui.cart[v]||0)+1; if(ui.cartOpts) delete ui.cartOpts[v]; saveUI(); renderMenu(); renderCartbar(); if(sheetKind==='cart') renderCartSheet(); return; }
+  /* v20.82 · 손님 메뉴 사진 탭 = 수량 +1 빠른 담기(필수 옵션 메뉴는 옵션 선택 열기 · 품절 차단) */
+  if(act==='qadd'){
+    var qm=menuById(v); if(!qm) return;
+    if(qm.soldout){ toast('품절된 메뉴입니다'); return; }
+    if(licBlockOrder(ui.store)) return;
+    if(orderAfterCloseBlock(ui.store)) return;
+    var qgs=custOptGroupsOf(qm);
+    for(var qi=0;qi<qgs.length;qi++){ if(qgs[qi].required){ custDetailOpen(qm.id); return; } }
+    ui.cart[qm.id]=(ui.cart[qm.id]||0)+1;
+    if(ui.cartOpts) delete ui.cartOpts[qm.id];
+    saveUI(); renderMenu(); renderCartbar(); if(sheetKind==='cart') renderCartSheet();
+    return;
+  }
   if(act==='qty'){
     var cur=ui.cart[v]||0, next=cur+Number(d);
     if(next<=0){ delete ui.cart[v]; if(ui.cartOpts) delete ui.cartOpts[v]; } else ui.cart[v]=next;
@@ -18130,6 +18656,48 @@ function handleClick(e){
     return;
   }
   if(act==='mgaliasrec'){ aliasLearnStart(); return; }
+  /* v20.82 · 관리자 전용 메뉴 옵션(맵기 선택·요청 사항·커스텀 그룹) 편집 — 권한 재확인 */
+  if(act==='mgogadd'){
+    if(!mgOptGuard()) return;
+    var mgxAdd=mgOptEnsure();
+    mgxAdd.push({key:mgOptNextKey(),name:'',required:false,multi:false,items:[{name:'',price:0}]});
+    mgDraft.optDirty=true; renderMenuAdmin(); return;
+  }
+  if(act==='mgogdel'){
+    if(!mgOptGuard()) return;
+    var mgxDel=mgOptEnsure(), mgxDi=parseInt(v,10)||0;
+    if(mgxDel[mgxDi]){ mgxDel.splice(mgxDi,1); mgDraft.optDirty=true; renderMenuAdmin(); }
+    return;
+  }
+  if(act==='mgogitemadd'){
+    if(!mgOptGuard()) return;
+    var mgxG=mgOptEnsure()[parseInt(v,10)||0]; if(!mgxG) return;
+    if(!Array.isArray(mgxG.items)) mgxG.items=[];
+    mgxG.items.push({name:'',price:0}); mgDraft.optDirty=true; renderMenuAdmin(); return;
+  }
+  if(act==='mgogitemdel'){
+    if(!mgOptGuard()) return;
+    var mgxP=String(v||'').split(':'), mgxG2=mgOptEnsure()[parseInt(mgxP[0],10)||0]; if(!mgxG2) return;
+    if(Array.isArray(mgxG2.items)) mgxG2.items.splice(parseInt(mgxP[1],10)||0,1);
+    mgDraft.optDirty=true; renderMenuAdmin(); return;
+  }
+  if(act==='mgogreq'){
+    if(!mgOptGuard()) return;
+    var mgxR=String(v||'').split(':'), mgxG3=mgOptEnsure()[parseInt(mgxR[0],10)||0]; if(!mgxG3) return;
+    mgxG3.required=(mgxR[1]==='1'); mgDraft.optDirty=true; renderMenuAdmin(); return;
+  }
+  if(act==='mgogmulti'){
+    if(!mgOptGuard()) return;
+    var mgxM=String(v||'').split(':'), mgxG4=mgOptEnsure()[parseInt(mgxM[0],10)||0]; if(!mgxG4) return;
+    mgxG4.multi=(mgxM[1]==='1'); mgDraft.optDirty=true; renderMenuAdmin(); return;
+  }
+  if(act==='mgogquick'){ mgOptQuick(String(v||'')); return; }
+  /* v20.82 · ⭐ 추천 메뉴 · 🆕 신메뉴 토글 — 관리자 전용 */
+  if(act==='mgbest'||act==='mgnew'){
+    if(!menuOptAdminOnly()){ toast('추천·신메뉴 표시는 관리자(최종관리자) 권한에서만 바꿀 수 있습니다'); return; }
+    if(act==='mgbest') mgDraft.isBest=!mgDraft.isBest; else mgDraft.isNew=!mgDraft.isNew;
+    renderMenuAdmin(); return;
+  }
   /* 메뉴 순서 ↑ / ↓ — 관리자·카운터(권한 있을 때) 메뉴 목록에서 */
   if(act==='mgup'||act==='mgdown'){
     if(ui.guest){ toast('QR 손님 화면에서는 메뉴 순서를 바꿀 수 없습니다'); return; }
@@ -18192,6 +18760,8 @@ function handleClick(e){
 
   /* v2 · 내 주문 · 주방 완료 상세 */
   if(act==='myorders'){ openSheet(myOrdersHTML(),'myorders'); return; }
+  /* v20.82 · 손님 화면 '이미 주문한 내역' — 기본 접힘 한 줄 바, 탭하면 펼침/접힘 */
+  if(act==='chisttoggle'){ custHistOpen=!custHistOpen; paintGuestOrderedBox(); return; }
   if(act==='donecard'){ openDone(v); return; }
   if(act==='donestep'){ doneStep(v); return; }
   if(act==='doneall'){ openSheet(moreHTML(),'more'); return; }
@@ -18536,6 +19106,8 @@ function handleInput(e){
   if(kind==='memo'){ ui.memo=el.value; saveUI(); return; }
   /* v20.79 · 손님 메뉴 검색어 — 입력 중에는 목록만 다시 그려 포커스를 지킨다 */
   if(kind==='custsearch'){ ui.custSearch=String(el.value||''); try{ paintCustMenu(); }catch(e){} return; }
+  /* v20.82 · 🔍 설정 찾기 입력 — 결과 목록만 다시 그려 입력 포커스를 지킨다 */
+  if(kind==='adfind'){ ADFIND.q=String(el.value||''); var afb=adfindEl('adFindBody'); if(afb) afb.innerHTML=adfindBodyHTML(); return; }
   if(kind==='promo'){
     var st=editStore();
     st.promo=st.promo||{on:false,badge:'',title:'',text:'',pos:'top',videoUrl:''};
@@ -18674,7 +19246,28 @@ function handleInput(e){
   if(kind==='mgprice'){ mgDraft.price=el.value; return; }
   if(kind==='mgcat'){ mgDraft.cat=el.value; return; }
   if(kind==='mgdesc'){ mgDraft.desc=el.value; return; }
+  if(kind==='mgorigin'){ mgDraft.origin=String(el.value||''); return; }
+  if(kind==='mgbestdesc'){ if(menuOptAdminOnly()) mgDraft.bestDesc=String(el.value||''); return; }
   if(kind==='mgaliases'){ mgAliasRaw=String(el.value||''); return; }
+  /* v20.82 · 관리자 옵션 편집 입력 — 초안만 바꾸고 다시 그리지 않는다(입력 포커스 유지) */
+  if(kind==='mgogname'){
+    if(!mgOptGuard()) return;
+    var mgxON=mgOptEnsure()[parseInt(el.dataset.v,10)||0];
+    if(mgxON){ mgxON.name=String(el.value||''); mgDraft.optDirty=true; }
+    return;
+  }
+  if(kind==='mgogitemname'){
+    if(!mgOptGuard()) return;
+    var mgxON2=mgOptEnsure()[parseInt(el.dataset.v,10)||0], mgxOI2=parseInt(el.dataset.d,10)||0;
+    if(mgxON2&&mgxON2.items&&mgxON2.items[mgxOI2]){ mgxON2.items[mgxOI2].name=String(el.value||''); mgDraft.optDirty=true; }
+    return;
+  }
+  if(kind==='mgogitemprice'){
+    if(!mgOptGuard()) return;
+    var mgxON3=mgOptEnsure()[parseInt(el.dataset.v,10)||0], mgxOI3=parseInt(el.dataset.d,10)||0;
+    if(mgxON3&&mgxON3.items&&mgxON3.items[mgxOI3]){ mgxON3.items[mgxOI3].price=Math.max(0,parseInt(String(el.value||'').replace(/[^0-9]/g,''),10)||0); mgDraft.optDirty=true; }
+    return;
+  }
   if(kind==='pinhint'){ pinHintSave(el.dataset.role||'counter', el.value); return; }
   if(kind==='devregname'){ devLogin.name=String(el.value||'').slice(0,12); return; }
   if(kind==='devname'){
@@ -18812,6 +19405,8 @@ document.addEventListener('keydown',function(e){
     return;
   }
   if(e.key==='Escape'){
+    /* v20.82 · 설정 찾기 검색창이 열려 있으면 Esc 로 먼저 닫는다 */
+    if(typeof ADFIND!=='undefined'&&ADFIND.open){ ADFIND.open=false; ADFIND.q=''; ADFIND.res=[]; try{ paintAdFind(); }catch(e3){} return; }
     var lbEl=$('#lightbox');
     if(lbEl&&!lbEl.hidden&&lb.id){ lbClose(); return; }
     if($('#ad').classList.contains('open')) endAd(); else if(sheetKind) closeSheet();
@@ -18833,7 +19428,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.81', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.82', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

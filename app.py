@@ -2296,7 +2296,8 @@ def build_backup(c, schedule=None):
         "data": data,
         "blobs": blobs,
         "billing": billing_events_list(c, BILLING_KEEP),
-        "settings": {"backup": schedule if isinstance(schedule, dict) else backup_schedule(c)},
+        "backupSettings": dict(schedule if isinstance(schedule, dict) else backup_schedule(c)),
+        "settings": {"backup": dict(schedule if isinstance(schedule, dict) else backup_schedule(c))},
     }
 
 
@@ -2614,8 +2615,11 @@ def parse_backup_payload(payload):
     blobs = payload.get("blobs") if isinstance(payload.get("blobs"), dict) else {}
     bills = payload.get("billing") if isinstance(payload.get("billing"), list) else None
     want_seed = payload.get("seeded") is not False
-    stg = payload.get("settings")
-    stg = stg.get("backup") if isinstance(stg, dict) else None
+    # v20.82 · 백업 설정 — backupSettings 를 먼저 읽고, 옛 파일은 settings.backup 을 읽는다(없으면 현재 설정 유지)
+    stg = payload.get("backupSettings")
+    if not isinstance(stg, dict):
+        stg = payload.get("settings")
+        stg = stg.get("backup") if isinstance(stg, dict) else None
     return kinds, blobs, bills, want_seed, stg
 
 
