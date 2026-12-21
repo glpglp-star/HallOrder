@@ -2997,6 +2997,8 @@ body.guest-mode #shopHero,body.guest-mode #v-orderer .tent{display:none!importan
 body.guest-mode #sessStrip{display:none!important}
 body.guest-mode .table-row{display:none!important}
 body.guest-mode #guestExitBar .guestexit{margin:6px 14px 0}
+/* v20.86 · 손님 앱(QR ?guest=1 · 손님 화면)에서는 업데이트 후 복구 안내 바를 절대 띄우지 않는다 */
+body.guest-mode #updateRestoreBar,body.guest-mode .updatebanner{display:none!important}
 
 /* ── 상단 흰색 헤더 (기본 테마) ── */
 #custHead{position:sticky;top:0;z-index:33;background:#fff;border-bottom:1px solid #f1f2f4}
@@ -3067,11 +3069,12 @@ body.guest-mode .selfnote b,body.guest-mode .noticebar b{color:var(--cg-ink)}
 .mcount-txt b{font-weight:800}
 .mallg{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--cg-sub);padding:6px 2px;white-space:nowrap}
 .mallg svg{width:15px;height:15px}
-body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:12px 12px 12px 16px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:default;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s}
-body.guest-mode .mrow.menu-row:active{background:var(--cg-card);transform:none}
-/* v20.85 · 카드 전체가 아니라 메뉴 글씨 영역(.mrow-info)만 탭해야 옵션/상세가 열린다 — 카드 여백·빈공간·가운데는 무동작 */
-body.guest-mode .mrow .mrow-info[data-act="detail"]{cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
-body.guest-mode .mrow .mrow-info[data-act="detail"]:active{opacity:.62}
+body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:12px 12px 12px 16px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:pointer;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s;-webkit-tap-highlight-color:transparent}
+/* v20.86 · 메뉴 카드 테두리·배경·이름·가격·사진 어디를 탭해도 동작한다 —
+   옵션 없는 메뉴는 즉시 수량 +1, 관리자가 옵션 항목을 넣은 메뉴만 옵션 선택 화면(#custDetail).
+   − [수량] + 영역(.mrow-qty)은 qtykeep 으로 막아 창 열림·추가 담기 모두 일어나지 않는다 */
+body.guest-mode .mrow.menu-row:active{background:var(--cg-soft);transform:none}
+body.guest-mode .mrow.menu-row .mrow-qty{cursor:default;-webkit-tap-highlight-color:transparent}
 .mrow-info{min-width:0;flex:1}
 body.guest-mode .mrow .menu-info b{display:block;font-size:16.5px;font-weight:800;color:var(--cg-ink);line-height:1.3;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
 body.guest-mode .mrow .menu-info>span{display:none}
@@ -3899,11 +3902,13 @@ function hoTenantKey(){
 }
 var hoBkT=null;
 function hoBackupSoon(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱에서는 앱 내부 백업을 실행하지 않는다 */
   if(!hoBackupBridge()) return;
   try{ clearTimeout(hoBkT); }catch(e){}
   try{ hoBkT=setTimeout(hoBackupNow,900); }catch(e){}
 }
 function hoBackupNow(){
+  if(guestAppNow()) return false;   /* v20.86 · 손님 앱에서는 앱 내부 백업을 실행하지 않는다 */
   var B=hoBackupBridge(); if(!B) return false;
   var stores=[], menus=[], meta=[];
   try{
@@ -3918,6 +3923,7 @@ function hoBackupNow(){
 }
 /* 새로 열린 방(주소)에 자료가 없을 때만 되살린다 — 서버 자료·지금 쓰던 자료가 있으면 손대지 않는다 */
 function hoRestoreBackup(){
+  if(guestAppNow()) return 0;   /* v20.86 · 손님 앱에서는 앱 내부 백업 되살리기를 실행하지 않는다 */
   var B=hoBackupBridge(); if(!B) return 0;
   try{ if(LS.keys(K.mitem).length || LS.keys(K.store).length) return 0; }catch(e){ return 0; }
   var raw='';
@@ -4554,6 +4560,9 @@ function svrWrite(kind,obj){
 /* ═════════════════════ v20.6 · 업데이트 후 "기존 자료 바로 복구할까요?" 안내 ═════════════════════
    재배포 직후 서버 DB 가 시드만 있고 주문·정산이 0건일 때, 이 기기에 남은 저장본(주문·정산 1건 이상
    또는 커스텀 메뉴)이 있으면 화면 상단에 1탭 복구 안내 바를 띄운다. */
+/* v20.86 · 손님 앱(QR ?guest=1 · 손님 미리보기)에서는 백업·복구 UI/실행을 전부 막는다.
+   관리자·카운터·주방·서빙 등 매장 모드에서는 기존 백업·복구 기능이 그대로 동작한다. */
+function guestAppNow(){ try{ return !!(ui&&ui.guest); }catch(e){ return false; } }
 var UPDATE_PROMPT={ snap:null, dismissedKey:'hos.updatePrompt.dismissed' };
 function updatePromptDismissed(at){
   try{ return localStorage.getItem(UPDATE_PROMPT.dismissedKey)===String(at||''); }catch(e){ return false; }
@@ -4572,6 +4581,7 @@ function backupCustomMenuCount(snap){
   return n;
 }
 function updateRestoreEligible(serverData){
+  if(guestAppNow()) return null;   /* v20.86 · 손님 앱에서는 복구 안내 후보를 만들지 않는다 */
   var sOrders=(serverData&&serverData.orders)||[], sSettles=(serverData&&serverData.settles)||[];
   if(sOrders.length||sSettles.length) return null;   /* 서버에 주문·정산이 살아 있으면 띄우지 않는다 */
   var snap=null;
@@ -4585,6 +4595,8 @@ function updateRestoreEligible(serverData){
 }
 function paintUpdateRestoreBar(){
   var el=$('#updateRestoreBar'); if(!el) return;
+  /* v20.86 · 손님 앱에서는 복구 바를 DOM에 그리지도, 보이지도 않게 */
+  if(guestAppNow()){ UPDATE_PROMPT.snap=null; el.hidden=true; el.innerHTML=''; return; }
   var snap=UPDATE_PROMPT.snap;
   if(!snap){ el.hidden=true; el.innerHTML=''; return; }
   var c=bkCountsOf(snap), cm=backupCustomMenuCount(snap);
@@ -4595,6 +4607,8 @@ function paintUpdateRestoreBar(){
     +'<button class="btn small" data-act="updaterestoreclose">닫기</button></div></div>';
 }
 function offerUpdateRestore(serverData){
+  /* v20.86 · 손님 앱에서는 업데이트 복구 안내를 띄우지 않는다 */
+  if(guestAppNow()){ UPDATE_PROMPT.snap=null; try{ paintUpdateRestoreBar(); }catch(e){} return false; }
   var snap=null;
   try{ snap=updateRestoreEligible(serverData); }catch(e){ snap=null; }
   UPDATE_PROMPT.snap=snap||null;
@@ -6609,6 +6623,8 @@ function paintGuest(){
      실제 손님 QR(?guest=1)에는 복귀 버튼이 없어야 한다. */
   var bar=$('#guestExitBar');
   if(bar) bar.innerHTML=(ui.guest&&ui.guestPreview)?guestExitHTML():'';
+  /* v20.86 · 손님 화면으로 들어오는 순간 업데이트 복구 안내 바를 즉시 지운다 */
+  if(ui.guest){ try{ UPDATE_PROMPT.snap=null; paintUpdateRestoreBar(); }catch(e){} }
 }
 function guestExitHTML(){
   return '<div class="guestexit">'
@@ -7099,6 +7115,19 @@ function custDetailClose(){
   custDet.id=null; custDet.qty=1; custDet.sel={}; custDet.openInfo=false;
   try{ document.body.style.overflow=(typeof sheetKind!=='undefined'&&sheetKind)?'hidden':''; }catch(e){}
 }
+/* v20.86 · 손님 메뉴 카드 탭 한 곳 — 옵션 없는 메뉴는 즉시 수량 +1, 관리자가 옵션 항목을 넣은 메뉴만 옵션 선택 화면을 연다.
+   품절 메뉴는 '품절된 메뉴입니다' 안내만 하고 담지 않는다. */
+function custCardTap(mid){
+  var m=menuById(mid); if(!m) return;
+  if(m.soldout){ toast('품절된 메뉴입니다'); return; }
+  if(licBlockOrder(ui.store)) return;
+  if(orderAfterCloseBlock(ui.store)) return;
+  var gs=custOptGroupsOf(m);
+  if(gs.length){ custDetailOpen(m.id); return; }
+  ui.cart[m.id]=(ui.cart[m.id]||0)+1;
+  if(ui.cartOpts) delete ui.cartOpts[m.id];
+  saveUI(); renderMenu(); renderCartbar(); if(sheetKind==='cart') renderCartSheet();
+}
 function custSearchInputHTML(){
   return '<div class="chd-srch"><input id="custSearchInput" data-input="custsearch" type="search" autocomplete="off" maxlength="40" placeholder="메뉴 검색 (예) 냉면, 고기" value="'+esc(String(ui.custSearch||''))+'" aria-label="메뉴 검색"><button type="button" data-act="custsearchclear" aria-label="검색어 지우기">✕</button></div>';
 }
@@ -7191,14 +7220,14 @@ function custRowHTML(m,flags){
     ? '<div class="mrow-qty" data-act="qtykeep"><button type="button" class="mrow-mini" data-act="qty" data-v="'+esc(m.id)+'" data-d="-1" aria-label="'+esc(m.name)+' 수량 줄이기">−</button>'
       +'<b class="mrow-q" data-act="qtykeep" aria-label="담김 '+q+'개">'+q+'</b>'
       +'<button type="button" class="mrow-mini mrow-mini-plus" data-act="qty" data-v="'+esc(m.id)+'" data-d="1" aria-label="'+esc(m.name)+' 수량 늘리기">+</button></div>'
-    : '<div class="mrow-qty"></div>';
+    : '<div class="mrow-qty" data-act="qtykeep"></div>';
   var phAct='qadd';   /* 품절이어도 사진 탭은 qadd — 핸들러가 '품절된 메뉴입니다' 안내 후 차단 */
   /* v20.83 · 사진 탭 안내 — 옵션이 걸린 메뉴는 옵션 선택, 옵션 없는 메뉴는 수량 +1 */
   var phHint=m.soldout?' 품절':(custOptGroupsOf(m).length?' · 탭하면 옵션 선택':' · 탭하면 수량 +1 담기');
-  /* v20.85 · 카드(.mrow) 전체에서 data-act="detail" 을 뺀다 — 카드 배경·패딩·빈공간·가운데 여백은 눌러도 아무 일도 없다.
-     메뉴 글씨 영역(.mrow-info)만 탭하면 옵션/상세가 열리고, 사진(.mrow-ph)=qadd · 수량(.mrow-qty)=qtykeep 소유 */
-  return '<div class="mrow menu-row'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-mid="'+esc(m.id)+'">'
-    +'<div class="mrow-info menu-info" data-act="detail" data-v="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+' 옵션 보기">'
+  /* v20.86 · 메뉴 카드 테두리·전체 어디를 눌러도 — 옵션 없는 메뉴는 즉시 수량 +1, 옵션 항목이 있는 메뉴만 옵션 선택 화면.
+     카드(.mrow)가 data-act="detail" 을 가지고, 사진(.mrow-ph)=qadd · 수량 영역(.mrow-qty)=qtykeep 이 안쪽에서 먼저 잡는다 */
+  return '<div class="mrow menu-row'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-act="detail" data-v="'+esc(m.id)+'" data-mid="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+phHint+'">'
+    +'<div class="mrow-info menu-info">'
       +'<b>'+esc(m.name)+'</b>'
       +'<div class="mtags">'
         +tags.map(function(t){ return '<span class="mtag '+t.cls+'">'+esc(t.t)+'</span>'; }).join('')
@@ -13793,6 +13822,7 @@ function pcdbLoad(force,quiet){
   }catch(e){ PCDB.loading=false; PCDB.loaded=true; if(!quiet) pcdbPaint(); }
 }
 function openPcDb(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단(백업·가져오기 UI) */
   PCDB.err=''; PCDB.ok=''; PCDB.pend=null;
   try{ openSheet(pcdbSheetHTML(),'pcdb'); }catch(e){ toast('PC DB 서버 화면을 열지 못했습니다'); return; }
   pcdbLoad(true);
@@ -13928,6 +13958,7 @@ function pcdbCopy(text){
 }
 /* 켜질 때 — 내 PC(또는 같은 와이파이) 서버에서 열렸으면 상태를 받아 배지를 단다 */
 function pcdbBootCheck(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱에서는 PC DB 서버 배지·안내를 띄우지 않는다 */
   try{
     var q=new URLSearchParams(location.search);
     if(q.get('pcdb')&&!PCDB.asked){ PCDB.asked=true; toast('🖥️ PC DB 서버에 연결되었습니다','ok'); }
@@ -14227,6 +14258,7 @@ function bkDeviceAutoDue(now){
   return true;
 }
 function bkDeviceAutoCheck(now){
+  if(guestAppNow()) return false;   /* v20.86 · 손님 앱에서는 매일 자동 백업·완료 토스트를 실행하지 않는다 */
   var nowD=(now instanceof Date)?now:new Date();
   if(!bkDeviceAutoDue(nowD)) return false;
   if(!deviceBackupSave()) return false;
@@ -14259,6 +14291,7 @@ function deviceBackupData(){
            rev:(SYNC.rev|0), seeded:true, counts:counts, data:data, blobs:{}, backupSettings:bkSchedule(), settings:{backup:bkSchedule()} };
 }
 function deviceBackupNow(reason){
+  if(guestAppNow()) return false;   /* v20.86 · 손님 앱에서는 기기 자동 백업을 저장하지도, 경고 토스트를 띄우지도 않는다 */
   /* v20.6 · 업데이트 복구 안내가 떠 있는 동안에는 자동 저장으로 기존 저장본을 덮어쓰지 않는다 */
   if((reason==='auto'||reason==='boot')&&typeof UPDATE_PROMPT!=='undefined'&&UPDATE_PROMPT&&UPDATE_PROMPT.snap) return true;
   var snap;
@@ -14297,6 +14330,7 @@ function deviceBackupNow(reason){
   return ok;
 }
 function deviceBackupSoon(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱에서는 자동 백업 예약 자체를 하지 않는다 */
   if(typeof SYNC!=='undefined'&&SYNC.applying) return;
   if(DEVICE_BK_T.t) return;   /* 이미 예약돼 있으면 한 번만 */
   try{ DEVICE_BK_T.t=setTimeout(function(){ DEVICE_BK_T.t=null; deviceBackupNow('auto'); }, 1500); }catch(e){}
@@ -14326,6 +14360,7 @@ function bkDeviceInfo(){
   return {at:snap.created_at_iso||'', counts:bkCountsOf(snap), snap:snap};
 }
 function deviceBackupManual(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   var ok=deviceBackupNow('manual');
   if(ok){
     var dv=bkDeviceInfo();
@@ -14338,6 +14373,7 @@ function deviceBackupManual(){
   }
 }
 function deviceBackupRestore(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   var dv=bkDeviceInfo();
   if(!dv.snap){ toast('이 기기에 저장된 저장본이 없습니다 · 먼저 이 기기에 지금 저장을 눌러 주세요'); return; }
   var bad=bkValidate(dv.snap);
@@ -14348,6 +14384,7 @@ function deviceBackupRestore(){
 }
 /* v20.80 · 직전 정상 백업(lastGood)으로 되돌리기 — 확인 건수 비교를 거쳐 복구 */
 function deviceGoodRestore(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   var dg=deviceGoodInfo();
   if(!dg.snap){ toast('보관된 직전 정상 백업(lastGood)이 없습니다'); return; }
   var bad=bkValidate(dg.snap);
@@ -14383,6 +14420,7 @@ function bkPushHistory(info){
   bkLoadLocal();
 }
 function bkDownload(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   if(BK.busy){ toast('잠시만요 · 백업을 만드는 중입니다'); return; }
   BK.err='';BK.ok='';
   var name=bkFileName();
@@ -14431,6 +14469,7 @@ function bkValidate(obj){
   return '';
 }
 function bkPickFile(f){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   if(!f) return;
   BK.err='';BK.ok='';BK.pend=null;
   var reader=null;
@@ -14501,6 +14540,7 @@ function bkPreRestoreSave(){
   return info;
 }
 function bkDoRestore(){
+  if(guestAppNow()) return;   /* v20.86 · 손님 앱 차단 */
   if(!BK.pend){ toast('먼저 백업 파일을 골라 주세요'); return; }
   if(BK.busy){ toast('잠시만요 · 복구 중입니다'); return; }
   var obj=BK.pend.backup, counts=bkCountsOf(obj);
@@ -17830,7 +17870,8 @@ function handleClick(e){
     try{ if(window.HOS_FB && typeof window.HOS_FB.openPair==='function'){ window.HOS_FB.openPair(); return; } }catch(e){}
     toast('앱에서만 앱 서버 연결 창을 열 수 있어요'); return;
   }
-  /* v20.78 · 🖥️ 서버용(내 PC를 DB 서버로) — 전용 시트 */
+  /* v20.78 · 🖥️ 서버용(내 PC를 DB 서버로) — 전용 시트 · v20.86 손님 앱에서는 백업·가져오기 UI를 막는다 */
+  if(ui.guest && String(act||'').indexOf('pcdb')===0) return;
   if(act==='pcdb'){ openPcDb(); return; }
   if(act==='pcdbpull'||act==='pcdbpull2'){ pcdbDoPull(false); return; }
   if(act==='pcdbpush'){ pcdbDoPush(false); return; }
@@ -17871,6 +17912,10 @@ function handleClick(e){
     toast(sm.name+(sm.soldout?' · 품절 처리':' · 판매 재개')+' · '+soldoutRecText(sm), sm.soldout?'':'ok');
     return;
   }
+  /* v20.86 · 손님 앱에서는 백업·복구 버튼을 절대 실행하지 않는다(관리자·카운터 등 매장 모드는 그대로) */
+  if(ui.guest && (act==='backuptoggle'||act==='backuptime'||act==='backuptarget'||act==='backupnow'
+    ||act==='updaterestoreyes'||act==='updaterestoreclose'||act==='devicebackup'||act==='devicerestore'
+    ||act==='devicegoodrestore'||act==='backuprefresh'||act==='backuprestore'||act==='backupcancel')) return;
   if(act==='backuptoggle'){ bkToggle(); return; }
   if(act==='backuptime'){ bkSetTime(v); return; }
   if(act==='backuptarget'){ bkSetTarget(v); return; }
@@ -18075,8 +18120,17 @@ function handleClick(e){
   if(act==='custallergen'){ if(!custOn()) return; openSheet(custAllergenHTML(),'custallergen'); return; }
   if(act==='detail'){
     if(!custOn()) return;
-    custDetailOpen(v);
-    var scD0=$('#cdetScroll'); if(scD0) scD0.scrollTop=0;
+    /* v20.86 · 메뉴 카드 어디를 탭해도 — 옵션 없는 메뉴는 즉시 수량 +1 · 옵션 항목이 있는 메뉴만 옵션 선택 화면 */
+    var dmD=menuById(v); if(!dmD) return;
+    /* 옵션 선택 화면이 이미 열려 있고 '함께 추천하는 메뉴'에서 다른 메뉴를 누르면 그 메뉴의 옵션/상세 화면으로 이동 */
+    if(custDet&&custDet.id&&custDet.id!==dmD.id){
+      if(dmD.soldout){ toast('품절된 메뉴입니다'); return; }
+      custDetailOpen(dmD.id);
+      var scDR=$('#cdetScroll'); if(scDR) scDR.scrollTop=0;
+      return;
+    }
+    custCardTap(dmD.id);
+    if(custDet&&custDet.id===dmD.id){ var scD0=$('#cdetScroll'); if(scD0) scD0.scrollTop=0; }
     return;
   }
   if(act==='dclose'){ custDetailClose(); return; }
@@ -18218,19 +18272,8 @@ function handleClick(e){
   if(act==='add'){ if(licBlockOrder(ui.store)) return; ui.cart[v]=(ui.cart[v]||0)+1; if(ui.cartOpts) delete ui.cartOpts[v]; saveUI(); renderMenu(); renderCartbar(); if(sheetKind==='cart') renderCartSheet(); return; }
   /* v20.82 · 손님 메뉴 사진 탭 = 수량 +1 빠른 담기(필수 옵션 메뉴는 옵션 선택 열기 · 품절 차단) */
   if(act==='qtykeep'){ if(e&&e.stopPropagation) e.stopPropagation(); return; }
-  if(act==='qadd'){
-    var qm=menuById(v); if(!qm) return;
-    if(qm.soldout){ toast('품절된 메뉴입니다'); return; }
-    if(licBlockOrder(ui.store)) return;
-    if(orderAfterCloseBlock(ui.store)) return;
-    /* v20.83 · 관리자가 옵션을 1개라도 걸어 둔 메뉴(required 여부 무관)는 사진 탭 → 옵션 선택 화면. 옵션 없으면 즉시 +1 */
-    var qgs=custOptGroupsOf(qm);
-    if(qgs.length){ custDetailOpen(qm.id); return; }
-    ui.cart[qm.id]=(ui.cart[qm.id]||0)+1;
-    if(ui.cartOpts) delete ui.cartOpts[qm.id];
-    saveUI(); renderMenu(); renderCartbar(); if(sheetKind==='cart') renderCartSheet();
-    return;
-  }
+  /* v20.86 · 사진 탭(qadd)도 카드 탭과 같은 규칙 — 옵션 없으면 즉시 +1 · 옵션 있으면 옵션 선택 · 품절 차단 */
+  if(act==='qadd'){ custCardTap(v); return; }
   if(act==='qty'){
     if(e&&e.stopPropagation) e.stopPropagation();
     var cur=ui.cart[v]||0, next=cur+Number(d);
@@ -19407,13 +19450,14 @@ function handleChange(e){
     try{ el.value=''; }catch(err){}
     return;
   }
-  /* v11 · 백업 파일을 고르면 내용을 확인하고 다음 탭에서 복구 실행 */
+  /* v11 · 백업 파일을 고르면 내용을 확인하고 다음 탭에서 복구 실행 · v20.86 손님 앱에서는 무시 */
   if(el.dataset&&el.dataset.input==='backupfile'){
+    if(guestAppNow()) return;
     bkPickFile(el.files&&el.files[0]);
     try{ el.value=''; }catch(err){}
     return;
   }
-  if(el.dataset&&el.dataset.input==='bktime'){ bkSetTime(el.value); return; }
+  if(el.dataset&&el.dataset.input==='bktime'){ if(guestAppNow()) return; bkSetTime(el.value); return; }
   if(el.dataset.act==='mergepick'){ tsheet.mergeTo=Number(el.value)||0; renderTableSheet(); return; }
   if(el.dataset.act==='crpick'){
     tsheet.credit=tsheet.credit||{kind:'credit',customer:'',phone:'',memo:''};
@@ -19807,8 +19851,8 @@ document.addEventListener('keydown',function(e){
   if((e.key==='Enter'||e.key===' ') && e.target && e.target.closest){
     var ssT=e.target.closest('[data-act="staffstatstoggle"]');
     if(ssT){ if(e.preventDefault) e.preventDefault(); ssT.click(); return; }
-    /* v20.85 · 손님 메뉴 글씨 영역(.mrow-info) — 키보드 Enter/Space 로도 옵션/상세 열기 */
-    var mrowInfo=e.target.closest('.mrow-info[data-act="detail"]');
+    /* v20.86 · 손님 메뉴 카드(.mrow) — 키보드 Enter/Space 로도 카드 탭과 같게(옵션 없으면 +1 · 옵션 있으면 옵션 선택) */
+    var mrowInfo=e.target.closest('.mrow[data-act="detail"]');
     if(mrowInfo){ if(e.preventDefault) e.preventDefault(); mrowInfo.click(); return; }
   }
   /* v14 · 없는 항목 빠른 추가: 금액/항목명에서 Enter 를 눌러도 바로 추가 */
@@ -19840,9 +19884,11 @@ function boot(){
   loadUI();
   try{ uiBtnScaleApply(uiBtnScaleGet()); }catch(e){}   /* v20.84 · 저장된 버튼 UI 크기(1~10) 즉시 적용 */
   var q=new URLSearchParams(location.search);
+  /* v20.86 · boot 첫머리부터 손님 앱(?guest=1)을 인식 — 이 기기 백업 되살리기·백업 저장을 손님 모드에서 막는다 */
+  if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.85', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.86', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -19869,11 +19915,13 @@ function boot(){
   if(!LS.get(K.seed,false)){ seedData(); load(); }
   /* v20.60 · 서버/저장소에서 '해제됨' 기기로 확인되면 주문자 화면 없이 회사 로그인 화면으로 */
   try{ if(!ui.guest && devSelfRevoked()) revokeKick(); }catch(e){}
-  /* v14 · 이 기기 저장본 자동 보관(부팅 직후 + 1분마다) */
-  try{ deviceBackupNow('boot'); }catch(e){}
-  /* v20.24 · #7920 대상이 '해당 기기'면 지정 시각이 지난 뒤 1일 1회 자동으로 기기 저장본 + 파일 저장 */
-  try{ bkDeviceAutoCheck(); }catch(e){}
-  try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} try{ bkDeviceAutoCheck(); }catch(e){} }, 60000); }catch(e){}
+  /* v14 · 이 기기 저장본 자동 보관(부팅 직후 + 1분마다) · v20.86 손님 앱(ui.guest)에서는 아예 걸지 않는다 */
+  if(!ui.guest){
+    try{ deviceBackupNow('boot'); }catch(e){}
+    /* v20.24 · #7920 대상이 '해당 기기'면 지정 시각이 지난 뒤 1일 1회 자동으로 기기 저장본 + 파일 저장 */
+    try{ bkDeviceAutoCheck(); }catch(e){}
+    try{ setInterval(function(){ try{ deviceBackupNow('auto'); }catch(e){} try{ bkDeviceAutoCheck(); }catch(e){} }, 60000); }catch(e){}
+  }
   if(brArg){
     var br2=storeMatchCode(brArg);
     if(br2){ ui.store=br2; ui.kdsStore=br2; ui.ctStore=br2; ui.adminStore=br2;
