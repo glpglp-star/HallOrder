@@ -3067,8 +3067,11 @@ body.guest-mode .selfnote b,body.guest-mode .noticebar b{color:var(--cg-ink)}
 .mcount-txt b{font-weight:800}
 .mallg{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;font-weight:700;color:var(--cg-sub);padding:6px 2px;white-space:nowrap}
 .mallg svg{width:15px;height:15px}
-body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:12px 12px 12px 16px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:pointer;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s}
-body.guest-mode .mrow.menu-row:active{background:var(--cg-soft);transform:none}
+body.guest-mode .mrow.menu-row{display:flex;align-items:center;gap:10px;margin:0 16px 10px;padding:12px 12px 12px 16px;background:var(--cg-card);border:1px solid var(--cg-card-bd);border-radius:18px;box-shadow:0 1px 2px rgba(17,24,39,.03);cursor:default;opacity:1;transition:border-color .12s,box-shadow .12s,background .12s}
+body.guest-mode .mrow.menu-row:active{background:var(--cg-card);transform:none}
+/* v20.85 · 카드 전체가 아니라 메뉴 글씨 영역(.mrow-info)만 탭해야 옵션/상세가 열린다 — 카드 여백·빈공간·가운데는 무동작 */
+body.guest-mode .mrow .mrow-info[data-act="detail"]{cursor:pointer;border-radius:10px;-webkit-tap-highlight-color:transparent}
+body.guest-mode .mrow .mrow-info[data-act="detail"]:active{opacity:.62}
 .mrow-info{min-width:0;flex:1}
 body.guest-mode .mrow .menu-info b{display:block;font-size:16.5px;font-weight:800;color:var(--cg-ink);line-height:1.3;letter-spacing:-.025em;word-break:keep-all;overflow-wrap:anywhere}
 body.guest-mode .mrow .menu-info>span{display:none}
@@ -6937,6 +6940,9 @@ function custAutoOptGroupsOf(m){
 }
 function custOptGroupsOf(m){
   /* v20.83 · optionGroups 가 없거나 빈 배열([])이면 무조건 [] — 관리자가 넣은 옵션만 쓴다 */
+  /* v20.85 · 관리자가 옵션 항목을 실제로 넣은 그룹만 손님 화면에 띄운다 —
+     이름이 비어 있는 항목(공백만 있는 것 포함)은 빼고, 유효한 항목이 0개인 그룹은 통째로 뺀다.
+     유효한 항목이 있는 그룹이 하나도 없으면 [] → 옵션 섹션 없음 · 사진 탭 즉시 +1 */
   var raw=Array.isArray(m.optionGroups)?m.optionGroups
          :(Array.isArray(m.opts)?m.opts
          :(Array.isArray(m.options)?m.options:null));
@@ -6945,10 +6951,12 @@ function custOptGroupsOf(m){
   raw.forEach(function(g,gi){
     if(!g) return;
     if(typeof g==='string') g={name:g,items:[]};
-    var items=(g.items||g.options||g.list||[]).map(function(it){
-      if(typeof it==='string') return {name:it,price:0};
-      return {name:String(it&&(it.name||it.label)||''),price:custNumOpt(it&&it.price),def:!!(it&&it.def)};
-    }).filter(function(it){ return it.name; });
+    var rawItems=g.items||g.options||g.list||[];
+    if(!Array.isArray(rawItems)) rawItems=[];
+    var items=rawItems.map(function(it){
+      if(typeof it==='string') return {name:it.trim(),price:0};
+      return {name:String(it&&(it.name||it.label)||'').trim(),price:custNumOpt(it&&it.price),def:!!(it&&it.def)};
+    }).filter(function(it){ return !!it.name; });
     if(!items.length) return;
     out.push({key:String(g.key||('g'+gi)),name:String(g.name||g.title||'옵션'),required:!!(g.required||g.req),multi:!!(g.multi||g.multiple||g.type==='checkbox'||g.type==='multi'),auto:false,items:items});
   });
@@ -7187,8 +7195,10 @@ function custRowHTML(m,flags){
   var phAct='qadd';   /* 품절이어도 사진 탭은 qadd — 핸들러가 '품절된 메뉴입니다' 안내 후 차단 */
   /* v20.83 · 사진 탭 안내 — 옵션이 걸린 메뉴는 옵션 선택, 옵션 없는 메뉴는 수량 +1 */
   var phHint=m.soldout?' 품절':(custOptGroupsOf(m).length?' · 탭하면 옵션 선택':' · 탭하면 수량 +1 담기');
-  return '<div class="mrow menu-row'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-act="detail" data-v="'+esc(m.id)+'" data-mid="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+' 옵션 보기">'
-    +'<div class="mrow-info menu-info">'
+  /* v20.85 · 카드(.mrow) 전체에서 data-act="detail" 을 뺀다 — 카드 배경·패딩·빈공간·가운데 여백은 눌러도 아무 일도 없다.
+     메뉴 글씨 영역(.mrow-info)만 탭하면 옵션/상세가 열리고, 사진(.mrow-ph)=qadd · 수량(.mrow-qty)=qtykeep 소유 */
+  return '<div class="mrow menu-row'+(m.soldout?' off':'')+(q>0?' in-cart':'')+'" data-mid="'+esc(m.id)+'">'
+    +'<div class="mrow-info menu-info" data-act="detail" data-v="'+esc(m.id)+'" role="button" tabindex="0" aria-label="'+esc(m.name)+' 옵션 보기">'
       +'<b>'+esc(m.name)+'</b>'
       +'<div class="mtags">'
         +tags.map(function(t){ return '<span class="mtag '+t.cls+'">'+esc(t.t)+'</span>'; }).join('')
@@ -19797,6 +19807,9 @@ document.addEventListener('keydown',function(e){
   if((e.key==='Enter'||e.key===' ') && e.target && e.target.closest){
     var ssT=e.target.closest('[data-act="staffstatstoggle"]');
     if(ssT){ if(e.preventDefault) e.preventDefault(); ssT.click(); return; }
+    /* v20.85 · 손님 메뉴 글씨 영역(.mrow-info) — 키보드 Enter/Space 로도 옵션/상세 열기 */
+    var mrowInfo=e.target.closest('.mrow-info[data-act="detail"]');
+    if(mrowInfo){ if(e.preventDefault) e.preventDefault(); mrowInfo.click(); return; }
   }
   /* v14 · 없는 항목 빠른 추가: 금액/항목명에서 Enter 를 눌러도 바로 추가 */
   if(e.key==='Enter' && e.target && e.target.dataset && (e.target.dataset.input==='xname'||e.target.dataset.input==='xprice') && sheetKind==='table'){
@@ -19829,7 +19842,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.84', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.85', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
