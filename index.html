@@ -2464,6 +2464,20 @@ html,body{overflow-x:clip;max-width:100%}
 .closecard .cc-empty{font-size:11.5px;color:var(--faint);padding:5px 0;border-top:1px dashed var(--line)}
 .closecard .cc-note{font-size:11px;color:var(--muted);line-height:1.55;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
 .closecard .cc-note b{font-family:var(--mono);font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+/* ════════════ v20.81 · 가게 영업시간 · 마감 후 미결제 알림 ════════════ */
+.closecard .cc-biz{font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.01em;white-space:nowrap}
+.closecard .cc-after{margin-top:8px;padding:7px 10px;border-radius:10px;font-size:12px;font-weight:800;
+  background:color-mix(in srgb,var(--pine) 10%,var(--card2));color:var(--pine-ink);border:1px solid color-mix(in srgb,var(--pine) 28%,transparent)}
+.bizbadge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;border-radius:999px;padding:1px 7px;line-height:1.55;
+  background:var(--card2);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.bizbadge.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent);color:var(--ok)}
+.bizbadge.warn{background:var(--tomato-soft);border-color:color-mix(in srgb,var(--tomato) 42%,transparent);color:var(--tomato)}
+.bizbadge.night{background:color-mix(in srgb,var(--pine) 12%,var(--card2));border-color:color-mix(in srgb,var(--pine) 28%,transparent);color:var(--pine-ink)}
+.bizal{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 8px;padding:8px 11px;border-radius:11px;
+  font-size:12px;font-weight:700;line-height:1.45;border:1px solid var(--line);background:var(--card2);color:var(--muted)}
+.bizal.warn{border-color:color-mix(in srgb,var(--tomato) 55%,transparent);background:var(--tomato-soft);color:var(--tomato);font-weight:800;cursor:pointer}
+.cust-hours{margin:0;padding:9px 14px;font-size:12.5px;font-weight:800;line-height:1.45;background:var(--tomato-soft);color:var(--tomato);
+  border-bottom:1px solid color-mix(in srgb,var(--tomato) 30%,transparent)}
 @media (max-width:430px){
   .closecard .cc-nav{margin-left:0;width:auto;justify-content:flex-start;gap:5px}
   .closecard .cc-nav .cc-date{flex:0 1 auto;max-width:132px;min-width:0}
@@ -3192,6 +3206,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
       <div id="guestExitBar"></div>
       <!-- v20.79 · 손님 메뉴 상단 머리글(흰 헤더 / 흑돼지 돼지사랑 구름 간판) -->
       <div id="custHead"></div>
+      <!-- v20.81 · 손님 QR · 영업 마감 시간 안내 배지 -->
+      <div id="custHoursBar"></div>
       <div class="shophero" id="shopHero"></div>
       <div class="tent">
         <div class="qr" id="tentQR"></div>
@@ -3354,6 +3370,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
           <span aria-hidden="true">⚙️</span> 설정
         </button>
       </div>
+      <!-- v20.81 · 마감 후 미결제 · 2시간 경과 경고 배너 -->
+      <div id="ctBizAlert"></div>
       <div id="ctBody"></div>
 
       <div class="pinwrap" id="pinGate-counter" hidden>
@@ -3393,6 +3411,8 @@ body.guest-mode .sheet .btn.primary{background:var(--cg-btn1);border-color:var(-
       <!-- v11 · 관리자 서브탭: 지점 설정 ↔ ☁️ 구글 드라이브 백업 -->
       <div class="admintabs" id="adminTabs"></div>
       <!-- v20.58 · 지점 관리는 아래 🏢 본사 승인·구독 탭 안으로 옮겼다(현재 지점 설정을 깔끔하게) -->
+      <!-- v20.81 · 마감 후 미결제 · 2시간 경과 경고 배너 -->
+      <div id="admBizAlert"></div>
       <div class="admin-grid" id="adminGrid">
         <div id="adminPanel"></div>
       </div>
@@ -6910,6 +6930,9 @@ function paintCustChrome(st){
     hd.className=(thm==='dwaeji')?'dw':'';
     hd.innerHTML=(thm==='dwaeji')?custDwaejiHeadHTML(st):custHeadHTML(st);
   }
+  /* v20.81 · 영업 마감 후 ~ 다음 오픈 전이면 손님 화면 상단에 마감 안내 배지 */
+  var hb=$('#custHoursBar');
+  if(hb) hb.innerHTML=guestHoursBannerHTML(st, new Date());
   var org=$('#custOrigin');
   if(org){ var ot=custOriginText(st); org.innerHTML=ot?('<b>원산지</b> '+esc(ot)):''; org.hidden=!ot; }
 }
@@ -7093,7 +7116,9 @@ function renderOrderer(){
   var _tr=$('#v-orderer .table-row'); if(_tr&&_tr.style) _tr.style.display=ui.guest?'':'none';
   paintGuest();
   if(custOn()) paintCustChrome(st);
-  else { var _ch0=$('#custHead'); if(_ch0) _ch0.innerHTML=''; var _cc0=$('#custChips'); if(_cc0) _cc0.hidden=true; }
+  else { var _ch0=$('#custHead'); if(_ch0) _ch0.innerHTML=''; var _cc0=$('#custChips'); if(_cc0) _cc0.hidden=true;
+    /* v20.81 · 직원 서빙 화면에서도 마감 후에는 같은 안내 배지 */
+    var _hb0=$('#custHoursBar'); if(_hb0) _hb0.innerHTML=guestHoursBannerHTML(st, new Date()); }
   /* 테이블은 QR로 배정된 번호만 고정 표시 — 손님이 바꿀 수 없다 */
   if($('#lockTblNo')) $('#lockTblNo').textContent=ui.table;
   /* v8 · 서빙 음성 주문: 큰 마이크 · 테이블 카드·미니 마이크는 관리자 앱에서만(QR 손님 화면은 숨김) */
@@ -8515,6 +8540,8 @@ function paintServeDock(){
 /* 서빙 음성 → 주방 직행. 셀프 음료 지점은 음식만 주방으로, 음료는 테이블 합계에 바로 더한다 */
 function serveSend(opts){
   if(serveVoiceBlocked()){ toast('QR 손님 화면에서는 서빙 음성 주문을 쓸 수 없습니다'); return; }
+  /* v20.81 · 마감 후 ~ 다음 오픈 전에는 새 주문 차단 */
+  if(orderAfterCloseBlock(ui.store)) return;
   /* v20.59 · 직원 주문(음성·직접 입력)도 매장 반경 200m 안에서만 */
   var sgv=staffGeoBlock();
   if(sgv){ closeSheet(); renderOrderer(); openSheet(staffGeoBlockSheetHTML(sgv),'staffgeo');
@@ -8742,6 +8769,8 @@ function openSuccessSheet(store,o,msg){
 }
 function placeOrder(){
   if(licLocked(storeById(ui.store))){ toast('🔒 '+licState(storeById(ui.store)).title+' · 주문할 수 없습니다'); return; }
+  /* v20.81 · 마감 후 ~ 다음 오픈 전에는 새 주문을 받지 않는다(손님 QR·직원 서빙 모두) */
+  if(orderAfterCloseBlock(ui.store)) return;
   var items=cartItems().map(function(x){ return {mid:x.m.id,name:x.m.name+((x.op&&x.op.length)?(' · '+x.op.join(' · ')):''),price:x.price,qty:x.q}; });
   if(drinkSelfOn(ui.store)) items=foodItemsOf(items);
   if(!items.length){ toast('메뉴를 먼저 담아 주세요'); return; }
@@ -8809,6 +8838,7 @@ function openStaffOrderDone(o){
 }
 function commitOrder(items){
   var store=storeById(ui.store), at=new Date();
+  if(store && bizOrderBlocked(store.id, at)){ toast(bizOrderBlockMsg(store.id)); return {o:null, msg:''}; }
   var s=sessGet()||sessStart(true);
   var src=(!ui.guest&&(ui.lastSource==='qr'||!ui.lastSource))?'staff':(ui.lastSource||'qr');
   var o={ id:uid('ord'), storeId:store.id, table:ui.table, no:nextNo(store.id), items:items,
@@ -9530,6 +9560,7 @@ function renderCounter(){
   else if(ui.ctab==='menu') body.innerHTML=menuAdminHTML('counter');
   else { ui.ctab='tables'; body.innerHTML=counterTablesHTML(); }
   ctTabCounts();
+  try{ paintBizAlert(); }catch(e){}
 }
 function ctTabCounts(){
   var pe=$('#ctTabPend'), dn=$('#ctTabDone'), cd=$('#ctTabCredit');
@@ -10182,7 +10213,7 @@ function tableSheetHTML(){
     .sort(function(a,b){ return new Date(a.createdAt)-new Date(b.createdAt); });
   var pBlocks=pend.map(function(o){
     var payList=byMenuOrder(payItemsIdxOf(o.items),function(e){ return e.it.name; });
-    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+(ordSrcHTML(o)?(' · '+ordSrcHTML(o)):'')+ordWhoHTML(o)
+    return '<div style="margin-bottom:6px"><div class="hint" style="font-size:10.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">#'+pad(o.no)+' · 접수 '+ahhss(o.createdAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+(ordSrcHTML(o)?(' · '+ordSrcHTML(o)):'')+ordWhoHTML(o)+postCloseOrderBadgeHTML(o)
       +'<button class="btn tiny" data-act="ordedit" data-v="'+o.id+'" style="margin-left:auto;flex:none">수정</button></div>'
       +payList.map(function(en){
           var it=en.it, idx=en.i;
@@ -10197,7 +10228,7 @@ function tableSheetHTML(){
     var adj=(o.counterAdjLog&&o.counterAdjLog.length)?o.counterAdjLog:[];
     var adjTag=(adj.length?(' · <b class="adjflag">카운터 조정 '+adj.length+'건 · '+ahhss(o.counterAdjAt||adj[adj.length-1].at)+'</b>'):'');
     return '<div style="margin-bottom:9px">'
-      +'<div class="hint" style="font-size:11px;margin-bottom:2px">#'+pad(o.no)+' · 주방 확인 '+ahhss(o.confirmedAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+adjTag+' · '+won(totalOf(o.items))
+      +'<div class="hint" style="font-size:11px;margin-bottom:2px">#'+pad(o.no)+' · 주방 확인 '+ahhss(o.confirmedAt)+(o.editedAt?' · 수정 '+ahhss(o.editedAt):'')+adjTag+' · '+won(totalOf(o.items))+' '+postCloseOrderBadgeHTML(o)
       +'<br>'+ordWhoHTML(o)+'</div>'
       +byMenuOrder(payItemsIdxOf(o.items),function(e){ return e.it.name; }).map(function(en){
           var it=en.it, idx=en.i, la=null;
@@ -10534,8 +10565,9 @@ function cadjAll(storeId){
   return out;
 }
 function cadjToday(storeId, day){
-  day=day||dkey(new Date());
-  return cadjAll(storeId).filter(function(r){ return dkey(new Date(r.at))===day; });
+  var st=storeById(storeId);
+  day=day||bizDateFor(new Date(), st);
+  return cadjAll(storeId).filter(function(r){ return bizDateFor(r.at, st)===day; });
 }
 function cadjStats(storeId, day){
   var list=cadjToday(storeId, day), cnt=list.length, addQty=0, subQty=0, amount=0;
@@ -10760,6 +10792,7 @@ function mgSubOne(name,price){
   return '';
 }
 function addManualExtra(){
+  if(orderAfterCloseBlock(ui.ctStore)) return false;   /* v20.81 · 마감 후 카운터 항목 추가 차단 */
   var nm=String(tsheet.draft.name||'').trim(), pr=parseInt(String(tsheet.draft.price||'').replace(/[^\d]/g,''),10);
   if(!nm){ toast('추가할 항목명을 입력해 주세요'); return false; }
   var onMenu=false;
@@ -11428,6 +11461,7 @@ function settleCardHTML(s){
   return '<button class="tbl" data-act="settleedit" data-v="'+s.id+'">'
     +'<div class="top"><span class="no merge'+((s.mergedFrom&&s.mergedFrom.label&&s.mergedFrom.label.indexOf('+')>=0)?' on':'')+'"><small>TABLE</small>'+esc((s.mergedFrom&&s.mergedFrom.label)||s.table)+'</span>'
     +(s.editedAt?'<span class="badge edited">수정됨</span>':'')
+    +postCloseSettleBadgeHTML(s)
     +'<span class="badge '+cls+'">'+esc(pay)+'</span></div>'
     +'<div class="rowwhen">'+pad(d.getMonth()+1)+'/'+pad(d.getDate())+' '+hm(d)+' 정산'
     +(s.phone?' · '+esc(s.phone):'')+'</div>'
@@ -11866,6 +11900,7 @@ function drinkQtyOnTable(storeId,table,menuId){
   return q;
 }
 function drinkAdd(menuId){
+  if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 셀프 음료 추가 차단 */
   var m=menuById(menuId); if(!m) return;
   addExtra(m.name,m.price,1);
   renderTableSheet();
@@ -12193,6 +12228,8 @@ function addCtLine(m,qty){
 function ctOrderSend(){
   var st=storeById(ui.ctStore);
   if(!ctOrder.lines.length){ toast('메뉴를 하나 이상 담아 주세요'); return; }
+  /* v20.81 · 마감 후 ~ 다음 오픈 전에는 카운터 새 주문 차단 */
+  if(orderAfterCloseBlock(st.id)) return;
   /* v20.69 · #10060 테이블을 먼저 눌러 고르지 않으면 보내지 않는다 */
   if(!ctOrder.table){ toast('테이블을 먼저 선택해 주세요'); return; }
   /* v5 · 담당 직원 필수 설정이면 직원 번호를 먼저 받는다 */
@@ -12355,6 +12392,8 @@ function renderKdsNewSheet(){
 function kdsNewSend(){
   var st=storeById(ui.kdsStore);
   if(!kdsNew.lines.length){ toast('메뉴를 하나 이상 담아 주세요'); return; }
+  /* v20.81 · 마감 후 ~ 다음 오픈 전에는 주방 주문 추가 차단 */
+  if(orderAfterCloseBlock(ui.kdsStore)) return;
   var at=new Date().toISOString();
   var o={ id:uid('ord'), storeId:ui.kdsStore, table:kdsNew.table, no:nextNo(ui.kdsStore),
           items:kdsNew.lines.map(function(l){ return {mid:l.mid,name:l.name,price:Number(l.price)||0,qty:Number(l.qty)||1}; }),
@@ -12657,10 +12696,117 @@ function noticeEditorHTML(st, scope){
     +'<div class="sec-title" style="margin:10px 0 5px;font-size:11px">주문자 화면 미리보기</div>'
     +'<div class="preview-mini"><div id="'+pid+'" style="padding:9px;display:grid;gap:7px">'+(noticeHTML(st)||'<p class="hint">공지를 켜고 문구를 입력하면 여기에 보입니다</p>')+'</div></div>';
 }
+/* ═════════════════════ v20.81 · 영업시간 상태 · 마감 후 미결제 알림 ═════════════════════ */
+/* 관리자 '지금 영업 상태' 배지 — 🟢 영업 중 / 🌙 영업 마감 (오더 차단 · 결제 가능) / ⚠️ 마감 +2시간 경과 (미결제 N곳) / 미설정 */
+function bizStatusBadgeHTML(st, ts){
+  var t=bizTimesOf(st);
+  if(!t.on) return '<span class="bizbadge">미설정</span>';
+  var info=bizAfterInfo(ts||new Date(), st);
+  if(!info.after) return '<span class="bizbadge ok">🟢 영업 중</span>';
+  if(info.overdue){
+    var u=closeUnpaidOf(st.id);
+    if(u.count>0) return '<span class="bizbadge warn">⚠️ 마감 +2시간 경과 (미결제 '+u.count+'곳)</span>';
+  }
+  return '<span class="bizbadge night">🌙 영업 마감 (오더 차단 · 결제 가능)</span>';
+}
+/* 시간 입력(오픈·마감) 저장 */
+function setStoreBizTime(kind, val){
+  var stB=editStore(); if(!stB) return false;
+  var bv=String(val==null?'':val).trim();
+  if(bv && bizMinutesOf(bv)===null) return false;
+  if(kind==='storeopen'){ if(bv) stB.openTime=bv; else delete stB.openTime; }
+  else if(kind==='storeclose'){ if(bv) stB.closeTime=bv; else delete stB.closeTime; }
+  else return false;
+  saveSoon(function(){ save('store',stB); });
+  var bs=$('#bizStatusBadge'); if(bs) bs.innerHTML=bizStatusBadgeHTML(stB);
+  try{ paintBizAlert(); }catch(e2){}
+  return true;
+}
+/* 마감 후 미결제 상태 — after(마감 후) · overdue(마감 +2시간 경과) · unpaid(미결제 테이블 수·금액) */
+function bizAlertState(storeId, ts){
+  var st=storeById(storeId);
+  if(!st) return null;
+  var info=bizAfterInfo(ts||new Date(), st);
+  if(!info.on||!info.after) return {storeId:storeId, st:st, info:info, unpaid:{count:0, amount:0, list:[]}, show:false, overdue:false};
+  var u=closeUnpaidOf(storeId);
+  return {storeId:storeId, st:st, info:info, unpaid:u, show:u.count>0, overdue:!!(info.overdue && u.count>0)};
+}
+function bizAlertHTML(storeId, ts){
+  var b=bizAlertState(storeId, ts);
+  if(!b||!b.show) return '';
+  if(b.overdue){
+    return '<div class="bizal warn" id="bizAlertBanner" role="alert" data-act="bizalertgo" data-v="'+esc(storeId)+'">'
+      +'⚠️ 마감 후 2시간 경과! 미결제 '+b.unpaid.count+'곳 (총 '+num(b.unpaid.amount)+'원) 정산을 완료해 주세요.</div>';
+  }
+  return '<div class="bizal" id="bizAlertBanner" data-act="bizalertgo" data-v="'+esc(storeId)+'">'
+    +'🌙 마감 후 미결제 '+b.unpaid.count+'곳 ('+num(b.unpaid.amount)+'원) · 정산 마감 '+esc(b.info.graceEnd)+'까지</div>';
+}
+function paintBizAlert(){
+  var ct=$('#ctBizAlert'), ad=$('#admBizAlert');
+  if(ct) ct.innerHTML=(ui.role==='counter'&&!ui.guest)?bizAlertHTML(ui.ctStore):'';
+  if(ad) ad.innerHTML=(ui.role==='admin'&&!ui.guest)?bizAlertHTML(ui.adminStore):'';
+}
+function bizAlertBeep(){
+  try{
+    var ctx=audioCtx(); if(!ctx) return;
+    var t0=(ctx.currentTime||0)+0.01;
+    tone(ctx,t0,880,0.14,0.42,'sine');
+    tone(ctx,t0+0.2,660,0.16,0.42,'sine');
+    tone(ctx,t0+0.4,880,0.14,0.42,'sine');
+  }catch(e){}
+}
+/* 30초~1분 주기로 불린다 — 경고 배너 갱신 + 마감 +2시간 경과 시 영업일·지점당 1회 토스트·알림음·Notification */
+function bizAlertCheck(){
+  try{
+    paintBizAlert();
+    var sid=(ui.role==='counter'&&!ui.guest)?ui.ctStore:((ui.role==='admin'&&!ui.guest)?ui.adminStore:'');
+    if(!sid) return false;
+    var now=new Date(), b=bizAlertState(sid, now);
+    if(!b||!b.overdue) return false;
+    var day=bizDateFor(now, b.st), key='hos.bizalert.'+sid+'.'+day;
+    if(LS.get(key,false)) return false;
+    LS.set(key, { at:now.toISOString(), count:b.unpaid.count, amount:b.unpaid.amount });
+    var msg='⚠️ 마감 후 2시간 경과! 미결제 '+b.unpaid.count+'곳 (총 '+num(b.unpaid.amount)+'원) 정산을 완료해 주세요.';
+    try{ toast(msg); }catch(e1){}
+    bizAlertBeep();
+    try{
+      if(typeof Notification!=='undefined'&&Notification&&Notification.permission==='granted'){
+        new Notification('홀주문 · 마감 후 2시간 경과', { body:msg });
+      }
+    }catch(e2){}
+    return true;
+  }catch(e){ return false; }
+}
+/* 마감 후 생성된 주문·정산 표지 */
+function postCloseOrderBadgeHTML(o){
+  if(!o) return '';
+  var st=storeById(o.storeId||ui.ctStore||ui.store);
+  if(!isAfterClose(o.createdAt||o.at, st)) return '';
+  return '<span class="bizbadge night" title="마감 시각 이후에 들어온 주문">🌙 마감 후 주문</span>';
+}
+function postCloseSettleBadgeHTML(s){
+  if(!s) return '';
+  var st=storeById(s.storeId);
+  if(!isAfterClose(s.at, st)) return '';
+  return '<span class="bizbadge night" title="마감 시각 이후에 완료된 결제">🌙 마감 후 결제</span>';
+}
+/* 손님 QR 상단 안내 — 영업 마감 후 ~ 다음 오픈 전이면 마감 안내 배지 */
+function guestHoursBannerHTML(st, ts){
+  var t=bizTimesOf(st), info=bizAfterInfo(ts||new Date(), st);
+  if(!t.on||!info.after) return '';
+  return '<div class="cust-hours" id="custHoursNotice">🌙 현재 영업 마감 시간입니다 (영업시간 '+esc(info.openText)+' ~ '+esc(info.closeText)+')</div>';
+}
 function storeInfoHTML(st){
   var sgr=staffGeoRadiusOf(st.id);
   return '<div class="formrow" style="margin-top:2px"><label>가게 이름</label>'
     +'<input class="input" data-input="storename" maxlength="30" value="'+esc(st.name)+'" placeholder="예) 한상 이천본점"></div>'
+    /* v20.81 · 가게 영업시간(오픈·마감) 설정 — 마감 후 새 주문 차단 · 기존 테이블 결제는 가능 */
+    +'<div class="formrow" style="margin-top:8px"><label>🕙 가게 영업시간 · 오픈 / 마감 (자정 넘김 가능)</label>'
+    +'<div class="add-row" style="margin-top:0"><input class="input" type="time" data-input="storeopen" value="'+esc(st.openTime||'')+'" aria-label="오픈 시각">'
+    +'<span class="hint" style="margin:0">~</span>'
+    +'<input class="input" type="time" data-input="storeclose" value="'+esc(st.closeTime||'')+'" aria-label="마감 시각"></div>'
+    +'<div class="kv" style="margin-top:6px"><span class="k">지금 영업 상태</span><span class="v" id="bizStatusBadge">'+bizStatusBadgeHTML(st)+'</span></div>'
+    +'<p class="hint" style="margin-top:5px">영업시간을 넣으면 <b>오픈 시각 기준</b>으로 영업일이 넘어가고 🧾 오늘 마감 요약이 그 영업일로 묶입니다. <b>마감 시각 이후 ~ 다음 오픈 전</b>에는 새 주문(손님 QR·직원·카운터)이 막히고, 이미 들어온 테이블의 <b>결제·정산은 그대로</b> 됩니다. 마감 후 2시간 내 미결제 시 카운터·관리자 알림.</p></div>'
     +'<div class="formrow"><label>매장 좌표 (위도 · 경도) · 손님 QR 허용 반경 '+geoRadiusOf(st.id)+'m · 직원 주문 허용 반경 '+sgr+'m</label>'
     +'<div class="add-row" style="margin-top:0"><input class="input" data-input="storelat" inputmode="decimal" placeholder="위도 (예: 37.267)" value="'+esc(st.lat!=null?st.lat:'')+'">'
     +'<input class="input" data-input="storelng" inputmode="decimal" placeholder="경도 (예: 127.497)" value="'+esc(st.lng!=null?st.lng:'')+'"></div>'
@@ -14690,6 +14836,7 @@ function addStore(opt){
   var until=licAddDays(today,30);
   var st={
     id:id, name:name, short:short, biz:'', tel:'', addr:'', lat:37.5, lng:127.0,
+    openTime:'', closeTime:'',   /* v20.81 · 가게 영업시간(오픈·마감) — 비워 두면 미설정(달력 날짜 기준) */
     phoneRequired:false, drinkSelf:false,
     plan:'체험 30일', fee:0, start:today, until:until, state:'trial', tables:tables,
     ad:{on:false,sec:5,title:'',text:'',adv:name},
@@ -14825,20 +14972,101 @@ function closePayKey(m){
   return s;
 }
 function closePayLabel(k){ return (k==='이체')?'계좌이체':String(k||'카드'); }
-function closeDayGet(){
-  var d=String(ui.closeDay||'');
-  return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:dkey(new Date());
+/* ═════════════════════ v20.81 · 가게 영업시간 · 영업일 계산 (순수 함수) ═════════════════════
+   · openTime/closeTime 이 둘 다 유효하게 설정된 가게만 '영업일'을 쓴다. 미설정 가게는 기존 달력 날짜(00:00~23:59) 그대로.
+   · 영업일은 '오픈 시각(openTime)'을 기준으로 넘어간다(cutover).
+     예) 10:00~22:00 → 22:30·23:45·다음날 00:20 은 모두 같은 영업일(마감 후).
+         18:00~02:00 → 01:30 은 영업 중, 02:30 은 같은 전날 영업일의 마감 후.
+   · 마감 시각(closeTime) ~ 다음 오픈(openTime) 전 = '마감 후'(새 주문 불가 · 기존 테이블 결제는 가능). */
+var BIZ_GRACE_MIN=120;   /* 마감 후 미결제 정산 유예 · 기본 2시간 */
+function bizMinutesOf(hhmm){
+  var m=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(String(hhmm==null?'':hhmm).trim());
+  if(!m) return null;
+  return parseInt(m[1],10)*60+parseInt(m[2],10);
 }
-function closeDaySet(day){
-  var d=String(day||''), tk=dkey(new Date());
+function bizClockText(mins){
+  var v=((Math.round(Number(mins)||0)%1440)+1440)%1440;
+  return pad(Math.floor(v/60))+':'+pad(v%60);
+}
+function bizTimesOf(st){
+  var o=String((st&&st.openTime)||'').trim(), c=String((st&&st.closeTime)||'').trim();
+  var om=bizMinutesOf(o), cm=bizMinutesOf(c);
+  if(om===null||cm===null||om===cm) return {on:false, open:0, close:0, openText:'', closeText:'', overnight:false};
+  return {on:true, open:om, close:cm, openText:bizClockText(om), closeText:bizClockText(cm), overnight:cm<=om};
+}
+function bizHoursLabel(st){ var t=bizTimesOf(st); return t.on?(t.openText+'~'+t.closeText):''; }
+function bizDateFor(ts, st){
+  var d=(ts instanceof Date)?new Date(ts.getTime()):new Date(ts);
+  if(!d||isNaN(d.getTime())) return '';
+  var t=bizTimesOf(st);
+  if(!t.on) return dkey(d);
+  var mins=d.getHours()*60+d.getMinutes();
+  if(mins<t.open){ var p=new Date(d.getTime()); p.setDate(p.getDate()-1); return dkey(p); }
+  return dkey(d);
+}
+function isAfterClose(ts, st){
+  var d=(ts instanceof Date)?ts:new Date(ts);
+  if(!d||isNaN(d.getTime())) return false;
+  var t=bizTimesOf(st);
+  if(!t.on) return false;
+  var mins=d.getHours()*60+d.getMinutes();
+  if(!t.overnight) return mins>=t.close || mins<t.open;   /* 일반 영업: 마감 이후 ~ 다음 오픈 전 */
+  return mins>=t.close && mins<t.open;                       /* 자정 넘김: 00:00~마감 전은 영업 중 */
+}
+/* 마감 후 상태 — after(마감 후 여부) · since(마감 후 지난 분) · overdue(유예 2시간 경과) · graceEnd('HH:mm') */
+function bizAfterInfo(ts, st){
+  var d=(ts instanceof Date)?ts:new Date(ts);
+  var t=bizTimesOf(st);
+  var out={on:t.on, after:false, since:0, overdue:false, grace:BIZ_GRACE_MIN,
+           graceEnd:t.on?bizClockText((t.close+BIZ_GRACE_MIN)%1440):'',
+           openText:t.openText, closeText:t.closeText, overnight:t.overnight};
+  if(!t.on||!d||isNaN(d.getTime())) return out;
+  var mins=d.getHours()*60+d.getMinutes();
+  if(!t.overnight){
+    if(mins>=t.close){ out.after=true; out.since=mins-t.close; }
+    else if(mins<t.open){ out.after=true; out.since=(1440-t.close)+mins; }
+  } else if(mins>=t.close && mins<t.open){ out.after=true; out.since=mins-t.close; }
+  out.overdue=out.after && out.since>=BIZ_GRACE_MIN;
+  return out;
+}
+/* 지금 이 가게가 '마감 후(새 주문 불가)' 구간인지 */
+function bizOrderBlocked(storeId, ts){
+  var st=storeById(storeId||ui.store);
+  if(!st) return false;
+  var info=bizAfterInfo(ts||new Date(), st);
+  return !!(info.on && info.after);
+}
+function bizOrderBlockMsg(storeId){
+  var st=storeById(storeId||ui.store), t=bizTimesOf(st);
+  return '🌙 영업 마감 시간입니다 ('+(t.closeText||'')+' 마감 · 새 주문 불가)';
+}
+/* 새 주문 차단 — 마감 후면 안내 토스트를 띄우고 true 를 돌려준다 */
+function orderAfterCloseBlock(storeId, silent){
+  var st=storeById(storeId||ui.store);
+  if(!st) return false;
+  if(!bizOrderBlocked(st.id, new Date())) return false;
+  if(!silent){ try{ toast(bizOrderBlockMsg(st.id)); }catch(e){} }
+  return true;
+}
+function closeTodayKey(storeId){
+  var st=storeById(storeId||ui.adminStore||ui.store);
+  return bizDateFor(new Date(), st);
+}
+function closeDayGet(storeId){
+  var d=String(ui.closeDay||'');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:closeTodayKey(storeId);
+}
+function closeDaySet(day, storeId){
+  var d=String(day||''), tk=closeTodayKey(storeId);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d=tk;
-  if(d>tk) d=tk;                  /* 오늘 이후(미래) 마감은 열지 않는다 */
+  if(d>tk) d=tk;                  /* 현재 영업일 이후(미래) 마감은 열지 않는다 */
   ui.closeDay=d;
   saveUI();
   return ui.closeDay;
 }
 function closeSettlesOf(storeId, day){
-  return settlesOf(storeId).filter(function(s){ return dkey(new Date(s.at))===day; })
+  var st=storeById(storeId);
+  return settlesOf(storeId).filter(function(s){ return bizDateFor(s.at, st)===day; })
     .sort(function(a,b){ return new Date(a.at)-new Date(b.at); });
 }
 /* 한 정산이 실제로 어느 수단으로 얼마씩 들어왔는지 조각들로 나눈다 —
@@ -14879,12 +15107,15 @@ function closeUnpaidOf(storeId){
 }
 function closeSummaryOf(storeId, day){
   storeId=storeId||ui.adminStore;
-  day=day||closeDayGet();
+  var stB=storeById(storeId)||{};
+  day=day||closeDayGet(storeId);
   var list=closeSettlesOf(storeId,day), map={}, order=CLOSE_PAY_ORDER.slice();
   var total=0, qty=0, tables={}, tableN=0, creditN=0, creditAmt=0, partialN=0, prepaidUse=0;
+  var afterN=0, afterAmt=0;   /* v20.81 · 마감 후 결제(마감 시각 이후 ~ 다음 오픈 전)로 완료된 정산 */
   list.forEach(function(s){
     var amt=Math.max(0,Math.round(settleTotal(s)||0));
     total+=amt;
+    if(isAfterClose(s.at, stB)){ afterN++; afterAmt+=amt; }
     qty+=sum(settleLines(s),function(l){ return Number(l.qty)||0; });
     var t=Number(s.table)||0;
     if(t&&!tables[t]){ tables[t]=1; tableN++; }
@@ -14911,12 +15142,13 @@ function closeSummaryOf(storeId, day){
   prepaidsOf(storeId).forEach(function(p){
     (p.history||[]).forEach(function(h){
       if(h.type!=='charge') return;
-      if(dkey(new Date(h.at))!==day) return;
+      if(bizDateFor(h.at, stB)!==day) return;
       prepaidCharge+=Math.max(0,Math.round(Number(h.amount)||0)); ppN++;
     });
   });
   var creditUnpaidList=creditsOf(storeId).filter(function(s){ return !creditPaid(s); });
   return { storeId:storeId, day:day, total:total, count:list.length, qty:qty,
+           afterN:afterN, afterAmt:afterAmt, bizOn:bizTimesOf(stB).on, bizHours:bizHoursLabel(stB),
            tableN:tableN, avg:(list.length?Math.round(total/list.length):0),
            methods:order.filter(function(k){ return map[k]; }).map(function(k){ return map[k]; }),
            partialN:partialN, prepaidUse:prepaidUse, prepaidCharge:prepaidCharge, prepaidChargeN:ppN,
@@ -14933,10 +15165,10 @@ function closeSigned(a){
 }
 function closeSummaryHTML(storeId, day){
   storeId=storeId||ui.adminStore;
-  day=day||closeDayGet();
+  day=day||closeDayGet(storeId);
   var st=storeById(storeId)||{}, s=closeSummaryOf(storeId,day);
   var dt=new Date(day+'T00:00:00'), wk=['일','월','화','수','목','금','토'];
-  var todayKey=dkey(new Date()), isToday=(day===todayKey);
+  var todayKey=closeTodayKey(storeId), isToday=(day===todayKey);
   var when=(isToday?'오늘 · ':'')+(dt.getMonth()+1)+'월 '+dt.getDate()+'일 ('+wk[dt.getDay()]+')';
   var rows=s.methods.length?s.methods.map(function(m){
       return '<div class="cc-row"><span class="cc-k">'+esc(closePayLabel(m.key))+'</span>'
@@ -14953,7 +15185,8 @@ function closeSummaryHTML(storeId, day){
   notes.push('정산 시각 기준 · 나눠 결제는 수단별 1건 · 선결제 차감은 예치금에서 빠진 금액입니다');
   return '<div class="closecard" id="closeCard" data-day="'+esc(day)+'">'
     +'<div class="cc-top">'
-      +'<div class="cc-title"><b>🧾 오늘 마감 요약</b><span class="cc-when">'+esc(when)+'</span></div>'
+      +'<div class="cc-title"><b>🧾 오늘 마감 요약</b><span class="cc-when">'+esc(when)+'</span>'
+        +(s.bizOn?'<span class="cc-biz">'+esc(s.bizHours)+' · 영업일 기준</span>':'')+'</div>'
       +'<div class="cc-nav">'
         +'<button class="btn small" data-act="closeday" data-v="prev" aria-label="전날 마감 보기">◀</button>'
         +'<input class="input cc-date" type="date" data-input="closeday" value="'+esc(day)+'" max="'+esc(todayKey)+'" aria-label="마감 요약 날짜">'
@@ -14967,6 +15200,7 @@ function closeSummaryHTML(storeId, day){
       +'<div class="foot"><span>정산 '+s.count+'건</span><span>테이블 '+s.tableN+'개</span>'
         +(s.count?'<span>평균 '+num(s.avg)+'원</span>':'')+'</div>'
     +'</div>'
+    +(s.afterN>0?'<div class="cc-after" id="closeAfter">🌙 마감 후 추가 '+s.afterN+'건 · 마감 후 결제 '+num(s.afterAmt)+'원</div>':'')
     +'<div class="cc-sec" id="closeMethods"><div class="h">결제수단별'+(s.partialN?'<b class="dim">나눠 결제 '+s.partialN+'건 포함</b>':'')+'</div>'
       +'<div class="cc-list">'+rows+'</div></div>'
     +'<div class="cc-sec" id="closeAdj"><div class="h">카운터 조정 · 취소 <b class="'+(a.net<0?'minus':(a.net>0?'plus':''))+'"'
@@ -15142,7 +15376,7 @@ function adminPanelHTML(){
     + fold('advFoldCadj','🧾 카운터 조정내역','오늘 테이블 수량 조정 · 카운터 항목 추가 기록', V_CADJ)
     + fold('advFoldAd','🎨 광고·홍보 배너','주문 직후 광고 · 지점 홍보', V_AD+V_PROMO)
     + fold('advFoldNotice','📢 공지 문구','손님 QR 메뉴판 맨 위 공지', V_NOTICE)
-    + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
+    + fold('advFoldStore','🏪 가게 정보·간판','가게 이름 · 영업시간 · 좌표 · 허용 반경 · 대표 사진', V_INFO)
     + fold('advFoldPin','🔒 보안·잠금','최종관리자·카운터 PIN · 카운터 잠금 · 비밀번호 힌트', V_PIN);
 }
 var admFoldOpen={};
@@ -15172,6 +15406,7 @@ function renderAdmin(){
   if(bp){ bkPaint(); if(ADMIN_TAB==='backup') bkLoad(); }
   /* v12 · 🏢 본사 승인·구독 */
   if($('#adminTenantPane')&&ADMIN_TAB==='tenant'){ tqPaint(); tqLoad(); }
+  try{ paintBizAlert(); }catch(e){}
 }
 
 /* ═════════════════════ 관리자 잠금 (PIN) ═════════════════════ */
@@ -16661,6 +16896,8 @@ function render(){
   if(sheetKind&&ui.role!=='orderer'&&sheetKind==='cart') closeSheet();
   /* v20.70 · #10150 주방 화면일 때만 경과 시간 타이머를 켜고, 다른 화면이면 바로 끈다 */
   try{ syncKdsAgeTimer(); }catch(e){}
+  /* v20.81 · 마감 후 미결제 배지·2시간 경과 알림 갱신 */
+  try{ bizAlertCheck(); }catch(e){}
 }
 function setRole(role){
   if(deviceLocked()&&!ui.guest&&role!==deviceRoleOf()){
@@ -16961,6 +17198,8 @@ function handleClick(e){
     var dmA=menuById(custDet.id); if(!dmA) return;
     if(dmA.soldout){ toast('품절된 메뉴입니다'); return; }
     if(licBlockOrder(ui.store)) return;
+    /* v20.81 · 마감 후 손님 QR 주문 차단 */
+    if(orderAfterCloseBlock(ui.store)) return;
     var gsA=custOptGroupsOf(dmA), selA=custDetSelOf(dmA);
     for(var giA=0; giA<gsA.length; giA++){
       var gA=gsA[giA], vA=selA[gA.key];
@@ -17254,6 +17493,7 @@ function handleClick(e){
   /* v14 · 주방 주문(주주문) 수량 +/− — 카운터 조정으로 시각과 함께 기록 */
   if(act==='kadj'){
     if(ui.guest) return;
+    if(Number(d)>0 && orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 수량 늘리기(새 주문) 차단 */
     var kj=counterAdjustOrder(v, el.dataset.i, d);
     if(kj){
       renderTableSheet();
@@ -17270,6 +17510,7 @@ function handleClick(e){
   }
   if(act==='xaddmenu'){
     if(ui.guest) return;
+    if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 카운터 항목 추가 차단 */
     var xm=menuById(v);
     if(!xm||xm.soldout){ toast('담을 수 없는 메뉴입니다'); return; }
     var xline=addExtra(xm.name,xm.price,1,tsheet.table,{type:'extra_add'});
@@ -17294,6 +17535,7 @@ function handleClick(e){
   }
   if(act==='xpqty'){ xtra.qty=clamp((Number(xtra.qty)||1)+Number(d),1,99); renderTableSheet(); return; }
   if(act==='xpickadd'){
+    if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 카운터 항목 추가 차단 */
     var pm=xtra.pick?menuById(xtra.pick):null;
     if(!pm){ toast('추가할 메뉴를 먼저 골라 주세요'); return; }
     var xqNow=Math.max(1,Math.round(Number(xtra.qty)||1));
@@ -17328,6 +17570,7 @@ function handleClick(e){
   if(act==='xadd'){ addManualExtra(); return; }
   if(act==='xpreset'){ tsheet.draft={name:String(v||''),price:''}; renderTableSheet(); toast((v||'')+' · 금액을 입력하고 ＋ 바로 추가'); return; }
   if(act==='xfast'){
+    if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 카운터 항목 추가 차단 */
     var fp=String(v||'').split('|'), fnm=fp[0], fpr=parseInt(fp[1],10)||0;
     if(!fnm) return;
     var fx=addExtra(fnm,fpr,1,tsheet.table,{type:'direct_add'});
@@ -17469,6 +17712,7 @@ function handleClick(e){
     var mlr=mergedLinesOf(tableData(ui.ctStore,tsheet.table).lines)[Number(v)];
     if(!mlr) return;
     if(act==='mgadd'){
+      if(orderAfterCloseBlock(ui.ctStore)) return;   /* v20.81 · 마감 후 수량 늘리기 차단 */
       var madd=addExtra(mlr.name,mlr.price,1,tsheet.table,{type:'extra_add'});
       renderTableSheet();
       toast('테이블 '+tsheet.table+' · '+mlr.name+' +1 · 카운터 추가 · '+ahhss(madd&&madd.at),'ok');
@@ -17611,17 +17855,29 @@ function handleClick(e){
     return;
   }
   if(act==='astore'){ ui.adminStore=v; ui.kdsStore=v; ui.ctStore=v; saveUI(); renderAdmin(); return; }
-  /* v20.66 · #9823 오늘 마감 요약 — 전날 / 다음날 / 오늘 (오늘 이후로는 가지 않는다) */
+  /* v20.66 · #9823 오늘 마감 요약 — 전날 / 다음날 / 오늘 (현재 영업일 이후로는 가지 않는다) */
   if(act==='closeday'){
-    var todayKey0=dkey(new Date()), cd0=new Date(closeDayGet()+'T00:00:00');
-    if(v==='today') cd0=new Date(todayKey0+'T00:00:00');
+    var todayKey0=closeTodayKey(ui.adminStore), cd0=new Date(closeDayGet(ui.adminStore)+'T12:00:00');
+    if(v==='today') cd0=new Date(todayKey0+'T12:00:00');
     else if(v==='prev') cd0.setDate(cd0.getDate()-1);
     else{
       cd0.setDate(cd0.getDate()+1);
-      if(dkey(cd0)>todayKey0) cd0=new Date(todayKey0+'T00:00:00');
+      if(dkey(cd0)>todayKey0) cd0=new Date(todayKey0+'T12:00:00');
     }
-    closeDaySet(dkey(cd0));
+    closeDaySet(dkey(cd0), ui.adminStore);
     if(ui.role==='admin') renderAdmin();
+    return;
+  }
+  /* v20.81 · 마감 후 미결제 경고 배너 탭 → 카운터 테이블 목록으로 이동 */
+  if(act==='bizalertgo'){
+    var bid=String(v||ui.ctStore||ui.adminStore||'');
+    if(bid) ui.ctStore=bid;
+    if(!deviceLocked() || ui.role==='counter'){
+      ui.role='counter'; ui.ctab='tables'; saveUI(); try{ closeSheet(); }catch(e){} render();
+      try{ window.scrollTo(0,0); }catch(e2){}
+    }else{
+      toast('미결제 테이블은 카운터 화면에서 정산할 수 있습니다');
+    }
     return;
   }
   if(act==='adtoggle'){
@@ -18238,11 +18494,17 @@ function handleChange(e){
   }
   if(el.dataset.input==='rfrom'){ ui.range.from=el.value; saveUI(); var b1=$('#rangeBox'); if(b1) b1.innerHTML=rangeResultHTML(); return; }
   if(el.dataset.input==='rto'){ ui.range.to=el.value; saveUI(); var b2=$('#rangeBox'); if(b2) b2.innerHTML=rangeResultHTML(); return; }
+  /* v20.81 · 가게 영업시간(오픈·마감) 시간 입력 */
+  if(el.dataset.input==='storeopen'||el.dataset.input==='storeclose'){
+    setStoreBizTime(el.dataset.input, el.value);
+    if(ui.role==='admin'){ try{ renderAdmin(); }catch(e){} }
+    return;
+  }
   /* v20.66 · #9823 오늘 마감 요약 — 날짜를 직접 골라도 된다 */
   if(el.dataset.input==='closeday'){
-    var cv0=String(el.value||'').trim(), tk0=dkey(new Date());
+    var cv0=String(el.value||'').trim(), tk0=closeTodayKey(ui.adminStore);
     if(/^\d{4}-\d{2}-\d{2}$/.test(cv0)&&cv0>tk0) cv0=tk0;
-    closeDaySet(cv0);
+    closeDaySet(cv0, ui.adminStore);
     if(ui.role==='admin') renderAdmin();
     return;
   }
@@ -18478,6 +18740,7 @@ function handleInput(e){
     hqPaintPreview();
     return;
   }
+  if(kind==='storeopen'||kind==='storeclose'){ setStoreBizTime(kind, el.value); return; }
   if(kind==='storeorigin'){
     var stOr=editStore();
     stOr.originText=String(el.value||'').slice(0,80);
@@ -18570,7 +18833,7 @@ function boot(){
   var q=new URLSearchParams(location.search);
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.80', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.81', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -18632,6 +18895,7 @@ function boot(){
   /* v20.58 · 켜질 때 이 기기를 최종관리자 '등록 기기 관리'에 올린다(4가지 모드 모두) */
   try{ if(!ui.guest) devTouch(true); }catch(e){}
   render();
+  try{ bizAlertCheck(); }catch(e){}
   soundBaselineAll();   /* v5 · 지금 있는 대기주문은 알림음 없이 기준값으로만 잡는다 */
   svrStart();           /* v10 · 서버 모드면 2.5초 폴링 + 화면 복귀 시 동기화 시작 */
   /* v20.78 · 내 PC(같은 와이파이) 서버에서 열렸으면 PC DB 서버 상태를 받아 배지를 단다 */
@@ -18643,6 +18907,8 @@ function boot(){
   tickClock();
   setInterval(tickClock,1000);
   setInterval(soundTick,3000);
+  /* v20.81 · 마감 +2시간 경과 미결제 알림 — 앱을 열어둔 상태에서도 30초마다 확인 */
+  try{ setInterval(function(){ try{ bizAlertCheck(); }catch(e){} },30000); }catch(e){}
   setInterval(function(){ if(ui.role==='kitchen'&&!$('#sheetWrap').classList.contains('open')&&!typingNow()) renderKitchen(); },45000);
   /* v20.70 · #10161 입력칸에서 포커스가 빠지면 미뤄 둔 배경 갱신을 그때 한 번 그린다 */
   try{ document.addEventListener('focusout',function(){ setTimeout(function(){ try{ if(!typingNow()) flushRenderPend(); }catch(e){} },80); }); }catch(e){}
