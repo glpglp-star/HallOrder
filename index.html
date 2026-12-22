@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko" data-wide>
 <head>
+<script src="ho-auth-client.js"></script>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#f1ece2" media="(prefers-color-scheme: light)" />
@@ -4626,12 +4627,30 @@ function load(){
    · 매장 아이디 = 클라우드(테넌트) 아이디 = PC서버 저장 단위(?tenant=).
    · 기기마다 이 아이디 하나만 같으면 같은 매장 자료를 함께 쓰고, 다르면 서로 보이지 않는다. */
 function storeCodeOf(st){ try{ return String(licOf(st).storeCode||'').toUpperCase(); }catch(e){ return ''; } }
+/* v20.98 · 이 화면이 '공개 클라우드(http/https · 사설 주소 아님)' 인가 — 예: https://hallorder.onrender.com
+   같은 와이파이 PC 서버(192.168.x.x · localhost · .local)와 앱 로컬(file:/pickle://)은 해당하지 않는다. */
+function hoDocIsPublicWeb(){
+  try{
+    var proto=String((typeof location!=='undefined'&&location.protocol)||'').toLowerCase();
+    if(proto!=='http:'&&proto!=='https:') return false;
+    if(typeof pcdbIsLocal==='function'&&pcdbIsLocal()) return false;
+    return true;
+  }catch(e){ return false; }
+}
+/* v20.98 · 매장 아이디(테넌트) 결정 규칙 — 같은 주소를 연 모든 기기가 같은 서버 DB 로 가게 한다.
+   1) 주소의 ?tenant= / ?store= 가 있으면 항상 그 값(대문자)이 이긴다.
+   2) 주소에 없고 화면이 공개 클라우드(https://hallorder.onrender.com 등)이면 ''(서버 기본 매장) 으로 간다.
+      이 기기의 옛 저장값(hos.fb.cfg.tenantId · hos.fb.storeCode)은 다른 모드·예전 세션의 흔적일 수 있어 쓰지 않는다.
+   3) 같은 와이파이 PC 서버(http://192.168.x.x 등 사설 주소)·로컬(file:/pickle://)은 예전처럼
+      hos.fb.cfg.tenantId → hos.fb.storeCode 순으로 이어서 쓴다.
+   ※ ho-auth-client.js 의 pageTenant() 도 같은 규칙이어야 한다(로그인 토큰을 매장 아이디별로 저장하므로). */
 function tenantIdOf(){
   try{
     var q=new URLSearchParams(location.search);
     if(q.get('tenantReset')) return '';
     var v=q.get('tenant')||q.get('store');
     if(v) return String(v).trim().toUpperCase();
+    if(hoDocIsPublicWeb()) return '';
     var c=null; try{ c=JSON.parse(localStorage.getItem('hos.fb.cfg')||'null'); }catch(e2){ c=null; }
     if(c&&c.tenantId) return String(c.tenantId).trim().toUpperCase();
     var s=localStorage.getItem('hos.fb.storeCode');
@@ -4826,6 +4845,9 @@ function svrHook(k,mode,v){
   if(!info||!info.id) return;
   /* v20.87 · 손님 QR 화면은 PIN 동기화 레코드를 서버로 올리지 않는다 */
   if(info.kind==='meta'&&info.id==='pins'&&guestAppNow()) return;
+  /* v20.98 · 서버 로그인(auth.py)이 켜져 있을 때 직원 역할(카운터·주방·홀)은 옛 PIN 레코드를 올릴 수 없다(서버 403).
+     서버 API 권한은 auth.py 관리자 비밀번호가 단일 기준이므로, 권한 없는 역할은 PIN 레코드를 큐에 넣지 않는다. */
+  if(info.kind==='meta'&&info.id==='pins'&&hoAuthOn()&&String(window.HOAuth.role()||'')!=='admin') return;
   var qk=info.kind+'|'+info.id;
   /* v4 · 큐에 들어간 순서(q). 못 올린 묶음을 되돌려 넣을 때 **더 새 것이 이긴다** —
      낡은 변경이 나중에 되돌아와 새 변경(예: 주방 확인)을 덮어쓰지 않게. */
@@ -4958,6 +4980,10 @@ function svrWrite(kind,obj){
 /* v20.86 · 손님 앱(QR ?guest=1 · 손님 미리보기)에서는 백업·복구 UI/실행을 전부 막는다.
    관리자·카운터·주방·서빙 등 매장 모드에서는 기존 백업·복구 기능이 그대로 동작한다. */
 function guestAppNow(){ try{ return !!(ui&&ui.guest); }catch(e){ return false; } }
+/* v20.98 · 서버 로그인(auth.py · ho-auth-client.js)이 켜져 있는가 — 로그인 토큰이 있으면 서버 API 권한은 auth.py 가 단일 기준이다 */
+function hoAuthOn(){
+  try{ return !!(window.HOAuth&&typeof window.HOAuth.role==='function'&&window.HOAuth.role()); }catch(e){ return false; }
+}
 var UPDATE_PROMPT={ snap:null, dismissedKey:'hos.updatePrompt.dismissed' };
 function updatePromptDismissed(at){
   try{ return localStorage.getItem(UPDATE_PROMPT.dismissedKey)===String(at||''); }catch(e){ return false; }
@@ -5167,11 +5193,14 @@ function tenantCreate(){
     else toast((d&&d.error)||'매장을 만들지 못했습니다');
   })['catch'](function(){ toast('서버에 연결하지 못했습니다'); });
 }
-/* v4 · 서버가 아직 아무 자료도 없는 상태인가(빈 새 서버) */
+/* v4 · 서버가 아직 아무 자료도 없는 상태인가(빈 새 서버)
+   v20.98 · 안전 기준: full 스냅샷이고 rev===0 이며 seeded 가 아니고, 지점·메뉴·주문·추가·정산·meta 어느 것도 1건 이상 없어야 '빈 서버'다.
+   주문·추가·정산·비시드 meta/지점 중 하나라도 있거나 rev>0 이면 절대 빈 서버로 보지 않는다. */
 function svrIsBlank(d){
-  if(!d||d.full!==true) return false;
+  if(!d||typeof d!=='object'||d.full!==true) return false;
   if(d.seeded===true) return false;
   if((Number(d.rev)||0)>0) return false;
+  if(d.ok===false) return false;
   for(var i=0;i<SYNC_KINDS.length;i++){
     var rows=d[SYNC_KINDS[i]];
     if(rows&&rows.length) return false;
@@ -5179,8 +5208,27 @@ function svrIsBlank(d){
   return true;
 }
 /* v4 · 빈 서버를 받아들이고, 이 기기에 있는 자료를 그대로 올려 서버를 채운다.
-   (이 기기에도 자료가 없으면 boot() 의 seedData 가 채운 뒤 그대로 올라간다) */
+   (이 기기에도 자료가 없으면 boot() 의 seedData 가 채운 뒤 그대로 올라간다)
+   v20.98 · svrAdoptBlank 안에서도 다시 확인한다 — 서버에 자료가 조금이라도 있으면(rev>0·주문·추가·정산·비시드 meta/지점)
+   이 기기의 시드/기본 자료로 덮어쓰지 않고 서버 자료를 그대로 따른다. 서버 로그인(auth.py)이 켜져 있으면 관리자만 채운다. */
 function svrAdoptBlank(d){
+  if(!svrIsBlank(d)){
+    if(d&&typeof d==='object'&&d.stores&&typeof d.rev==='number'){
+      SYNC.mode='server';
+      svrApply(d,true);
+      load(); render(); svrStart();
+    }
+    return 0;
+  }
+  if(typeof hoAuthOn==='function'&&hoAuthOn()){
+    var hr=''; try{ hr=String(window.HOAuth.role()||''); }catch(e){ hr=''; }
+    if(hr!=='admin'){   /* 직원 역할은 매장·메뉴·meta 를 서버에 올릴 권한이 없다(auth.py 403) — 채우지 않고 빈 스냅샷만 따른다 */
+      SYNC.mode='server'; SYNC.rev=0;
+      svrApply(d,true);
+      load(); render(); svrStart();
+      return 0;
+    }
+  }
   SYNC.mode='server';
   SYNC.rev=0;
   var n=svrSeedPush();
@@ -22423,7 +22471,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v20.97', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v20.98', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

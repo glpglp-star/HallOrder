@@ -4,3 +4,4 @@ backups/
 __pycache__/
 *.pyc
 .venv/
+.auth_secret

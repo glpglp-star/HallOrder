@@ -7,6 +7,14 @@ services:
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
     autoDeploy: true
     envVars:
+      - key: AUTH_SECRET            # 토큰 서명 키 — Render 가 자동으로 만들어 준다(바꾸면 모두 로그아웃)
+        generateValue: true
+      - key: SETUP_KEY              # 최초 관리자 비밀번호 설정 때 필요한 키 — 대시보드에서 직접 입력
+        sync: false
+      - key: BILLING_WEBHOOK_SECRET # 결제 웹훅 비밀 — 대시보드에서 직접 입력
+        sync: false
+      - key: CORS_ORIGINS           # 예: https://hallorder.onrender.com
+        value: https://hallorder.onrender.com
       - key: PYTHON_VERSION
         value: 3.12.6
       - key: NO_DEMO_ORDERS

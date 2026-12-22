@@ -213,8 +213,14 @@ curl -X POST https://<주소>/api/billing/webhook \
 | `HOST` | `0.0.0.0` | 바인딩 주소 |
 | `DATA_DIR` | 이 폴더 | `hall_order.db` 를 둘 폴더 (영구 볼륨을 쓸 때 지정) |
 | `BACKUP_DIR` | `DATA_DIR/backups` | 자동·수동 백업 스냅샷을 둘 폴더 |
-| `BILLING_WEBHOOK_SECRET` | (없음) | 정하면 `POST /api/billing/webhook` 이 `X-Webhook-Secret` 헤더를 검사합니다 |
+| `BILLING_WEBHOOK_SECRET` | (없음) | v20.98 · 결제 웹훅 비밀. 없으면 `POST /api/billing/webhook` 을 503 으로 막습니다(헤더 `X-Webhook-Secret` 또는 본문 서명 검사) |
 | `DATABASE_URL` | (없음) | v20.77 · 외부 PostgreSQL 주소(Neon·Supabase). 넣으면 SQLite 대신 그 DB 에 저장합니다 (`postgres://` → `postgresql://` 자동) |
+| `AUTH_SECRET` | (자동 생성) | v20.98 · 로그인 토큰 서명 키(HMAC). 없으면 `DATA_DIR/.auth_secret` 파일에 만들어 보관합니다. 클라우드와 매장 PC 서버가 같은 값을 써야 토큰이 서로 통합니다 — 바꾸면 모두 다시 로그인 |
+| `SETUP_KEY` | (없음) | v20.98 · **최초 관리자 비밀번호 설정 때 필요한 키. Render `Environment` 에 배포 전에 먼저 넣어 두세요** — 안 넣으면 배포 직후 먼저 접속한 사람이 관리자가 됩니다 |
+| `CORS_ORIGINS` | `https://hallorder.onrender.com` | v20.98 · 허용할 웹 주소(쉼표 구분). 그 밖의 외부 사이트에는 `Access-Control-Allow-Origin` 을 주지 않습니다(사설망 주소·`localhost` 는 자동 허용) |
+| `GUEST_ALLOWED_CIDRS` | (없음 = 모두 허용) | v20.98 · 손님 QR 세션을 줄 수 있는 IP 대역(쉼표). 매장 PC 서버에서 `192.168.0.0/16` 처럼 제한 |
+| `HO_CORS_ALLOW_ALL` | (없음) | v20.98 · `1` 이면 예전처럼 CORS 전체 허용(매장 LAN 전용 서버에서만) |
+| `AUTH_STAFF_DAYS` · `AUTH_GUEST_SECONDS` | `90` · `7200` | v20.98 · 직원 기기 토큰 유효일 · 손님 세션(초) |
 | `PC_DB_PULL_FROM` · `PC_DB_TENANT` | (없음) | v20.78 · `run_pc_db_server` 가 자동으로 넣습니다. 있으면 서버가 뜨자마자 그 주소(클라우드)에서 그 매장 자료를 가져와 이 PC DB 에 고정하고 PC DB 서버로 켭니다 |
 
 > Railway·Render 의 무료 플랜은 재배포하면 파일이 사라질 수 있습니다. `DATA_DIR=/data`(볼륨)를 잡아 두면 DB와 `backups/` 가 함께 보관되고, 그와 별개로 관리자 탭에서 백업 파일을 내려받아 두면 클라우드 없이도 새 기기에서 되살릴 수 있습니다.
@@ -263,7 +269,7 @@ curl -X POST https://<주소>/api/order -H 'Content-Type: application/json' \
 ## 8. 운영 메모
 
 - **가맹점 라이선스**: 지점(store) 하나에 `license`(상태·요금제·테이블 한도·월 이용료·만료일·점주·입금자명·매장코드)가 붙습니다. 상태가 `approved` 가 아니거나 만료일이 지나면 그 매장 화면이 잠깁니다.
-- **잠금은 화면 게이트입니다**: 승인 전·정지·만료 매장의 주문자·주방·카운터 화면에 🔒 오버레이를 띄워 주문을 막지만, 이 서버의 API 자체에는 인증이 없습니다(데모 수준). 인터넷에 공개해 실제로 운영할 때는 앞단에 인증(프록시 토큰·IP 제한)을 두고, `BILLING_WEBHOOK_SECRET` 과 관리자 PIN 을 꼭 바꿔 두세요.
+- **잠금은 화면 게이트입니다**: 승인 전·정지·만료 매장의 주문자·주방·카운터 화면에 🔒 오버레이를 띄워 주문을 막습니다. **v20.98 부터는 API 자체에도 서버 로그인이 있습니다(`auth.py`)** — 모든 `/api/*` 요청은 `Authorization: Bearer <토큰>` 이 필요하고 공개 주소는 `GET /api/health` · `/api/auth/status` · `/api/auth/setup` · `/api/auth/login` · `/api/auth/pair` · `/api/auth/guest-session` · `/api/billing/webhook`(자체 비밀) · `GET /api/blob/…` · `GET /api/photo/…` 뿐입니다. ⚠️ 화면의 예전 관리자/카운터 PIN(`meta.pins` · `hqAccounts` PIN)은 이제 **이 기기 화면 잠금용**일 뿐 서버 API 권한과는 무관합니다(서버 권한은 `auth.py` 의 관리자 비밀번호·기기 역할 토큰이 단일 기준).
 - **백업**: 관리자 → **☁️ 구글 드라이브 백업** 에서 파일로 내려받거나, 서버의 `backups/` 폴더와 `hall_order.db` 를 통째로 복사해 두면 됩니다. 백업 파일에는 가맹점 결제/승인 이력도 함께 들어갑니다.
 - **초기화**: `POST /api/reset` (데모 데이터로 복구). 빈 매장으로 시작하려면 `{"seed": false}`.
 - **사진 크기**: 메뉴 사진은 기기에서 600px·품질 0.6으로 줄여 올립니다(서버 요청 192KB 제한 회피).
@@ -685,3 +691,38 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 - **`mgSave()` 수정 완료 토스트** — `(vis==='counter' ? ' · 카운터 전용' : '')` 를 붙여 저장 결과에 노출 대상이 보이게 했다.
 - **카운터 전용 누수 차단** — 주문자(서빙) 메뉴판(`ordererMenu`)·서빙 커스텀 탭(☆1·☆2, `serveMenuTabItems` ← `serveMenuBaseList` = `ordererMenu`)·손님 QR(`paintCustMenu`·`custListOf`) 은 이미 `vis==='counter'` 를 뺐다. v20.97에서 **음성 주문 파서 `parseVoice()` 의 별칭·정식 이름 매칭도 `voicePool()`(카운터 전용 제외) 사용으로 통일**했고, `voicePool()` 의 “보이는 메뉴가 없으면 전체로 되돌림” 폴백을 없애 카운터 전용 메뉴가 음성 후보·서빙 음성 미리보기로 새지 않게 했다. 카운터 메뉴 추가·관리자 메뉴 관리·주방 화면에는 그대로 보인다.
 - appVer `v20.97` (v20.96 기능 모두 보존)
+
+## 30. 🔐 v20.98 — 서버 로그인·역할별 권한·손님 QR 서명(`auth.py`) + 메인 서버 매장 아이디 고정 + 빈 서버 안전장치
+
+### 보안 패치 배포 순서 (Render) — 순서가 중요합니다
+1. Render → **Environment 에 `SETUP_KEY`**(아무도 모르는 긴 문자열)를 **먼저** 넣습니다. 안 넣으면 배포 직후 먼저 접속한 사람이 관리자가 됩니다.
+2. `AUTH_SECRET`(자동 생성) · `BILLING_WEBHOOK_SECRET` · `CORS_ORIGINS`(`https://hallorder.onrender.com`)를 확인합니다.
+3. 배포(Push 후 Render 대시보드에서 Manual Deploy / autoDeploy) 뒤 **바로** `https://hallorder.onrender.com/?tenant=HS-1001` 을 열어 **최초 설정**(관리자 비밀번호 8자 이상 + SETUP_KEY)을 합니다.
+4. 🔐 → **기기 연결 코드**를 만들어 PC·태블릿·폰에 입력합니다(역할: 카운터/주방/홀, 코드는 10분·1회용).
+5. 🔐 → **테이블 QR 주소**를 만들어 QR 코드로 인쇄합니다. 예전 QR(`?guest=1&table=N`)은 더 이상 주문이 안 됩니다.
+6. `AUTH_SECRET` 을 매장 PC 서버와 같게 맞추면 한 번 받은 토큰이 두 서버에서 모두 통과합니다. PC 서버 환경변수에는 `GUEST_ALLOWED_CIDRS=192.168.0.0/16`(매장 대역) · `CORS_ORIGINS=https://hallorder.onrender.com` 을 둡니다. 공유기에서 PC IP 를 고정(DHCP 예약)하세요.
+
+- **적용 내용** — `auth.py` · `ho-auth-client.js` 추가. `app.py` 는 ① `import auth as ho_auth` ② CORS 허용 목록(`ho_auth.cors_origin`) + `Authorization` 머리말 ③ 모듈 맨 아래 `ho_auth.init_app(app, globals())` 세 곳만 들어갑니다. `index.html` `<head>` 맨 앞에 `<script src="ho-auth-client.js"></script>` 한 줄, `render.yaml` 에 `AUTH_SECRET`(generateValue) · `SETUP_KEY` · `BILLING_WEBHOOK_SECRET` · `CORS_ORIGINS`, `.gitignore` 에 `.auth_secret`.
+  - 관리자 비밀번호는 서버에 scrypt 해시로만 저장하고, 로그인 5회 실패 시 15분 잠금(매장 전체 한도 15회)·손님 주문 분당 10건 제한.
+  - 기기 해제는 1~5초 안에 반영, 관리자 비밀번호를 바꾸면 다른 관리자 기기는 모두 다시 로그인.
+  - 역할: 관리자=전부, 카운터=주문·추가·정산·합석/분할/삭제, 주방=주문 보기·확인, 홀=주문 입력·수정, 손님(QR)=자기 테이블 주문 올리기·메뉴 보기(2시간).
+  - `GET /api/health` 는 **PUBLIC** 그대로입니다(10분마다 서버 깨우기 스케줄용). 공개 주소는 이밖에 `/api/auth/status` · `/api/auth/setup` · `/api/auth/login` · `/api/auth/pair` · `/api/auth/guest-session` · `/api/billing/webhook`(자체 비밀) · `GET /api/blob/…` · `GET /api/photo/…` 뿐이고 나머지 `/api/*` 는 토큰이 필요합니다.
+  - 백업 복원(`/api/restore`)은 인증 테이블(`auth_*`)을 건드리지 않습니다.
+- **PostgreSQL(Neon) 호환 점검 — `auth.py`** — Render 는 지금 Neon PostgreSQL(`DATABASE_URL`, `dbType: postgresql`)에서 돕니다.
+  - 모든 SQL 은 `app.py` 의 `db()` → `PgConn.execute()` 를 거쳐 `?` → `%s` 로 변환되고, 행은 RealDictCursor(`r["컬럼"]`)로 읽어 SQLite 와 같습니다.
+  - DDL 5개(`auth_admin` · `auth_kv` · `auth_devices` · `auth_pair` · `auth_fail`)는 `AUTOINCREMENT` · `INSERT OR IGNORE` 없이 표준 SQL 이고, 테넌트 스키마(`ho_t_<매장>`) 안에 만들어져 매장마다 로그인 정보가 분리됩니다.
+  - 고친 점 ①: 워커 두 개가 처음 동시에 DDL 을 보내면 PostgreSQL 이 낼 수 있는 중복 객체 오류(`23505` · `42P07` · `42P06` · `42710`)만 건너뛰게 했습니다.
+  - 고친 점 ②: `_kv_set` 을 `SELECT` 뒤 `INSERT/UPDATE` 대신 `INSERT … ON CONFLICT(k) DO UPDATE SET v=excluded.v` 한 문장으로 바꿔 동시 쓰기 충돌을 없앴습니다(SQLite 3.24+ · PostgreSQL 공통).
+  - ⚠️ 실제 Neon PostgreSQL 에서의 로그인·기기 연결 시험은 `SETUP_KEY` 를 넣고 배포한 뒤에 해야 합니다(로컬 자동 점검 70개는 SQLite 로 통과 · PostgreSQL 경로는 가짜 psycopg2 로 정적 점검).
+- **`tenantIdOf()` 매장 아이디 결정 규칙(메인 서버 일관성)** — `ho-auth-client.js` 의 `pageTenant()` 도 같은 규칙입니다.
+  1. 주소의 `?tenant=` / `?store=` 가 있으면 항상 그 값(대문자)이 이깁니다.
+  2. 주소에 없고 화면이 **공개 클라우드**(`http/https` + 사설 주소 아님, 예: `https://hallorder.onrender.com`)이면 `tenantIdOf()` 는 `''`(서버 기본 매장)을 돌려줍니다 — 이 기기의 옛 `hos.fb.cfg.tenantId` · `hos.fb.storeCode` 는 다른 모드·예전 세션의 흔적일 수 있어 쓰지 않습니다. 그래서 `https://hallorder.onrender.com/` 를 연 모든 브라우저가 같은 기본 DB 로 가고, 매장 자료를 보려면 `https://hallorder.onrender.com/?tenant=HS-1001` 처럼 주소에 매장 아이디를 붙입니다.
+  3. 같은 와이파이 PC 서버(`http://192.168.x.x` · `localhost` · `.local`)와 앱 로컬(`file:` · `pickle://`)은 예전처럼 `hos.fb.cfg.tenantId` → `hos.fb.storeCode` 순으로 이어서 씁니다.
+  4. `?tenantReset=1` 은 그대로 저장 값을 지웁니다.
+- **`svrAdoptBlank(d)` 안전장치** — `svrIsBlank(d)` 가 `full===true` · `rev===0` · `seeded!==true` · `ok!==false` 이고 지점·메뉴·주문·추가·정산·meta 가 **모두 0건**일 때만 `true` 입니다. `svrAdoptBlank` 안에서도 `svrIsBlank(d)` 를 다시 확인해, 서버에 자료가 조금이라도 있으면(`rev>0` · 주문 · 추가 · 정산 · 비시드 meta/지점) 이 기기의 시드/기본 자료로 덮어쓰지 않고 서버 스냅샷을 그대로 적용합니다. 서버 로그인(`auth.py`)이 켜져 있으면 관리자 역할만 빈 서버를 채웁니다(직원 역할은 `/api/push` 권한이 없어 403 으로 막히므로).
+- **`hqAccounts` ↔ `meta.pins` · 예전 PIN 화면** — 서버 로그인(`auth.py`)이 켜져 있으면 서버 API 권한은 `auth.py` 의 관리자 비밀번호와 기기 역할 토큰이 **단일 기준**입니다. 화면의 예전 관리자·카운터 PIN(`getPin`/`setPin` · `meta.pins` · `hqAccounts` PIN)은 이 기기 화면 잠금용으로만 남아 있고 서버 API 권한을 바꾸지 않습니다. 로그인 토큰이 있는 브라우저에서 직원 역할(카운터·주방·홀)은 예전 PIN 레코드(`meta|pins`)를 서버로 올리지 않고(`hoAuthOn()` 가드), `auth.py` 도 직원 역할의 `meta id='pins'` 변경을 403 으로 막습니다. 관리자 역할의 `meta|pins` 동기화는 그대로 허용됩니다.
+- **아직 이 패치가 다루지 않는 것**
+  1. 안드로이드 앱 안의 폰 서버(Kotlin `LocalHallServer`): 이 저장소에 소스가 없어 같은 검사를 넣지 못했습니다(PC 가 메인 서버인 구성은 이 패치로 보호됨).
+  2. PC 서버가 클라우드에서 자료를 가져오는 `/api/pc-server/pull`: 클라우드 백업 API 가 관리자 전용이 되어 관리자 토큰 전달 보강이 필요할 수 있습니다.
+  3. 손님의 주문 수정 화면: 손님은 주문 올리기(`/api/order` · `/api/push`)만 가능합니다.
+- appVer `v20.98` (v20.97 기능 모두 보존)

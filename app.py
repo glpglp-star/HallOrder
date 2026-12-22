@@ -47,6 +47,8 @@ from urllib.parse import urlsplit
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 
+import auth as ho_auth   # 로그인·권한(auth.py)
+
 try:  # 시드 상수(같은 폴더)
     from seed_data import MENUS as SEED_MENUS, STORES as SEED_STORES
 except Exception:  # pragma: no cover - 시드 파일이 없어도 빈 상태로 뜬다
@@ -108,9 +110,12 @@ app = Flask(__name__)
 #      직접 fetch 해도 막히지 않게 한다(앱의 폰 서버 LocalHallServer 도 같은 머리말을 준다).
 def _hall_cors(resp):
     try:
-        resp.headers["Access-Control-Allow-Origin"] = "*"
+        _o = ho_auth.cors_origin(request.headers.get("Origin"))
+        if _o:
+            resp.headers["Access-Control-Allow-Origin"] = _o
+            resp.headers["Vary"] = "Origin"
         resp.headers["Access-Control-Allow-Methods"] = "GET,POST,OPTIONS"
-        resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+        resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
         # v20.78 · 클라우드(https) 화면에서 이 PC 서버(http://127.0.0.1:8787)로 바로 붙을 때
         #   크롬의 사설망(PNA) 사전 요청을 통과시키는 머리말
         resp.headers["Access-Control-Allow-Private-Network"] = "true"
@@ -4270,6 +4275,7 @@ def too_large(e):
 # ────────────────────────────────────────────────────────────
 # 실행
 # ────────────────────────────────────────────────────────────
+ho_auth.init_app(app, globals())   # 모든 /api/* 앞에 로그인·역할 검사
 init_db()
 
 try:  # v20.78 · run_pc_db_server 로 켠 PC DB 서버는 시작하자마자 클라우드의 이 매장 자료를 가져온다
