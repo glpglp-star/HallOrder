@@ -4559,7 +4559,7 @@ function storeDefaults(st){
   /* v5 · 광고 배너 위치와 주방 알림음도 지점별 설정 — 예전 저장값에는 기본값을 채운다 */
   if(AD_POS_IDS.indexOf(st.promo.pos)<0) st.promo.pos='top';
   if(SOUND_IDS.indexOf(st.kdsSound)<0) st.kdsSound='voice_kitchen';
-  /* v3 상용 고도화 — v21.00 · 기본 테이블 수 20 (기존 저장값이 있으면 그대로 둔다 · 무료/유료 한도 로직 FREE_TABLES=10 은 그대로) */
+  /* v3 상용 고도화 — v21.01 · 기본 테이블 수 20 (기존 저장값이 있으면 그대로 둔다 · 무료/유료 한도 로직 FREE_TABLES=20: 기본 20개 포함) */
   if(typeof st.tables!=='number'||!isFinite(st.tables)) st.tables=base&&typeof base.tables==='number'?base.tables:DEFAULT_TABLES;
   st.tables=clamp(Math.round(st.tables),1,MAX_TABLES);
   if(st.paid===undefined) st.paid = base? !!base.paid : false;
@@ -6093,25 +6093,27 @@ function nextNo(storeId){
 }
 function pendingCount(storeId){ return pendingOf(storeId).length; }
 
-/* ═════════════════════ v3 · 테이블 수량 · 요금(무료 10개 + 10개당 월 3,000원) ═════════════════════ */
-/* v21.00 · 기본 테이블 수(새 지점·시드·미설정 폴백·license.maxTables) = 20.
-   ※ FREE_TABLES(무료 한도)·TABLE_UNIT(10개당)·TABLE_FEE(3,000원)·tableFeeOf 요금 로직은 그대로 둔다 */
+/* ═════════════════════ v21.01 · 테이블 수량 · 요금(기본 3,000원 · 20테이블 포함 · 추가 10개당 +3,000원) ═════════════════════ */
+/* v21.01 · 사용자 확정 "기본 유료 3천원 20개"
+   · 1~20개 = 월 3,000원(BASE_FEE) · 21~30개 = 6,000원 · 31~40개 = 9,000원 …
+   · FREE_TABLES=20: 기본 매장(유료 좌석 추가 전)도 20개까지 그대로 보이고, 20개 초과만 유료 좌석 추가 토글이 필요하다 */
 var DEFAULT_TABLES=20;
-var FREE_TABLES=10, TABLE_UNIT=10, TABLE_FEE=3000, MAX_TABLES=60;
+var BASE_TABLES=20, BASE_FEE=3000;
+var FREE_TABLES=20, TABLE_UNIT=10, TABLE_FEE=3000, MAX_TABLES=60;
 function tablesWant(storeId){
   var st=storeById(storeId||ui.ctStore);
   return clamp(Math.round(Number(st&&st.tables)||DEFAULT_TABLES),1,MAX_TABLES);
 }
-/* 실제로 쓰는 테이블 수: 무료 플랜은 10개까지만 */
+/* 실제로 쓰는 테이블 수: 기본 20개까지 포함 · 유료 좌석 추가 시 요청 수량 전체 */
 function tablesOf(storeId){
   var st=storeById(storeId||ui.ctStore);
   var n=tablesWant(storeId);
   if(!(st&&st.paid)) n=Math.min(n,FREE_TABLES);
   return n;
 }
-/* 10개 초과분을 10개 단위로 올림해 월 3,000원씩 */
-function tableFeeOf(n){ return Math.ceil(Math.max(0,(Number(n)||0)-FREE_TABLES)/TABLE_UNIT)*TABLE_FEE; }
-function storeFee(st){ return tableFeeOf(tablesPaid(st)?tablesWant(st.id):FREE_TABLES); }
+/* 기본 20개까지 월 3,000원 · 20개 초과분을 10개 단위로 올림해 10개당 +3,000원 */
+function tableFeeOf(n){ var x=Number(n)||0; if(x<=0) return 0; return BASE_FEE + Math.ceil(Math.max(0,x-BASE_TABLES)/TABLE_UNIT)*TABLE_FEE; }
+function storeFee(st){ return tableFeeOf(tablesOf(st.id)); }
 function tablesPaid(st){ return !!(st&&st.paid); }
 function tableListOf(storeId){
   var n=tablesOf(storeId), out=[], i;
@@ -14361,7 +14363,7 @@ function applyTables(want){
   var res=setStoreTables(st.id,want);
   if(!res){ return; }
   if(!res.ok){
-    if(res.code==='free') toast('무료 플랜은 10개까지 · 아래 <b>유료 좌석 추가</b>를 먼저 켜 주세요');
+    if(res.code==='free') toast('기본 20개까지 · 20개 초과는 아래 <b>유료 좌석 추가</b>를 먼저 켜 주세요(10개당 +3,000원)');
     return;
   }
   if(ui.role==='admin') renderAdmin(); else if(ui.role==='counter') renderCounter();
@@ -14373,7 +14375,7 @@ function togglePaid(){
   save('store',st);
   if(ui.role==='admin') renderAdmin(); else if(ui.role==='counter') renderCounter();
   var eff=tablesOf(st.id), fee=storeFee(st);
-  toast(st.paid?('유료 좌석 켜짐 · 테이블 '+num(eff)+'개 · 월 '+num(fee)+'원'):('무료 플랜 · 테이블 '+num(eff)+'개까지'), st.paid?'ok':'');
+  toast(st.paid?('유료 좌석 켜짐 · 테이블 '+num(eff)+'개 · 월 '+num(fee)+'원'):('기본 테이블 '+num(eff)+'개 · 월 '+num(fee)+'원'), st.paid?'ok':'');
 }
 function toggleMenuEdit(){
   if(ui.role!=='admin'){ toast('메뉴 권한은 최종관리자에서만 바꿉니다'); return; }
@@ -14460,7 +14462,7 @@ function activeAds(st){
 function editStore(){ return storeById(ui.role==='admin'?ui.adminStore:ui.ctStore); }
 function tierCardHTML(st){
   var want=tablesWant(st.id), paid=tablesPaid(st), eff=tablesOf(st.id), fee=storeFee(st);
-  var presets=[10,20,30,40].map(function(n){
+  var presets=[20,30,40,50].map(function(n){
     return '<button data-act="settables" data-v="'+n+'" class="'+(want===n?'on':'')+'">'+n+'</button>';
   }).join('');
   return '<div class="tiercard" style="margin-top:2px">'
@@ -14469,12 +14471,12 @@ function tierCardHTML(st){
     +'<div class="tierbar">'+presets
     +'<button class="step" data-act="tablestep" data-v="-1" aria-label="한 개 줄이기">−</button>'
     +'<button class="step" data-act="tablestep" data-v="1" aria-label="한 개 늘리기">＋</button></div>'
-    +'<div class="tc-note">기본 <b>10개까지 무료</b> · 10개를 넘으면 10개 단위로 <b>월 3,000원</b>이 붙습니다. (20개 3,000원 · 30개 6,000원 · 40개 9,000원)</div>'
+    +'<div class="tc-note">기본 <b>3,000원 (20테이블)</b> · 추가 10개당 <b>+3,000원</b> (20개 3,000원 · 30개 6,000원 · 40개 9,000원)</div>'
     +(!paid
-      ? '<div class="lockline">'+ICONS.shield+'<span>무료 플랜은 10개까지입니다. 아래 <b>유료 좌석 추가</b>를 켜면 테이블 카드·QR이 늘어나고 요금이 자동 계산됩니다.</span></div>'
+      ? '<div class="lockline">'+ICONS.shield+'<span>기본 요금 월 3,000원에 테이블 20개까지 포함됩니다. 20개를 넘기려면 아래 <b>유료 좌석 추가</b>를 켜면 테이블 카드·QR이 늘어나고 추가 요금이 자동 계산됩니다.</span></div>'
       : '<div class="lockline" style="background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,transparent);color:color-mix(in srgb,var(--ok) 60%,var(--ink))">'+ICONS.shield+'<span>유료 좌석 사용 중 · 요청 수량 '+num(want)+'개 · 청구 '+feeLabelBare(st)+'</span></div>')
-    +'<div class="switchrow" style="margin-top:9px"><div class="txt"><b>유료 좌석 추가 (테스트용)</b>'
-    +'<span>켜면 10개 초과 테이블이 실제로 열리고 월 요금이 계산됩니다</span></div>'
+    +'<div class="switchrow" style="margin-top:9px"><div class="txt"><b>유료 좌석 추가 (20개 초과 · 10개당 +3,000원)</b>'
+    +'<span>켜면 20개 초과 테이블이 실제로 열리고 추가 요금이 자동 계산됩니다</span></div>'
     +'<button class="switch'+(paid?' on':'')+'" data-act="tablepaid" aria-label="유료 좌석"></button></div>'
     +'</div>';
 }
@@ -22690,7 +22692,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.00', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.01', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

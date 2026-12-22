@@ -776,3 +776,31 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 - **기본 테이블 수 20** (v21.00 추가) — 새 지점·시드·미설정 폴백·`license.maxTables`·가입 신청 기본 테이블 수를 `10` → **`20`** 으로 통일했습니다(`DEFAULT_TABLES=20`, `seed_data.py` 시드 3지점 `'tables': 20`, `app.py` `license_defaults`·`api_tenant_register` 기본값 폴백만 20, `addStore`·`createStoreFromSheet`·`licDefault`/`licOf`·HQ 신청 폼 기본값 20). **이미 저장된 매장의 `tables` 값은 덮어쓰지 않습니다.**
   - ※ 유료 한도·요금 로직의 `10` 은 그대로입니다: `FREE_TABLES=10`, `TABLE_UNIT=10`, `TABLE_FEE=3000`, `tableFeeOf`/`storeFee`/`tablesOf` 클램프(무료 매장은 유료 좌석 켜기 전까지 기존 한도 10개), `tierCardHTML` 요금 안내 문구. 즉 기본값만 20이고, **무료(미유료) 매장에서 실제로 20개 테이블을 쓰려면 관리자 `유료 좌석 추가` 토글을 켜야** 합니다(그때 기존 식으로 20개 → 월 3,000원).
 - appVer `v21.00` (v20.99 기능 모두 보존 · `auth.py`·`render.yaml` 변경 없음 · `app.py` 는 기본 테이블 수 폴백 2줄(10→20)만 변경·보안 훅 무변경 · `ho-auth-client.js` 는 `HOAuth.name()` 읽기 전용 getter + 🔐 버튼 시트 열림 시 숨김만 추가)
+
+## 33. 💳 v21.01 — 기본 3,000원 · 20테이블 요금/한도 반영
+
+- **사용자 확정**: \"기본 유료 3천원 20개\" — 기본 요금은 **월 3,000원에 테이블 20개 포함**, 20개를 넘으면 10개 단위로 **+3,000원**.
+- **요금 계산식 (`index.html`)**
+  - `BASE_TABLES = 20` · `BASE_FEE = 3000` · `FREE_TABLES = 20` · `TABLE_UNIT = 10` · `TABLE_FEE = 3000` · `MAX_TABLES = 60`
+  - `tableFeeOf(n)` = `n<=0 → 0`, 그 밖에는 `BASE_FEE + Math.ceil(Math.max(0, n - BASE_TABLES) / TABLE_UNIT) * TABLE_FEE`
+  - `storeFee(st)` = `tableFeeOf(tablesOf(st.id))` — 실제로 쓰는 테이블 수 기준
+  - `tablesOf(storeId)` — 기본 매장(`paid` 아님)도 `FREE_TABLES=20` 까지 그대로 보인다(예전에는 10개에서 잘렸다). `paid`(유료 좌석 추가)는 **20개 초과** 테이블을 열 때만 필요.
+- **변경 전 / 후 요금·한도**
+
+  | 테이블 수 | 변경 전 | 변경 후 |
+  | --- | --- | --- |
+  | 10개 | 0원(무료) · 화면 10개 | **3,000원** |
+  | 20개 | 3,000원 · 기본 매장은 10개로 잘림 | **3,000원** · 기본 매장도 20개 표시 |
+  | 21개 | 6,000원 | **6,000원** |
+  | 30개 | 6,000원 | **6,000원** |
+  | 31개 | 9,000원 | **9,000원** |
+  | 40개 | 9,000원 | **9,000원** |
+
+- **화면 문구 (`tierCardHTML` · 토스트)**
+  - `기본 3,000원 (20테이블) · 추가 10개당 +3,000원 (20개 3,000원 · 30개 6,000원 · 40개 9,000원)`
+  - 프리셋 버튼 `20 · 30 · 40 · 50`, `유료 좌석 추가 (20개 초과 · 10개당 +3,000원)` 토글
+  - 20개 초과를 `paid` 없이 넣으려 하면 \"기본 20개까지 · 20개 초과는 아래 유료 좌석 추가를 먼저 켜 주세요(10개당 +3,000원)\" 안내
+  - 토글 끔 안내: \"기본 테이블 20개 · 월 3,000원\"
+- **기존 저장값 보존** — 이미 저장된 매장의 `tables` 값(예: 25 · 30)은 그대로 두고, 값이 없거나 시드/신규만 20. `app.py` · `seed_data.py` · `auth.py` · `ho-auth-client.js` · `render.yaml` 변경 없음(v21.00의 기본값 20 폴백 그대로).
+- **검증** — `_t2101.py` (QuickJS 요금표·기본 20개 표시·Playwright 390×844 카운터 20테이블 보드·가로 넘침 0·v21.00 담당자 이력/시트 보호/v20.99 스크롤 고정 무손상), `test_auth.py` 70/70, 스크린샷 `/workspace/hall-order-v2101-preview/v2101-counter-20tables-390.png`.
+- appVer `v21.01` (v21.00 기능 모두 보존 · `app.py`·`auth.py`·`seed_data.py`·`ho-auth-client.js`·`render.yaml` 변경 없음)
