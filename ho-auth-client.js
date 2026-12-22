@@ -3,7 +3,7 @@
    1) 같은 서버·매장 와이파이 서버로 가는 fetch 에 로그인 토큰(Authorization)을 자동으로 붙인다.
    2) 로그인이 필요하면 한 번만 로그인 창을 띄운다(관리자 비밀번호 / 기기 연결 코드 / 최초 설정).
    3) 손님 QR(?qt=…)은 2시간짜리 손님 세션으로 바꿔 쓴다.
-   4) 관리자에게만 🔐 버튼: 기기 목록·해제, 연결 코드, QR 만들기, 비밀번호 변경. */
+   4) 관리자(admin) 계정 + 관리자 화면에서만 🔐 버튼: 기기 목록·해제, 연결 코드, QR 만들기, 비밀번호 변경. */
 (function () {
   'use strict';
   if (window.HOAuth) return;
@@ -37,6 +37,27 @@
     return String(v || '').trim().toUpperCase();
   }
   function tenantOf(url) { return String(url.searchParams.get('tenant') || pageTenant() || '').trim().toUpperCase(); }
+  /* v21.02 · 지금 앱 화면의 역할 — index.html render() 가 body.dataset.role 을 맞추고,
+     paintDevice() 가 body.guest-mode / admin-mode / counter-mode … 클래스를 붙인다.
+     값이 없거나 알 수 없으면 ''(관리자 아님) — 🔐 버튼·보안 관리 패널은 관리자 화면에서만 연다. */
+  function screenRole() {
+    try {
+      var b = document.body; if (!b) return '';
+      var cl = b.classList;
+      if (cl) {
+        if (cl.contains('guest-mode')) return 'guest';
+        if (cl.contains('admin-mode')) return 'admin';
+        if (cl.contains('counter-mode')) return 'counter';
+        if (cl.contains('kitchen-mode')) return 'kitchen';
+        if (cl.contains('orderer-mode')) return 'orderer';
+      }
+      return String((b.dataset && b.dataset.role) || '');
+    } catch (e) { return ''; }
+  }
+  function roleNow() { var r = get(pageTenant()); return (r && r.role) || ''; }
+  function secAllowed() {
+    return roleNow() === 'admin' && screenRole() === 'admin' && !Q.get('guest') && !Q.get('qt');
+  }
   function get(t) {
     var r = loadAll()[t || '_']; if (!r) return null;
     if (r.exp && r.exp * 1000 < Date.now()) return null;
@@ -181,8 +202,11 @@
     }).catch(function () {}).then(function () { pending = null; });
   }
 
-  /* ── 관리자 메뉴(🔐) ── */
+  /* ── 관리자 메뉴(🔐) — v21.02 · 관리자(admin) 계정 + 관리자 화면에서만 연다 ── */
   function adminPanel() {
+    if (roleNow() !== 'admin') return;          /* 일반 서빙·주방·카운터·손님 계정은 우회 호출도 차단 */
+    if (screenRole() !== 'admin') return;       /* 관리자 계정이어도 서빙/주방/카운터 화면에서는 안 열림 */
+    if (Q.get('guest') || Q.get('qt')) return;  /* 손님 QR 화면 차단 */
     var t = pageTenant(), b = el('div', BOX), c = el('div', CARD + ';max-width:460px'); b.appendChild(c);
     function close() { document.body.removeChild(b); }
     function render(devs, code, qrs) {
@@ -243,19 +267,32 @@
     document.body.appendChild(b); load();
   }
 
-  function adminButton() {
-    var rec = get(pageTenant()); if (!rec || rec.role !== 'admin' || Q.get('guest')) return;
-    /* v21.00 · 시트(테이블 상세 · ⚙️ 설정)나 광고가 열려 있으면 왼쪽 아래 🔐 버튼을 숨긴다 —
-       테이블 상세 하단 [금액 나누기] 버튼 위에 살짝 겹쳐 보이던 것(닫으면 제자리에 다시 나온다) */
+  /* v21.02 · 🔐 버튼(#hoSecBtn)은 관리자(admin) 계정 + 관리자 화면일 때만 만들고, 그 밖에는 아예 없앤다.
+     index.html render() 가 화면 역할이 바뀔 때마다 HOAuth.syncSecBtn() 을 부른다. */
+  var secBtn = null;
+  function syncSecBtn() {
     try {
-      if (!document.getElementById('hoSecBtnCss')) {
-        var st = document.createElement('style'); st.id = 'hoSecBtnCss';
-        st.textContent = '#sheetWrap.open ~ #hoSecBtn,#ad.open ~ #hoSecBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}';
-        (document.head || document.documentElement).appendChild(st);
+      if (!secAllowed()) {
+        if (secBtn && secBtn.parentNode) secBtn.parentNode.removeChild(secBtn);
+        var old = document.getElementById('hoSecBtn'); if (old && old.parentNode) old.parentNode.removeChild(old);
+        secBtn = null;
+        return;
       }
+      if (secBtn && secBtn.parentNode && document.body.contains(secBtn)) return;
+      /* v21.00 · 시트(테이블 상세 · ⚙️ 설정)나 광고가 열려 있으면 🔐 버튼을 숨긴다 —
+         테이블 상세 하단 [금액 나누기] 버튼 위에 살짝 겹쳐 보이던 것(닫으면 제자리에 다시 나온다) */
+      try {
+        if (!document.getElementById('hoSecBtnCss')) {
+          var st = document.createElement('style'); st.id = 'hoSecBtnCss';
+          st.textContent = '#sheetWrap.open ~ #hoSecBtn,#ad.open ~ #hoSecBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}';
+          (document.head || document.documentElement).appendChild(st);
+        }
+      } catch (e) {}
+      /* v21.02 · 하단 탭 바(60px) 위로 올려 '주문자' 탭을 가리지 않게 한다 */
+      var b = el('button', 'position:fixed;left:8px;bottom:calc(72px + env(safe-area-inset-bottom,0px));z-index:2147482000;width:38px;height:38px;border-radius:50%;border:1px solid #4a463b;background:#1b1a17;color:#fff;font-size:18px;opacity:.55;cursor:pointer', '🔐');
+      b.id = 'hoSecBtn'; b.title = '보안 관리'; b.setAttribute('aria-label', '보안 관리'); b.onclick = adminPanel;
+      document.body.appendChild(b); secBtn = b;
     } catch (e) {}
-    var b = el('button', 'position:fixed;left:8px;bottom:8px;z-index:2147482000;width:38px;height:38px;border-radius:50%;border:1px solid #4a463b;background:#1b1a17;color:#fff;font-size:18px;opacity:.55;cursor:pointer', '🔐');
-    b.id = 'hoSecBtn'; b.title = '보안 관리'; b.onclick = adminPanel; document.body.appendChild(b);
   }
 
   window.HOAuth = {
@@ -264,11 +301,14 @@
     /* v21.00 · 서버 기기 연결 코드로 정한 이 기기의 이름(예: 동호) — 읽기 전용 */
     name: function () { var r = get(pageTenant()); return (r && r.name) || ''; },
     logout: function () { drop(pageTenant()); location.reload(); },
-    panel: adminPanel
+    panel: adminPanel,
+    /* v21.02 · 화면 역할이 바뀔 때마다 index.html render() 가 불러 🔐 버튼을 맞춘다 */
+    syncSecBtn: syncSecBtn,
+    screenRole: screenRole
   };
   guestBoot();
   document.addEventListener('DOMContentLoaded', function () {
-    adminButton();
+    syncSecBtn();
     if (!Q.get('guest') && !Q.get('qt') && !get(pageTenant())) showLogin();   // 처음 열었을 때 미리 로그인 창
   });
 })();

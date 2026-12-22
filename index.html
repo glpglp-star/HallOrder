@@ -3924,8 +3924,12 @@ body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:
       </details>
 
       <details class="advfold admfold" id="admFoldBackup" data-admfold="backup">
-        <summary><b>💾 백업·보안·연결</b><span class="n">구글 드라이브 자동 백업·복구 · 보안·잠금 · 매출 초기화 · 연결·서버·본사 관리</span><span class="car">▾</span></summary>
+        <summary><b>💾 백업·보안·연결</b><span class="n">구글 드라이브 자동 백업·복구 · 보안·잠금 · 기기 연결·보안 관리 · 매출 초기화 · 연결·서버·본사 관리</span><span class="car">▾</span></summary>
         <div class="advbody">
+          <!-- v21.02 · 관리자 화면 안에서 바로 여는 🔐 기기 연결 · 보안 관리 (관리자 전용 — ho-auth-client.js panel) -->
+          <div class="adminutils" id="adminSecRow" style="justify-content:flex-start;margin:0 0 8px">
+            <button class="btn tiny" data-act="hosec" aria-label="기기 연결 · 보안 관리">🔐 기기 연결 · 보안 관리</button>
+          </div>
           <details class="advfold admfold sub" id="advFoldBk">
             <summary><b>☁️ 백업 · 복구</b><span class="n">구글 드라이브 자동 백업(Apps Script) · 매일 자동 백업 · 이 기기 저장본/lastGood 복구 · JSON 다운로드·복원 · 백업 이력</span><span class="car">▾</span></summary>
             <div class="advbody">
@@ -20343,6 +20347,8 @@ function render(){
   applyLocks();
   paintGuest();
   paintDevice();
+  /* v21.02 · 지금 화면 역할을 body.dataset.role 에 반영 — ho-auth-client.js 의 🔐 보안 관리 버튼은 관리자 화면에서만 보인다 */
+  try{ if(document.body) document.body.dataset.role=ui.role; if(window.HOAuth&&typeof window.HOAuth.syncSecBtn==='function') window.HOAuth.syncSecBtn(); }catch(e){}
   paintStaffGate();
   renderCartbar();
   updateTabCount();
@@ -20412,6 +20418,12 @@ function handleClick(e){
 
   /* v11 · 관리자 서브탭 · ☁️ 클라우드 DB 백업 / 새 폰 복구 */
   if(act==='admintab'){ setAdminTab(v); return; }
+  /* v21.02 · 🔐 기기 연결 · 보안 관리 — 관리자 화면에서만 (ho-auth-client.js 의 panel 도 관리자만 연다) */
+  if(act==='hosec'){
+    if(ui.guest||ui.role!=='admin'||!hoAuthOn()||String(window.HOAuth.role()||'')!=='admin'){ try{ toast('보안 관리는 관리자만 볼 수 있습니다'); }catch(e){} return; }
+    try{ if(window.HOAuth&&typeof window.HOAuth.panel==='function') window.HOAuth.panel(); }catch(e){}
+    return;
+  }
   /* v17 · 최종관리자 안 작은 연결 설정 버튼 */
   if(act==='openpair'){
     try{ if(window.HOS_FB && typeof window.HOS_FB.openPair==='function'){ window.HOS_FB.openPair(); return; } }catch(e){}
@@ -22692,7 +22704,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.01', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.02', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

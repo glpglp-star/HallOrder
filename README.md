@@ -804,3 +804,20 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 - **기존 저장값 보존** — 이미 저장된 매장의 `tables` 값(예: 25 · 30)은 그대로 두고, 값이 없거나 시드/신규만 20. `app.py` · `seed_data.py` · `auth.py` · `ho-auth-client.js` · `render.yaml` 변경 없음(v21.00의 기본값 20 폴백 그대로).
 - **검증** — `_t2101.py` (QuickJS 요금표·기본 20개 표시·Playwright 390×844 카운터 20테이블 보드·가로 넘침 0·v21.00 담당자 이력/시트 보호/v20.99 스크롤 고정 무손상), `test_auth.py` 70/70, 스크린샷 `/workspace/hall-order-v2101-preview/v2101-counter-20tables-390.png`.
 - appVer `v21.01` (v21.00 기능 모두 보존 · `app.py`·`auth.py`·`seed_data.py`·`ho-auth-client.js`·`render.yaml` 변경 없음)
+
+## 34. 🔐 v21.02 — 🔐 보안 관리 버튼 · 패널 관리자(admin) 전용
+
+- **사용자 요청**: "보안관리는 관리자만 볼수있게해줘 일반 서빙이 뉴르면 안되지"
+- **`ho-auth-client.js`**
+  - `#hoSecBtn`(🔐 버튼)은 **`HOAuth.role() === 'admin'` 이고 지금 화면이 관리자(`screenRole() === 'admin'`)일 때만** 만든다. 서빙(`orderer`)·주방(`kitchen`)·카운터(`counter`)·손님(`guest`) 화면에서는 버튼을 아예 제거한다(`syncSecBtn()`).
+  - 화면 역할은 `index.html` `render()` 가 맞추는 `document.body.dataset.role = ui.role` 과 `paintDevice()` 의 `admin-mode`·`orderer-mode`·`kitchen-mode`·`counter-mode`·`guest-mode` 클래스를 함께 본다(`screenRole()`).
+  - `HOAuth.panel()`(= `adminPanel`) 입구에도 `roleNow() !== 'admin'` · `screenRole() !== 'admin'` · 손님 QR(`guest`/`qt`) 가드를 넣어, 콘솔에서 직접 불러도 관리자 계정 + 관리자 화면이 아니면 열리지 않는다(이중 차단).
+  - 🔐 버튼은 하단 탭 바(60px) 위 `bottom:calc(72px + env(safe-area-inset-bottom,0px))` 로 올려 `주문자` 탭을 가리지 않는다. v21.00 의 시트 열림 시 숨김 CSS(`#sheetWrap.open ~ #hoSecBtn`)는 그대로.
+  - `HOAuth.syncSecBtn()` · `HOAuth.screenRole()` 공개.
+- **`index.html`**
+  - `render()` 에서 `document.body.dataset.role = ui.role` + `HOAuth.syncSecBtn()` 호출 → 탭을 바꿀 때(`setRole`) 🔐 버튼이 즉시 사라지거나 나타난다.
+  - 최종관리자 → `💾 백업·보안·연결` 맨 위에 **`🔐 기기 연결 · 보안 관리`** 버튼(`data-act="hosec"`) 추가 — `ui.role === 'admin'` + `HOAuth.role() === 'admin'` 일 때만 `HOAuth.panel()` 을 연다. 서빙·주방·카운터·손님 화면에는 나오지 않는다.
+  - `appVer = 'v21.02'`.
+- **서버 권한 확인 (`auth.py` 변경 없음)** — 보안 관리 API `/api/auth/devices` · `/api/auth/devices/revoke` · `/api/auth/pair-code` · `/api/auth/password` · `/api/auth/qr-token` · `/api/auth/qr-rotate` 는 `POLICY` 에 없어 기본값 `DEFAULT_ROLES = ADMIN` 으로 `admin` 토큰만 허용한다(비관리자 토큰 403).
+- **검증** — `_t2102.py`(정적 구조 · 서버 403 확인 · Playwright 390×844: orderer/kitchen/counter 토큰은 🔐 없음·`HOAuth.panel()` 미오픈, admin 토큰도 서빙/주방/카운터 화면에서는 숨김·관리자 화면에서만 표시·`🔐 기기 연결 · 보안 관리` 버튼으로 열림, 가로 넘침 0·탭 바 겹침 없음) · `test_auth.py` 70/70 · 스크린샷 `/workspace/hall-order-v2102-preview/v2102-orderer-no-lock-390.png` · `/workspace/hall-order-v2102-preview/v2102-admin-lock-390.png`.
+- appVer `v21.02` (v21.01 기능 모두 보존 · `app.py`·`auth.py`·`seed_data.py`·`render.yaml` 변경 없음 · `ho-auth-client.js`·`index.html`·`README.md` 변경)
