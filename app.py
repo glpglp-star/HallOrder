@@ -604,8 +604,18 @@ def _is_guest_req():
 
 
 def _guest_meta_hide(rows):
-    """손님 응답에서 meta id='pins'(관리자·카운터 PIN 동기화 레코드)를 뺀다."""
-    return [r for r in rows if str((r or {}).get("id") or "") != "pins"]
+    """손님 응답에서 meta id='pins'(관리자·카운터 PIN)와 선결제 고객(kind:'prepaid' — 이름·연락처·잔액)을 뺀다.
+
+    v20.96 · 손님 QR 은 매장·메뉴·주문만 보면 된다 — 선결제 고객 명단은 손님에게 내려가지 않는다."""
+    out = []
+    for r in rows:
+        if isinstance(r, dict):
+            if str(r.get("id") or "") == "pins":
+                continue
+            if str(r.get("kind") or "") == "prepaid":
+                continue
+        out.append(r)
+    return out
 
 
 def snapshot(c, since=None, guest=False):
@@ -1277,6 +1287,62 @@ def _pins_merge(cur, new):
     return out
 
 
+def _prepaid_merge(cur, new):
+    """v20.96 · 선결제 고객 레코드(meta kind='prepaid') 합치기.
+
+    두 기기가 각자 다른 충전·차감을 올려도 이력이 덮어써져 사라지지 않도록 history 를 합집합으로 모으고
+    잔액(balance)을 이력에서 다시 계산한다(충전 합 − 차감 합). 이력이 없으면 지금처럼 새 값을 그대로 쓴다.
+    """
+    cur = cur if isinstance(cur, dict) else {}
+    new = new if isinstance(new, dict) else {}
+
+    def _t(x):
+        return str((x or {}).get("updatedAt") or (x or {}).get("createdAt") or "")
+
+    base = new if _t(new) >= _t(cur) else cur
+    other = cur if base is new else new
+    out = dict(base)
+    for fld in ("name", "phone", "memo", "storeId", "createdAt"):
+        if not out.get(fld) and other.get(fld):
+            out[fld] = other.get(fld)
+    out["id"] = str(new.get("id") or cur.get("id") or out.get("id") or "")
+    out["kind"] = "prepaid"
+
+    def _hk(h):
+        try:
+            amt = int(h.get("amount") or 0)
+        except (TypeError, ValueError):
+            amt = 0
+        return (str(h.get("at") or ""), str(h.get("type") or ""), amt,
+                str(h.get("settleId") or ""), str(h.get("table") or ""))
+
+    hist = {}
+    for src in (cur.get("history") or [], new.get("history") or []):
+        if not isinstance(src, list):
+            continue
+        for h in src:
+            if isinstance(h, dict) and h.get("at"):
+                k = _hk(h)
+                if k not in hist:
+                    hist[k] = dict(h)
+    if hist:
+        lst = sorted(hist.values(), key=lambda h: str(h.get("at") or ""))
+        bal = 0
+        for h in lst:
+            try:
+                amt = int(h.get("amount") or 0)
+            except (TypeError, ValueError):
+                amt = 0
+            if str(h.get("type") or "") == "use":
+                bal -= amt
+            else:
+                bal += amt
+            h["balanceAfter"] = bal
+        out["history"] = lst
+        out["balance"] = bal
+    return out
+
+
 def merge_meta(c, rec):
     """주문번호 진행값은 뒤로 가지 않게(여러 기기가 동시에 올려도 안전하게) 합친다.
 
@@ -1300,6 +1366,9 @@ def merge_meta(c, rec):
     # v20.87 · 관리자·카운터 PIN(meta id='pins') — updatedAt 이 더 늦은 쪽이 이기고, 예전 admin/counter 키도 살린다
     if str(rec.get("id") or "") == "pins":
         out = _pins_merge(cur if isinstance(cur, dict) else {}, out)
+    # v20.96 · 선결제 고객(meta kind='prepaid') — history 합집합·잔액 재계산으로 충전/차감 이력이 사라지지 않게
+    if str(out.get("kind") or rec.get("kind") or "") == "prepaid":
+        out = _prepaid_merge(cur if isinstance(cur, dict) else {}, out)
     return out
 
 
@@ -2226,6 +2295,9 @@ def api_push():
             # v20.87 · 손님 QR 요청(guest=1)은 PIN 동기화 레코드를 올리거나 지우지 못한다
             if guest and kind == "meta" and eid == "pins":
                 continue
+            # v20.96 · 손님 QR 은 선결제 고객 레코드(kind:'prepaid')도 올리거나 덮어쓰지 못한다
+            if guest and kind == "meta" and isinstance(obj, dict) and str(obj.get("kind") or "") == "prepaid":
+                continue
             op = str(ch.get("op") or "set").lower()
             if op in ("del", "delete", "rm"):
                 drop(c, kind, eid, rev)
@@ -2591,13 +2663,17 @@ def build_backup(c, schedule=None):
         schedule = backup_schedule(c)
     app_pub = app_settings_public(c)   # v20.88 · 모든 비기밀 설정(메뉴 음성 말투 · 화면/버튼/볼륨 · 직원 메뉴판)
     schedule_public = backup_settings_public(schedule, app_pub)   # v20.87~88 · gdriveUrl/gdriveOn + app(보안 키 토큰은 제외)
+    counts = dict((k, len(v)) for k, v in data.items())
+    # v20.96 · 선결제 고객(meta kind:'prepaid') · 외상 정산(settles[].credit) 건수도 함께 센다 — 백업 화면·이력 표시용
+    counts["prepaids"] = sum(1 for m in data.get("meta", []) if isinstance(m, dict) and m.get("kind") == "prepaid")
+    counts["credits"] = sum(1 for s in data.get("settles", []) if isinstance(s, dict) and isinstance(s.get("credit"), dict))
     return {
         "version": BACKUP_VERSION,
         "app": "hall-order-saas",
         "created_at_iso": now_iso(),
         "rev": get_rev(c),
         "seeded": seeded(c),
-        "counts": dict((k, len(v)) for k, v in data.items()),
+        "counts": counts,
         "data": data,
         "blobs": blobs,
         "billing": billing_events_list(c, BILLING_KEEP),

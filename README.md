@@ -653,3 +653,19 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - `deviceSettingsCardHTML(mode, flat)` 에 `flat` 인자를 더해 접힘 카드 안에서는 중복 머리글 없이 `ds-flat` 로 담습니다(최종관리자 카드는 그대로).
 - **앞으로 만드는 앱 기본 규칙**: ① 설정·토글을 누를 때 스크롤 위치 고정(`ΔscrollTop = 0` — `overflow-anchor:none` + snap/restore + 가능하면 제자리 갱신) ② 설정 섹션은 접힘 카드(기본 닫힘)로 정리하고 열어 둔 섹션은 내부 조작 후에도 유지.
 - appVer `v20.95` (v20.94 기능 모두 보존)
+
+## 28. 🔄 v20.96 — 메인 서버 기준 통일(공용=서버 우선 / 개인=기기 유지) · 선결제·외상 백업 전수 점검 · 💾 홀서빙-디비 파일 저장·불러오기 통일 · 🔔 서빙 헤더 알림 탭
+
+- **원인** — 기기마다 저장 내용이 달라 보인 이유: ① 서버에서 `app_settings`(메뉴 음성 말투·테이블 호출어)를 받아도 `BK.appSettings`에 담기만 하고 기기 로컬에 반영하지 않았다. ② 이 기기의 구글 드라이브 URL 미러(`hos.gdriveUrl`)가 서버 주소와 묶여 있지 않아 다른 서버로 옮겨도 따라갔다. ③ 예전 배열 캐시(`hos.menu`)가 남아 서버 메뉴와 섞일 수 있었다.
+- **메인 서버 통일(모든 기기 동일 · 서버 응답이 무조건 우선)** — 지점(`stores`)·메뉴(`menus`)·카테고리·옵션·주문(`orders`)·추가(`extras`)·정산(`settles`)·`meta`(PIN·기기 명단·본사 계정·**선결제 고객**)·`menuVoice`(메뉴 음성 말투)·`tableVoiceSuffix`(테이블 호출어)·백업 스케줄(`on/time/target/gdriveUrl/gdriveOn`).
+  - `bkApplyServerAppSettings(app)` — `bkLoad()`·스케줄 저장 응답에서 받은 `app_settings` 중 **공용 항목(`menuVoice`·`tableVoiceSuffix`)만** 기기 로컬에 자동 반영한다(`SYNC.applying` 로 서버로 되돌려 올리지 않음). 부팅(`svrBootFetch`) 직후에도 `bkLoad(true)` 로 한 번 받아 온다.
+  - `bkApplyRestoredAppSettings()` — 백업 파일을 **직접 복원**할 때만 모든 설정을 적용하되, 그동안 서버로 다시 올리지 않게 가드(되돌림 루프 방지).
+- **기기별 개별 유지(서버가 절대 덮어쓰지 않음)** — `hos.screenSize` · `hos.uiBtnScale` · `hos.kitchenVol` · `hos.hallAlert.*` · `hos.hallAlertOff.*` · `hos.ctShowZero` · `hos.staffName` · `hos.staffPhone` · `hos.smenu.v1.*`.
+- **기기 간 섞임 차단** — `bkServerKey()` = `주소(origin)|매장(tenant)`. 구글 드라이브 미러에 `hos.gdriveUrl.srv` 로 소유 서버를 적어, **다른 서버의 미러는 읽지도 재동기화하지도 않는다**(같은 서버 SQLite 초기화 뒤 자동 복원은 그대로). 서버 전체 응답(`d.full`)마다 `bkOnFullServerSync()` 가 서버 변경을 감지해 이전 서버의 미러·화면 상태를 지우고 `hos.menu` 레거시 캐시를 정리한다. 그 밖의 공용 캐시(`hos.store.* · hos.mitem.* · hos.order.* · hos.extra.* · hos.settle.* · hos.meta.*`)는 이미 `svrApply(full)` 이 서버 응답으로 통째 교체하며, 아직 못 올린 대기 큐(`SYNC.queue`)는 건드리지 않는다.
+- **선결제·외상 백업 전수 점검**
+  - 선결제 고객 = `meta` 레코드(`kind:'prepaid'` · `호스 메타 id 'pre…'`: 이름·연락처·잔액·`history`(충전/차감)·`updatedAt`), 차감 내역 = `settles[].prepaid`(+`shortPay`), 외상 = `settles[].credit`. **서버 백업(`/api/backup`·자동 스냅샷·구글 드라이브 전송)·기기 저장본·로컬 스냅샷 모두 같은 `data` 구조로 전부 포함**되고 `/api/restore` 로 그대로 복원된다.
+  - 보완: ① `app.py _prepaid_merge()` — 두 기기가 각자 충전·차감을 올려도 `history` 를 합집합으로 모으고 잔액을 다시 계산해 **이력이 덮어써져 사라지지 않는다**. ② `build_backup` `counts` 에 `prepaids`(선결제 고객 수)·`credits`(외상 정산 수) 추가, 화면 건수 표시(`bkCountsText`)에 `· 선결제 N명 · 외상 M건` 표시. ③ 손님 QR(`guest=1`) 응답·쓰기에서 선결제 고객 레코드를 뺀다(이름·연락처·잔액 비노출).
+- **💾 홀서빙-디비 — 기기 저장·파일 불러오기 위치 통일** — 관리자 백업 화면 ② 카드에 `💾 기기 저장 · 지금 DB 백업 다운로드`(`backupnow`)와 `📂 파일 불러오기 (복원)`(`bkpickfile`)를 **같은 카드·같은 줄**에 나란히 두었다. PC 크롬·엣지(File System Access API)에서는 `showSaveFilePicker` / `showOpenFilePicker` 모두 `id:'hallorder-backup'`, `startIn:'downloads'` 로 열어 **한 번 고른 `홀서빙-디비` 폴더를 함께 기억**한다(미지원 폰·웹뷰는 `<a download>` + `<input type=file>` 폴백). 기본 파일명은 `홀서빙-디비-YYYY-MM-DD_HHMM.json`(기기 자동 `홀서빙-디비-기기자동-…`), 복원은 파일 이름과 상관없이 `.json` 이면 읽는다. 웹페이지는 브라우저 허락 없이 폴더를 만들 수 없어 폴더는 한 번 직접 고른다. 구글 드라이브 Apps Script `FOLDER_NAME` 은 기존 배포본 호환을 위해 `HallOrder-백업` 그대로.
+- **🔔 서빙 헤더 알림 탭** — 서빙(`#v-orderer`) 상단의 `⚙️ 설정` 바로 옆에 `🔔 알림` 칩(`data-act="staffalerts"`)을 추가했다. 누르면 **주방 제외 메뉴 알림**(전체 ON/OFF + 메뉴별 받을지)을 시트로 바로 열어 선택한다. 저장값은 ⚙️ 설정 안의 `stf-hall` 카드와 **같은 `hos.hallAlert.orderer` / `hos.hallAlertOff.orderer`** 를 쓰고(중복 저장 없음), 꺼진 메뉴가 있으면 `🔔 알림 N`, 전체 OFF 면 `🔕 알림` 으로 표시한다. 토글은 카드 제자리 교체(`paintHallAlertCard`)로 `ΔscrollTop = 0`.
+- **스크롤 고정** — `bkPaint()` 가 다시 그리기 전의 `window.scrollY` 를 기억해 즉시 + `requestAnimationFrame` 으로 되돌린다(관리자 백업 화면 토글·파일 선택 확인창에서도 ΔscrollTop = 0).
+- appVer `v20.96` (v20.95 기능 모두 보존)
