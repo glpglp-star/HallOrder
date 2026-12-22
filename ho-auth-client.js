@@ -245,13 +245,24 @@
 
   function adminButton() {
     var rec = get(pageTenant()); if (!rec || rec.role !== 'admin' || Q.get('guest')) return;
+    /* v21.00 · 시트(테이블 상세 · ⚙️ 설정)나 광고가 열려 있으면 왼쪽 아래 🔐 버튼을 숨긴다 —
+       테이블 상세 하단 [금액 나누기] 버튼 위에 살짝 겹쳐 보이던 것(닫으면 제자리에 다시 나온다) */
+    try {
+      if (!document.getElementById('hoSecBtnCss')) {
+        var st = document.createElement('style'); st.id = 'hoSecBtnCss';
+        st.textContent = '#sheetWrap.open ~ #hoSecBtn,#ad.open ~ #hoSecBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important}';
+        (document.head || document.documentElement).appendChild(st);
+      }
+    } catch (e) {}
     var b = el('button', 'position:fixed;left:8px;bottom:8px;z-index:2147482000;width:38px;height:38px;border-radius:50%;border:1px solid #4a463b;background:#1b1a17;color:#fff;font-size:18px;opacity:.55;cursor:pointer', '🔐');
-    b.title = '보안 관리'; b.onclick = adminPanel; document.body.appendChild(b);
+    b.id = 'hoSecBtn'; b.title = '보안 관리'; b.onclick = adminPanel; document.body.appendChild(b);
   }
 
   window.HOAuth = {
     token: function () { var r = get(pageTenant()); return r && r.token; },
     role: function () { var r = get(pageTenant()); return r && r.role; },
+    /* v21.00 · 서버 기기 연결 코드로 정한 이 기기의 이름(예: 동호) — 읽기 전용 */
+    name: function () { var r = get(pageTenant()); return (r && r.name) || ''; },
     logout: function () { drop(pageTenant()); location.reload(); },
     panel: adminPanel
   };

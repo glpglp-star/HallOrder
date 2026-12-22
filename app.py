@@ -756,9 +756,9 @@ def license_defaults(st):
     except (TypeError, ValueError):
         fee_year = 0
     try:
-        tables = int(st.get("tables") or 10)
+        tables = int(st.get("tables") or 20)   # v21.00 · 기본 테이블 수 20 (저장된 tables 값이 있으면 그대로)
     except (TypeError, ValueError):
-        tables = 10
+        tables = 20
     sid = str(st.get("id") or "")
     return {
         "status": "approved",
@@ -3307,9 +3307,9 @@ def api_tenant_register():
     phone = str(d.get("ownerPhone") or "").strip()
     deposit = str(d.get("depositName") or "").strip() or owner or name
     try:
-        tables = int(d.get("requestedTables") or 10)
+        tables = int(d.get("requestedTables") or 20)   # v21.00 · 가입 신청 기본 테이블 수 20
     except (TypeError, ValueError):
-        tables = 10
+        tables = 20
     tables = max(1, min(60, tables))
     try:
         fee = int(d.get("monthlyFee") or DEFAULT_LICENSE_FEE)

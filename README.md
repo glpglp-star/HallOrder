@@ -750,3 +750,29 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - `body` · `#v-orderer` · `#v-kitchen` · `#v-counter` · `#v-admin` · `#sheet` · `#sheetContent` 에 `overflow-anchor:none` 적용. `.vin`(`viewin`) 애니메이션은 탭 전환(`setRole`)에서만 붙고 폴링 재그리기에서는 재부착되지 않습니다.
   - 시트가 열려 있는 동안 폴링은 `SYNC.need` 로 미뤄 두고, 시트를 닫을 때 `bgRender()` 경로로 반영합니다(시트 스크롤·배경 스크롤 그대로).
 - appVer `v20.99` (v20.98 기능 모두 보존 · `app.py`·`auth.py`·`ho-auth-client.js` 변경 없음)
+
+## 32. 👤 v21.00 — 담당자 이름(카운터 · 동호) 결제·정산·추가·조정 이력 + 🔐 버튼 위치 + ⚙️ 설정 팝업 1분마다 닫힘 수정
+
+- **사용자 요청**: "서버에서 이름을 동호로 정했으면 카운터결재도 할수있으니 카운터 동호 이력이 있으면 좋겠어"
+- **담당자 이름 해석 — `activeStaffName()` (한 곳 기준)**
+  1. **서버 기기 이름** — `ho-auth-client.js` 의 `HOAuth.name()` (기기 연결 코드로 정한 이름 예: `동호`). `ho-auth-client.js` 에는 읽기 전용 getter 한 줄만 추가했습니다(인증·401·토큰 로직 무변경). 기본값 `PC` · `핸드폰` · `태블릿` 은 사람 이름이 아니므로 다음 순위를 봅니다.
+  2. **이 기기 직원 닉네임** — `staffNickname()` (`hos.staffName` · 직원 기기 등록 이름)
+  3. 서버 이름이 기본값뿐이면 그 이름, 없으면 빈 값 — 손님 화면(`ui.guest`)에는 절대 붙이지 않습니다.
+  - `staffAttach()`(오더) · `ctStaffBtnHTML` · `staffLineHTML` · `staffBarHTML` 이 같은 우선순위를 씁니다. 기존 화면의 `서빙 주문` · `주방 추가` · `카운터 입력` · `음성 주문` · `QR 주문` 출처 배지(v20.99)는 그대로입니다.
+- **기록 저장 (서버 동기화·기기 백업에 자동 포함 — `S.settles`/`S.extras`/`S.orders`/`cadj(meta)` JSON 필드 추가만)**
+  - **결제·정산(`settle`)** — `doSettle`(카드·현금·이체·외상·선결제 차감) · `payPartAmount`(나눠 결제) · `saveSettle`(수정): `settledByName`(예: `동호`) · `settledByRole`(`counter`/`admin` 등 `ui.role`) · `staffName`(비어 있을 때만) · `staffPhone`(비어 있을 때만). 수정 시 `editedByName` · `editedByRole`.
+  - **카운터 추가(`extra`)** — `addExtra`: `staffName` · `staffPhone` (같은 줄에 더할 때도 최근 담당자로 갱신)
+  - **카운터 수량 조정(`counterAdjLog[]`)** — `counterAdjustOrder` · 오더 수정(`oedSave`): `byName` · `byRole`. 정산 시 `counterAdj.log` 로 복사되고, 카운터 조정 기록(`cadj`, meta)에도 `byName` · `byRole` 이 자동으로 남습니다(`cadjRecord`).
+- **화면 표시**
+  - 카운터 → **`계산완료` 탭 카드**: `👤 카운터 · 동호` 배지(`.rowwhen.byline`, `data-by="동호"`). 예전 기록에 이름이 없으면 생략.
+  - **정산 수정 시트(상세)**: 머리줄 + `👤 카운터 · 동호 정산` 줄(`#settleByLine`), 수정한 사람 `editedByName` 표시. 카운터 조정 기록 줄에도 `👤 동호`.
+  - **`오늘 카운터 조정` 시트(`cadjSheetHTML`)**: 모든 추가·조정 줄의 출처 칸 아래 `👤 동호`(`.cj-by`). 예전 기록에 이름이 없으면 생략.
+  - **카운터 테이블 상세 `카운터 추가` 줄**: `추가 HH:MM:SS · 👤 동호` 짧게 표기(390px 가로 넘침 0).
+  - **최종관리자 → 👥 직원·기록 → `오늘 마감 요약 · 직원별 주문 실적`(`#staffStatsCard`)**: 기존 주문 실적 표 아래에 **`💳 카운터 결제·정산 실적`(담당자별 결제 건수·금액)** 표(`#staffPayTbl`, `staffStatsFor().payRows/payCount/payAmount`)를 추가했습니다. 기존 주문 표(`#staffStatsTbl`)·접기/펼치기(`ΔscrollTop = 0`)·비중 계산은 그대로입니다.
+- **🔐 자물쇠 버튼 위치 (`ho-auth-client.js`)** — 관리자 🔐 버튼(`#hoSecBtn`)이 시트(`#sheetWrap.open`)·광고(`#ad.open`)가 열려 있는 동안 숨겨집니다(CSS 형제 선택자). 테이블 상세 하단 **`금액 나누기`** 버튼 위에 겹쳐 보이던 문제를 없앴고, 시트를 닫으면 제자리(왼쪽 아래)에 다시 나옵니다.
+- **⚙️ 설정 팝업이 1분마다 깜박이며 닫히던 원인 수정 (크롬)**
+  - **원인**: `window` 의 `storage` 이벤트 처리(다른 탭이 같은 주소의 `localStorage` 를 바꿀 때 옴)가 `hos.*` 키가 바뀌면 무조건 `closeSheet()` 를 불렀습니다. 그런데 부팅 때 걸어 둔 **60초 타이머 `deviceBackupNow('auto')`** 가 매분 `hos.deviceBackup.<매장>` 스냅샷을 `localStorage` 에 저장합니다. 크롬에서 같은 주소(HallOrder)를 **탭 2개 이상** 띄워 두면(또는 백그라운드 탭이 1분 단위로 깨어나면) 다른 탭의 그 저장이 `storage` 이벤트로 이 탭에 도착해 → `load(); closeSheet(); bgRender();` → 열려 있던 ⚙️ 설정 팝업이 닫히고 깜박였습니다. (같은 탭 안에서는 어떤 타이머도 `closeSheet()` 를 부르지 않습니다 — 2.5초 폴링 `svrRepaint` 는 이미 `SYNC.need` 로 미룸, 30초 `bizAlertCheck`·45초 `renderKitchen` 도 시트를 건드리지 않음.)
+  - **수정**: `storage` 처리에서 ① 백업·기기 메타 키(`hos.deviceBackup*` · `hos.deviceBackupGood*` · `hos.backup.*` · `hos.seenVer` · `hos.ui.v1` · `hos.fb.*`)는 무시, ② 자료 키라도 시트가 열려 있으면(`bgSheetOpen()`) **닫지 않고** `SYNC.need=true` 로 미뤄 두었다가 시트를 닫을 때 `closeSheet()` 의 `bgRender()` 로 반영합니다. `bgSheetOpen()` 도우미 추가.
+- **기본 테이블 수 20** (v21.00 추가) — 새 지점·시드·미설정 폴백·`license.maxTables`·가입 신청 기본 테이블 수를 `10` → **`20`** 으로 통일했습니다(`DEFAULT_TABLES=20`, `seed_data.py` 시드 3지점 `'tables': 20`, `app.py` `license_defaults`·`api_tenant_register` 기본값 폴백만 20, `addStore`·`createStoreFromSheet`·`licDefault`/`licOf`·HQ 신청 폼 기본값 20). **이미 저장된 매장의 `tables` 값은 덮어쓰지 않습니다.**
+  - ※ 유료 한도·요금 로직의 `10` 은 그대로입니다: `FREE_TABLES=10`, `TABLE_UNIT=10`, `TABLE_FEE=3000`, `tableFeeOf`/`storeFee`/`tablesOf` 클램프(무료 매장은 유료 좌석 켜기 전까지 기존 한도 10개), `tierCardHTML` 요금 안내 문구. 즉 기본값만 20이고, **무료(미유료) 매장에서 실제로 20개 테이블을 쓰려면 관리자 `유료 좌석 추가` 토글을 켜야** 합니다(그때 기존 식으로 20개 → 월 3,000원).
+- appVer `v21.00` (v20.99 기능 모두 보존 · `auth.py`·`render.yaml` 변경 없음 · `app.py` 는 기본 테이블 수 폴백 2줄(10→20)만 변경·보안 훅 무변경 · `ho-auth-client.js` 는 `HOAuth.name()` 읽기 전용 getter + 🔐 버튼 시트 열림 시 숨김만 추가)
