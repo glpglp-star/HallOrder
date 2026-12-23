@@ -9081,7 +9081,12 @@ var VOICE_UNIT='(?:개|그릇|인분|병|잔|캔|컵|접시|장|인)?';
 /* 말 끝에 붙은 수량과 조사를 떼어 낸다 — "물하나"→"물", "장한개"→"장", "된장찌개는"→"된장찌개" */
 function voiceRunQty(s){
   var m=String(s||'').match(new RegExp(VOICE_NUM+'\\s*'+VOICE_UNIT+'\\s*$'));
-  if(!m) return 0;
+  if(!m){
+    /* v21.03 후보 · '이인분' 같은 한자어 수 인분 */
+    var ms=String(s||'').match(/([일이삼사오육칠팔구])\s*인분\s*$/);
+    if(ms) return ({'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9})[ms[1]]||0;
+    return 0;
+  }
   return kNum(m[1])||0;
 }
 function voiceStripTail(s){
@@ -9091,6 +9096,8 @@ function voiceStripTail(s){
     /* 괄호는 메뉴 이름의 일부다 — '흑돼지생고기(350g)' 의 ')' 를 떼지 않는다 */
     cur=cur.replace(/^[\s,.!?~'"“”‘’\[\]]+|[\s,.!?~'"“”‘’\[\]]+$/g,'');
     cur=cur.replace(new RegExp(VOICE_NUM+'\\s*'+VOICE_UNIT+'$'),'');
+    /* v21.03 후보 · '삼겹살이인분' → '삼겹살' */
+    cur=cur.replace(/[일이삼사오육칠팔구]\s*인분$/,'');
     cur=cur.replace(/(은|는|이|가|을|를|에|랑|하고|과|와|도|만|요)$/,'');
     if(cur===before) break;
   }
@@ -9127,6 +9134,46 @@ function voicePick(cands,base,names){
   });
   return best||cands[0];
 }
+/* v21.03 후보 · 시끄러운 홀에서 자주 나는 받침·발음 오인식 보정 — 보정한 말이 실제 메뉴(voicePool)에 있을 때만 잡힌다 */
+var VOICE_FIX={
+  '삼겹쌀':'삼겹살','목쌀':'목살','항정쌀':'항정살',
+  '된찌':'된장찌개','된찌개':'된장찌개','김찌':'김치찌개','김찌개':'김치찌개',
+  '물냉':'물냉면','비냉':'비빔냉면',
+  '공기밥':'공깃밥','공깃밥':'공기밥',
+  '사이타':'사이다','코라':'콜라'
+};
+function voiceFixWord(s){
+  s=String(s||'');
+  if(VOICE_FIX[s]) return VOICE_FIX[s];
+  /* '…쌀'로 들린 받침(삼겹쌀·목쌀·항정쌀) → '…살' */
+  if(s.length>=2&&/쌀$/.test(s)) return s.slice(0,-1)+'살';
+  return s;
+}
+/* v21.03 후보 · 띄어쓰기 무시 매칭 — STT가 '삼 겹 살'·'된장 찌개'처럼 공백을 쪼개도
+   원본 문자열 구간(at·len)을 그대로 가려 낼 수 있게 찾는다. masked·protect 자리는 건너뛰지 않는다. */
+function voiceFindNoSpace(rest, needle, masked, protect){
+  if(!rest||!needle) return null;
+  function blocked(a,len){
+    for(var i=a;i<a+len;i++){ if((masked&&masked[i])||(protect&&protect[i])) return true; }
+    return false;
+  }
+  var i=rest.indexOf(needle);
+  if(i>=0&&!blocked(i,needle.length)) return {at:i, len:needle.length};
+  var nc=String(needle).replace(/\s+/g,'');
+  if(!nc) return null;
+  var pos=[], cc='';
+  for(i=0;i<rest.length;i++){
+    var ch=rest.charAt(i);
+    if(!/\s/.test(ch)){ pos.push(i); cc+=ch; }
+  }
+  var ci=cc.indexOf(nc);
+  while(ci>=0){
+    var at=pos[ci], last=pos[ci+nc.length-1];
+    if(!blocked(at, last-at+1)) return {at:at, len:last-at+1};
+    ci=cc.indexOf(nc, ci+1);
+  }
+  return null;
+}
 /* 음성 주문에서 손님·직원이 쓰는 메뉴 후보 — 카운터 전용 메뉴는 빼고 찾는다 */
 function voicePool(){
   /* v20.97 · 카운터 전용(vis==='counter') 메뉴는 음성 주문 후보에서도 뺀다 — 전부 카운터 전용이어도 몰래 되돌리지 않음 */
@@ -9136,7 +9183,18 @@ function parseVoice(text){
   var out=[], t=' '+String(text).replace(/\s+/g,' ')+' ';
   var chars=t.split('');
   var qtyRe=new RegExp('^\\s*(?:[을를이가은는]\\s*)?'+VOICE_NUM+'\\s*'+VOICE_UNIT);
-  function mask(at,len){ for(var i=at;i<at+len&&i<chars.length;i++) chars[i]=' '; }
+  var masked=[];
+  function mask(at,len){ for(var i=at;i<at+len&&i<chars.length;i++){ chars[i]=' '; masked[i]=1; } }
+  /* v21.03 후보 · 수량 읽기 — 기존 qtyRe 그대로 + '이인분' 같은 한자어 수 인분 보정 */
+  var SINO_NUM={'일':1,'이':2,'삼':3,'사':4,'오':5,'육':6,'칠':7,'팔':8,'구':9};
+  function qtyOf(s){
+    s=String(s||'');
+    var mt=s.match(qtyRe);
+    if(mt){ var v=kNum(mt[1]); if(v) return v; }
+    var ms=s.match(/^\s*([일이삼사오육칠팔구])\s*인분/);
+    if(ms&&SINO_NUM[ms[1]]) return SINO_NUM[ms[1]];
+    return 0;
+  }
   function put(m,qty){
     qty=qty>0?qty:1;
     var found=null;
@@ -9145,6 +9203,22 @@ function parseVoice(text){
   }
   /* ⓪ v17 · 메뉴별 평소 말투 별칭(aliases)을 최우선 매칭 — 긴 별칭부터 (v20.97 · 카운터 전용 메뉴 제외) */
   var vpool=voicePool();
+  /* v21.03 후보 · 공백 무시 매칭에서 별칭이 정식 메뉴명을 갉아먹지 않게(예: 별칭 '생고기'가
+     '흑돼지생고기(350g)' 안에서 먼저 잡히는 것) 정식 이름이 차지한 구간을 보호한다 */
+  var protect=[];
+  (function(){
+    var baseT=chars.join(''), pos=[], cc='';
+    for(var i=0;i<baseT.length;i++){ var ch=baseT.charAt(i); if(!/\s/.test(ch)){ pos.push(i); cc+=ch; } }
+    vpool.forEach(function(m){
+      var nm=String(m.name||'').replace(/\s+/g,''); if(nm.length<2) return;
+      var ci=cc.indexOf(nm);
+      while(ci>=0){
+        var at=pos[ci], last=pos[ci+nm.length-1];
+        for(var k=at;k<=last;k++) protect[k]=1;
+        ci=cc.indexOf(nm, ci+1);
+      }
+    });
+  })();
   var aliasAll=[];
   vpool.forEach(function(m){
     if(!m||!m.name) return;
@@ -9155,13 +9229,14 @@ function parseVoice(text){
   aliasAll.forEach(function(al){
     for(var ag=0;ag<8;ag++){
       var restA=chars.join('');
-      var idxA=restA.indexOf(al.s);
-      if(idxA<0) break;
-      var afterA=restA.slice(idxA+al.s.length, idxA+al.s.length+14);
-      var qtyA=1, mtA=afterA.match(qtyRe);
-      if(mtA){ var vA=kNum(mtA[1]); if(vA) qtyA=vA; }
+      /* v21.03 후보 · 띄어쓰기 무시 매칭(별칭) — 쪼개져도 원본 구간을 가린다(정식 이름 구간은 보호) */
+      var spA=voiceFindNoSpace(restA, al.s, masked, protect);
+      if(!spA) break;
+      var idxA=spA.at, lenA=spA.len;
+      var afterA=restA.slice(idxA+lenA, idxA+lenA+14);
+      var qtyA=qtyOf(afterA)||1;
       put(al.m,qtyA);
-      mask(idxA,al.s.length);
+      mask(idxA,lenA);
     }
   });
   /* ① 정식 메뉴 이름 — 긴 이름부터, 찾은 자리는 가려서 짧은 이름이 겹쳐 잡하지 않게 (v20.97 · 카운터 전용 메뉴 제외) */
@@ -9170,13 +9245,14 @@ function parseVoice(text){
     var name=String(m.name||''); if(!name) return;
     for(var guard=0;guard<8;guard++){
       var rest=chars.join('');
-      var idx=rest.indexOf(name);
-      if(idx<0) break;
-      var after=rest.slice(idx+name.length, idx+name.length+14);
-      var qty=1, mt=after.match(qtyRe);
-      if(mt){ var v=kNum(mt[1]); if(v) qty=v; }
+      /* v21.03 후보 · 띄어쓰기 무시 매칭(정식 이름) — '삼 겹 살'도 잡고 원본 구간을 가린다 */
+      var sp=voiceFindNoSpace(rest, name, masked);
+      if(!sp) break;
+      var at=sp.at, mlen=sp.len;
+      var after=rest.slice(at+mlen, at+mlen+14);
+      var qty=qtyOf(after)||1;
       put(m,qty);
-      mask(idx,name.length);
+      mask(at,mlen);
     }
   });
   /* ② 남은 말 — 줄임말 사전 → 비슷한 이름 */
@@ -9193,19 +9269,59 @@ function parseVoice(text){
     var names=VOICE_SHORT[base]||null;
     if(!names&&base.length<2) return;      /* 사전에 없는 한 글자는 건너뛴다 */
     var cands=voiceCands(base,names,pool);
+    var pickBase=base, pickNames=names;
+    if(!cands.length){
+      /* v21.03 후보 · 받침·발음 오인식 보정(삼겹쌀→삼겹살 …) — 있는 메뉴에만 붙는다 */
+      var fixed=voiceFixWord(base);
+      if(fixed&&fixed!==base){
+        pickBase=fixed; pickNames=VOICE_SHORT[fixed]||null;
+        cands=voiceCands(pickBase,pickNames,pool);
+      }
+    }
     if(!cands.length) return;
-    var m2=voicePick(cands,base,names);
+    var m2=voicePick(cands,pickBase,pickNames);
     if(!m2) return;
     /* 수량이 이 낱말에 붙어 있지 않았으면 바로 뒤(다음 낱말)에서 읽는다 */
     if(!qty){
       var after=chars.join('').slice(run.at+run.len, run.at+run.len+14);
-      var mt=after.match(qtyRe);
-      if(mt){ var v2=kNum(mt[1]); if(v2) qty=v2; }
+      var v2=qtyOf(after);
+      if(v2) qty=v2;
     }
     put(m2,qty);
     mask(run.at,run.len);
   });
   return out;
+}
+/* v21.03 후보 · STT 후보(maxAlternatives 최대 5개) 중 메뉴가 가장 잘 잡히는 문장을 고른다.
+   점수 = 잡힌 메뉴 수 × 10 + 잡힌 메뉴 이름 글자 수 + 신뢰도(0~1) × 3.
+   아무 후보도 메뉴를 못 잡으면 1순위 원본을 그대로 돌려준다. */
+function voiceAltText(a){
+  if(a==null) return '';
+  var s=(typeof a==='string')?a:String(a.transcript!=null?a.transcript:(a.text!=null?a.text:''));
+  return String(s).replace(/\s+/g,' ').trim();
+}
+function pickBestVoiceAlt(altList){
+  var alts=[];
+  if(!altList) return '';
+  for(var i=0;i<altList.length&&i<5;i++){
+    var a=altList[i], s=voiceAltText(a);
+    if(!s) continue;
+    var cf=(a&&typeof a==='object'&&typeof a.confidence==='number'&&isFinite(a.confidence))?a.confidence:0;
+    if(cf<0) cf=0; if(cf>1) cf=1;
+    alts.push({text:s, conf:cf});
+  }
+  if(!alts.length) return '';
+  var best=alts[0].text, bestScore=-1;
+  for(var j=0;j<alts.length;j++){
+    var parsed=[];
+    try{ parsed=parseVoice(alts[j].text)||[]; }catch(e){ parsed=[]; }
+    if(!parsed.length) continue;
+    var chars=0;
+    for(var k=0;k<parsed.length;k++) chars+=String(parsed[k].name||'').replace(/\s+/g,'').length;
+    var sc=parsed.length*10+chars+alts[j].conf*3;
+    if(sc>bestScore){ bestScore=sc; best=alts[j].text; }
+  }
+  return best;
 }
 function renderVoiceParsed(){
   var box=$('#voiceParsed'); if(!box) return;
@@ -9579,11 +9695,12 @@ function serveListen(){
   try{
     var rec=new Ctor();
     serveRec=rec;
-    rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false; rec.maxAlternatives=1;
+    rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false; rec.maxAlternatives=5;
     rec.onstart=function(){ serveVoice.listening=true; if(btn) btn.classList.add('listening'); if(cap) cap.textContent='듣는 중… 테이블 번호와 메뉴를 말해 주세요'; };
     rec.onresult=function(ev){
       var txt='';
-      try{ txt=String(ev.results[0][0].transcript||''); }catch(e2){ txt=''; }
+      /* v21.03 후보 · 5개 후보 중 메뉴가 가장 잘 잡히는 문장 선택 */
+      try{ txt=pickBestVoiceAlt(ev.results[0]); }catch(e2){ txt=''; }
       txt=txt.replace(/\s+/g,' ').trim();
       if(!txt) return;
       serveVoice.text=txt;
@@ -9649,13 +9766,14 @@ function servePTTStart(){
   try{
     var rec=new Ctor();
     serveRec=rec;
-    rec.lang='ko-KR'; rec.interimResults=true; rec.continuous=true; rec.maxAlternatives=1;
+    rec.lang='ko-KR'; rec.interimResults=true; rec.continuous=true; rec.maxAlternatives=5;
     var sc=servePush.scope;
     rec.onstart=function(){ serveVoice.listening=true; var b=serveMicEl(); if(b&&b.classList) b.classList.add('listening'); servePTTCap('테이블 번호와 메뉴를 말해 주세요'); };
     rec.onresult=function(ev){
       var txt='';
       try{
-        for(var i=0;i<ev.results.length;i++){ var r=ev.results[i]; if(r&&r[0]) txt+=String(r[0].transcript||'')+(r.isFinal?' ':''); }
+        /* v21.03 후보 · 구간마다 5개 후보 중 메뉴가 가장 잘 잡히는 문장 선택 */
+        for(var i=0;i<ev.results.length;i++){ var r=ev.results[i]; if(r&&r[0]) txt+=pickBestVoiceAlt(r)+(r.isFinal?' ':''); }
       }catch(e2){ txt=''; }
       txt=String(txt||'').replace(/\s+/g,' ').trim();
       if(!txt) return;
@@ -19838,9 +19956,10 @@ function aliasLearnStart(){
   try{
     var rec=new Ctor();
     mgAliasRec=rec;
-    rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false; rec.maxAlternatives=1;
+    rec.lang='ko-KR'; rec.interimResults=false; rec.continuous=false; rec.maxAlternatives=5;
     rec.onresult=function(ev){
       var txt='';
+      /* 평소 말투 학습은 1순위로 들린 말을 그대로 기록한다(메뉴 점수로 고르지 않음) */
       try{ txt=String(ev.results[0][0].transcript||''); }catch(e2){ txt=''; }
       txt=txt.replace(/\s+/g,' ').trim();
       if(!txt){ toast('들린 말이 없어요 · 다시 눌러 말씀해 주세요'); return; }
@@ -22704,7 +22823,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.02', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.03', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
