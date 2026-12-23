@@ -16960,7 +16960,7 @@ function bkDoRestore(){
 }
 
 /* ═════════════════════ v12 · 가맹점 라이선스(본사 승인) · 자동 결제/입금 웹훅 ═════════════════════ */
-var HQ_PIN='9999';
+/* v21.04 · 보안 Phase 1 — 기본 본사 자격증명 하드코딩 제거. 마스터 ID·PIN 은 첫 설정 때 직접 저장한다. */
 var LIC_STATUS=['approved','pending','suspended'];
 var SEED_CODES={s1:'HS-1001',s2:'HS-1002',s3:'HS-1003'};
 var TQ_KEY='hos.billing.events';
@@ -16980,7 +16980,7 @@ function hqAccountsOf(){
   if(!o||typeof o!=='object'){ try{ o=(S.meta&&S.meta['hqAccounts'])?S.meta['hqAccounts']:null; }catch(e){ o=null; } }
   if(!o||typeof o!=='object') o={};
   var m=(o.master&&typeof o.master==='object')?o.master:{};
-  var master={ adminId:String(m.adminId||'hqadmin'), pin:String(m.pin||HQ_PIN), name:String(m.name||'본사 어드민') };
+  var master={ adminId:String(m.adminId||''), pin:String(m.pin||''), name:String(m.name||'본사 어드민') };
   var raw=(o.accounts&&o.accounts.length)?o.accounts:[];
   var accs=[];
   raw.forEach(function(a){
@@ -17002,7 +17002,7 @@ function hqAccountsSave(o){
   return rec;
 }
 function hqMasterAccount(){ return hqAccountsOf().master; }
-function hqMasterPinLen(){ var p=String(hqMasterAccount().pin||HQ_PIN); return Math.max(4,Math.min(16,p.length||4)); }
+function hqMasterPinLen(){ var p=String(hqMasterAccount().pin||''); return p?Math.max(4,Math.min(16,p.length)):4; }
 function hqAccByCode(o,code){
   code=String(code||'').toUpperCase();
   var hit=null;
@@ -17074,7 +17074,7 @@ function tqAccountsHTML(){
     +'<label>본사 PIN<input class="input" data-input="hqmasterpin" inputmode="numeric" maxlength="16" value="'+esc(mpin)+'"></label>'
     +'</div>'
     +'<div class="actions" style="margin-top:6px"><button class="btn tiny primary" data-act="hqaccmastersave">💾 마스터 계정 저장</button></div>'
-    +'<p class="bkhint">본사 어드민 마스터 계정은 가맹점 승인·구독과 <b>가맹점 관리자 계정</b>을 관리합니다 · 기본 ID <b>hqadmin</b> · PIN <b>9999</b>. 본사 PIN 잠금도 이 PIN을 씁니다.</p>'
+    +'<p class="bkhint">본사 어드민 마스터 계정은 가맹점 승인·구독과 <b>가맹점 관리자 계정</b>을 관리합니다 · 기본 ID·PIN 은 없습니다 — 처음 한 번 여기서 직접 정해 저장하세요. 본사 PIN 잠금도 이 PIN을 씁니다.</p>'
     +'</div>'
     +'<div class="bk-lab" style="margin-top:9px">가맹점 관리자 계정 <span class="n">'+num(stores.length)+'개 가맹점 · 매장명 · 가맹점 코드 · 관리자 ID · 초기 PIN · 상태</span></div>'
     +'<div class="tqacclist">'+(rows||'<p class="hint">가맹점이 없습니다</p>')+'</div>'
@@ -17629,12 +17629,14 @@ function tqView(sid){
 function tqHqKey(k){
   if(!TQ.hq.locked) return;
   TQ.hq.entry=String(TQ.hq.entry||'');
+  var mpin=String(hqMasterAccount().pin||'');
+  /* v21.04 · 기본 PIN 제거 — 마스터 PIN 을 아직 저장하지 않았으면 잠금을 열지 않는다. */
+  if(!mpin){ TQ.hq.entry=''; TQ.hq.msg='본사 마스터 PIN 이 설정되지 않았습니다 · 먼저 마스터 계정을 저장해 주세요'; toast(TQ.hq.msg); tqPaint(); return; }
   var plen=hqMasterPinLen();
   if(TQ.hq.entry.length>=plen) return;
   TQ.hq.entry+=String(k);
   TQ.hq.msg='';
   if(TQ.hq.entry.length>=plen){
-    var mpin=String(hqMasterAccount().pin||HQ_PIN);
     if(TQ.hq.entry===mpin){
       TQ.hq.locked=false; TQ.hq.entry='';
       toast('본사 PIN 확인 · 본사 대시보드 열림','ok');
@@ -22823,7 +22825,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.03', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.04', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

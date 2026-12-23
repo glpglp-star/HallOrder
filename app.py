@@ -46,6 +46,7 @@ from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, jsonify, request, send_from_directory
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 import auth as ho_auth   # 로그인·권한(auth.py)
 
@@ -104,6 +105,12 @@ def db_path_for(tenant):
     return os.path.join(TENANT_DIR, "hall_order_%s.db" % tenant)
 
 app = Flask(__name__)
+
+# v21.04 · 보안 Phase 1 — Render 같은 리버스 프록시 뒤에서 실제 클라이언트 IP · https 스킴 · 호스트를 받는다.
+#   x_for=1: X-Forwarded-For 의 '마지막'(프록시가 붙인) 한 단계만 믿는다 — 클라이언트가 넣은 앞 값은 무시.
+#   매장 LAN 직통(프록시 없음)에서는 적용하지 않아 X-Forwarded-* 위조를 막는다(HO_TRUST_PROXY=1 이면 적용).
+if os.environ.get("RENDER") or os.environ.get("RENDER_EXTERNAL_HOSTNAME") or os.environ.get("HO_TRUST_PROXY") == "1":
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
 
 # v5 · 어느 응답이든 CORS 허용 — PC 크롬이 같은 와이파이의 폰 서버(/api/health 등)를

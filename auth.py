@@ -11,15 +11,19 @@ app.py 에는 한 줄(ho_auth.init_app(app, globals()))만 붙이면 된다(appl
   · 로그인 실패 잠금, 기기 해제(즉시), 관리자 비번 변경 시 기존 관리자 토큰 무효화, CORS 제한.
 
 환경변수
-  AUTH_SECRET            토큰 서명 키(필수 권장). 클라우드와 매장 PC 서버가 같아야 한다.
-  SETUP_KEY              최초 관리자 비밀번호 설정 때 요구할 일회용 키(선택, 권장).
+  AUTH_SECRET            매장(store) 토큰 서명 키(필수 권장). 클라우드와 매장 PC 서버가 같아야 한다.
+  HQ_SECRET              본사(hq) 토큰 전용 서명 키 — AUTH_SECRET 과 분리(없으면 본사 API 가 꺼진다 · Fail-Closed).
+  SETUP_KEY              최초 관리자·본사 마스터 설정 때 요구하는 키 — 비어 있으면 최초 설정을 503 으로 막는다(Fail-Closed).
   BILLING_WEBHOOK_SECRET 결제 웹훅 비밀(없으면 웹훅을 막는다).
-  CORS_ORIGINS           허용할 웹 주소들(쉼표). 예: https://hallorder.onrender.com
+  CORS_ORIGINS           허용할 웹 주소들(쉼표 · 정확 일치). 예: https://hallorder.onrender.com
   HO_CORS_ALLOW_ALL=1    예전처럼 CORS 전체 허용(매장 LAN 전용 서버에서만).
+  HO_CSRF_MODE           상태 변경 요청 CSRF 검사 — enforce(기본) · log(로그만) · off
   GUEST_ALLOWED_CIDRS    손님 세션을 줄 수 있는 IP 대역(쉼표). 매장 PC 서버에서 192.168.0.0/16 처럼.
   AUTH_STAFF_DAYS        직원 기기 토큰 유효일(기본 90)
   AUTH_GUEST_SECONDS     손님 세션 초(기본 7200)
-  HO_TRUST_PROXY=1       X-Forwarded-For 를 믿는다(Render 에서는 자동).
+  AUTH_RL_LOGIN_PER_MIN  로그인 시도 슬라이딩 윈도우 한도(분당 · IP 별 · 기본 20)
+  HQ_TOKEN_HOURS         본사 토큰 유효 시간(기본 12)
+  HO_TRUST_PROXY=1       X-Forwarded-For 를 믿는다(Render 에서는 자동 · app.py 의 ProxyFix).
 """
 import base64
 import hashlib
@@ -52,12 +56,24 @@ GLOBAL_MAX_FAILS = 15            # 매장 전체(IP 위조 대비) 실패 한도
 GUEST_POSTS_PER_MIN = 10
 MIN_PASSWORD_LEN = 8
 
+# v21.04 · 보안 Phase 1 — HQ 토큰 · 슬라이딩 윈도우 레이트리밋
+HQ_TOKEN_HOURS = int(os.environ.get("HQ_TOKEN_HOURS", "12") or 12)
+RATE_WINDOW_SECONDS = 60
+LOGIN_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_LOGIN_PER_MIN", "20") or 20)
+SETUP_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_SETUP_PER_MIN", "10") or 10)
+PAIR_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_PAIR_PER_MIN", "20") or 20)
+GUEST_SESSION_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_GUEST_PER_MIN", "120") or 120)
+PASSWORD_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_PASSWORD_PER_MIN", "10") or 10)
+
 _ns = {}                         # app.py 의 globals() (db, body, tenant_id, KIND_ALIAS …)
 _SECRET = None
 _ensured = set()
+_hq_ensured = set()
 _cache = {}
 _cache_lock = threading.Lock()
 _guest_hits = {}
+_rl_hits = {}                    # 슬라이딩 윈도우 기록 — bucket|ip -> [epoch …]
+_rl_lock = threading.Lock()
 
 
 # ──────────────────────────── 기본 도구 ────────────────────────────
@@ -97,16 +113,24 @@ def _secret():
     return _SECRET
 
 
-def make_token(payload):
+def _hq_secret():
+    """본사(hq) 전용 서명 키 — 매장 AUTH_SECRET 과 절대 섞지 않는다. 없으면 None(본사 인증 꺼짐)."""
+    s = (os.environ.get("HQ_SECRET") or "").strip()
+    return s.encode() if s else None
+
+
+def make_token(payload, secret=None):
     raw = _b64e(json.dumps(payload, separators=(",", ":"), ensure_ascii=False).encode())
-    sig = _b64e(hmac.new(_secret(), raw.encode(), hashlib.sha256).digest())
+    key = secret if secret is not None else _secret()
+    sig = _b64e(hmac.new(key, raw.encode(), hashlib.sha256).digest())
     return raw + "." + sig
 
 
-def read_token(tok, kinds=None):
+def read_token(tok, kinds=None, secret=None):
     try:
         raw, sig = str(tok or "").split(".")
-        want = _b64e(hmac.new(_secret(), raw.encode(), hashlib.sha256).digest())
+        key = secret if secret is not None else _secret()
+        want = _b64e(hmac.new(key, raw.encode(), hashlib.sha256).digest())
         if not hmac.compare_digest(sig, want):
             return None
         p = json.loads(_b64d(raw).decode())
@@ -117,6 +141,22 @@ def read_token(tok, kinds=None):
         return p
     except Exception:
         return None
+
+
+def make_hq_token(payload):
+    """본사 토큰(k:"hq") — HQ_SECRET 으로만 서명한다. 키가 없으면 None."""
+    sec = _hq_secret()
+    if not sec:
+        return None
+    return make_token(payload, secret=sec)
+
+
+def read_hq_token(tok):
+    """본사 토큰만 읽는다(k:"hq" · HQ_SECRET 서명). 매장 토큰(k:"store"/"gst")은 절대 통과하지 않는다."""
+    sec = _hq_secret()
+    if not sec:
+        return None
+    return read_token(tok, ("hq",), secret=sec)
 
 
 def hash_pw(pw):
@@ -151,16 +191,170 @@ def _body():
 
 
 def client_ip():
-    xff = request.headers.get("X-Forwarded-For", "")
-    if xff and (os.environ.get("RENDER") or os.environ.get("HO_TRUST_PROXY") == "1"):
-        return xff.split(",")[0].strip()
-    return request.remote_addr or ""
+    # v21.04 · 보안 Phase 1 — Render/프록시 뒤에서는 app.py 의 ProxyFix(x_for=1) 가
+    #   X-Forwarded-For 의 '마지막'(프록시가 붙인) 주소를 request.remote_addr 로 바꿔 둔다.
+    #   예전처럼 XFF 첫 값(클라이언트가 마음대로 넣을 수 있는 값)을 믿지 않는다 — 레이트리밋·잠금 우회 방지.
+    if request.remote_addr:
+        return request.remote_addr
+    if os.environ.get("RENDER") or os.environ.get("HO_TRUST_PROXY") == "1":
+        parts = [p.strip() for p in request.headers.get("X-Forwarded-For", "").split(",") if p.strip()]
+        if parts:
+            return parts[-1]
+    return ""
 
 
 def _err(msg, code, **extra):
     out = dict(ok=False, error=msg)
     out.update(extra)
     return jsonify(out), code
+
+
+def _setup_key():
+    """SETUP_KEY 환경변수(공백 제거). 비어 있으면 최초 설정은 Fail-Closed 로 막는다."""
+    return (os.environ.get("SETUP_KEY") or "").strip()
+
+
+def _setup_key_error(d):
+    """최초 설정(매장 · 본사) 공통 SETUP_KEY 검사. 문제가 없으면 None, 있으면 오류 응답."""
+    key = _setup_key()
+    if not key:
+        return _err("SETUP_KEY 가 서버에 설정되지 않아 최초 설정이 막혀 있습니다", 503)
+    if not hmac.compare_digest(str((d or {}).get("setupKey") or ""), key):
+        return _err("설정 키가 맞지 않습니다", 403)
+    return None
+
+
+# ──────────────────────────── 슬라이딩 윈도우 레이트리밋 ────────────────────────────
+def rate_check(bucket, limit, window=RATE_WINDOW_SECONDS):
+    """같은 IP 가 window 초 안에 limit 번을 넘기면 dict(초과) · 여유 있으면 None.
+
+    v21.04 · 고정 창이 아니라 호출 시각을 저장하는 슬라이딩 윈도우다.
+    (무료 Render 2워커 단계에서는 워커별 인메모리 — 실제 한도는 워커 수만큼 움직일 수 있다.)
+    """
+    try:
+        limit = int(limit)
+        window = float(window)
+    except (TypeError, ValueError):
+        return None
+    if limit <= 0 or window <= 0:
+        return None
+    key = "%s|%s" % (bucket, client_ip() or "-")
+    now = time.time()
+    with _rl_lock:
+        arr = [t for t in _rl_hits.get(key, []) if now - t < window]
+        if len(arr) >= limit:
+            _rl_hits[key] = arr
+            return {"retryAfter": max(1, int(window - (now - arr[0])) + 1), "limit": limit}
+        arr.append(now)
+        _rl_hits[key] = arr
+        if len(_rl_hits) > 20000:      # 오래된 칸 정리
+            for k in [k for k, v in list(_rl_hits.items()) if not v or now - v[-1] >= 3600]:
+                _rl_hits.pop(k, None)
+    return None
+
+
+def _rl_reject(hit):
+    resp = jsonify(ok=False, error="요청이 너무 많습니다. 잠시 후 다시 시도해 주세요", retryAfter=hit["retryAfter"])
+    return resp, 429, {"Retry-After": str(hit["retryAfter"])}
+
+
+def _rl_reset():
+    """시험용 — 레이트리밋 기록을 비운다."""
+    with _rl_lock:
+        _rl_hits.clear()
+
+
+# ──────────────────────────── CSRF (Sec-Fetch-Site + 정확한 Origin) ────────────────────────────
+CSRF_METHODS = ("POST", "PUT", "PATCH", "DELETE")
+CSRF_EXEMPT = ("/api/billing/webhook",)     # 서버 대 서버 · 자체 비밀(BILLING_WEBHOOK_SECRET)
+
+
+def _csrf_mode():
+    m = (os.environ.get("HO_CSRF_MODE") or "enforce").strip().lower()
+    if m in ("off", "0", "false", "disabled", "none"):
+        return "off"
+    if m in ("log", "log-only", "report", "warn"):
+        return "log"
+    return "enforce"
+
+
+def _norm_origin(v):
+    """'scheme://host[:port]' 만 정규화해 돌려준다(경로·쿼리·사용자정보·기본 포트 정리). 아니면 ''."""
+    try:
+        s = str(v or "").strip()
+        if not s:
+            return ""
+        u = urlsplit(s)
+        scheme = (u.scheme or "").lower()
+        if scheme not in ("http", "https") or not u.hostname:
+            return ""
+        if u.username or u.password or u.query or u.fragment or u.path not in ("", "/"):
+            return ""
+        host = u.hostname.lower()
+        port = u.port
+        if ":" in host:
+            host = "[%s]" % host
+        if port is None or (scheme == "http" and port == 80) or (scheme == "https" and port == 443):
+            return "%s://%s" % (scheme, host)
+        return "%s://%s:%d" % (scheme, host, port)
+    except Exception:
+        return ""
+
+
+def _allowed_origins():
+    out = set()
+    own = _norm_origin("%s://%s" % (request.scheme or "http", request.host or ""))
+    if own:
+        out.add(own)
+    for x in (os.environ.get("CORS_ORIGINS") or "").split(","):
+        n = _norm_origin(x)
+        if n:
+            out.add(n)
+    return out
+
+
+def _origin_allowed(origin):
+    o = _norm_origin(origin)
+    return bool(o) and o in _allowed_origins()
+
+
+def _csrf_guard():
+    """상태 변경 요청 출처 검사 — Sec-Fetch-Site: cross-site 차단 + Origin 정확 일치(같은 출처 또는 CORS_ORIGINS).
+
+    Origin · Sec-Fetch-Site 가 둘 다 없는 요청(curl · 서버 대 서버 · 시험 도구)은 통과시킨다(토큰 인증은 그대로 필요).
+    Origin 이 허용 목록과 정확히 일치하면 cross-site 여도 통과(CORS_ORIGINS 로 명시 허용한 출처).
+    same-site 는 신뢰하지 않는 서브도메인(CNAME 등)을 대비해 Origin 이 허용 목록에 없으면 막는다.
+    HO_CSRF_MODE=log 면 차단하지 않고 로그만 남긴다 · off 면 끈다.
+    """
+    if request.method not in CSRF_METHODS:
+        return None
+    path = (request.path or "").rstrip("/") or "/"
+    if not path.startswith("/api/") or path in CSRF_EXEMPT:
+        return None
+    mode = _csrf_mode()
+    if mode == "off":
+        return None
+    sfs = (request.headers.get("Sec-Fetch-Site") or "").strip().lower()
+    origin = request.headers.get("Origin")
+    why = ""
+    if origin is not None and _origin_allowed(origin):
+        why = ""                      # 같은 출처 또는 CORS_ORIGINS 허용 목록과 정확히 일치
+    elif sfs == "cross-site":
+        why = "cross-site"
+    elif origin is not None:
+        why = "origin-mismatch"
+    elif sfs == "same-site":
+        why = "same-site"
+    if not why:
+        return None
+    try:
+        print("[csrf] %s %s ip=%s sfs=%s origin=%r mode=%s reason=%s"
+              % (request.method, path, client_ip(), sfs, origin, mode, why))
+    except Exception:
+        pass
+    if mode == "log":
+        return None
+    return _err("다른 사이트에서 보낸 요청이라 차단했습니다", 403, auth="csrf")
 
 
 # ──────────────────────────── DB ────────────────────────────
@@ -190,6 +384,29 @@ def _conn():
                     raise
         _ensured.add(key)
     return c
+
+
+def _hq_conn():
+    """v21.04 · 본사(HQ) 전용 저장소 — 매장 스키마(ho_t_*)가 아닌 기본 스키마(public / hall_order.db).
+    매장 auth_* · entities 테이블과 이름이 겹치지 않는다(auth_hq_admin · auth_hq_kv · auth_hq_fail)."""
+    c = _ns["db_for_tenant"]("")
+    key = _ns.get("DB_KIND")
+    if key not in _hq_ensured:
+        for s in _HQ_SCHEMA:
+            try:
+                c.execute(s)
+            except Exception as e:
+                if getattr(e, "pgcode", None) not in ("23505", "42P07", "42P06", "42710"):
+                    raise
+        _hq_ensured.add(key)
+    return c
+
+
+_HQ_SCHEMA = (
+    "CREATE TABLE IF NOT EXISTS auth_hq_admin(id TEXT PRIMARY KEY, admin_id TEXT NOT NULL, pw TEXT NOT NULL, updated_at INTEGER)",
+    "CREATE TABLE IF NOT EXISTS auth_hq_kv(k TEXT PRIMARY KEY, v TEXT)",
+    "CREATE TABLE IF NOT EXISTS auth_hq_fail(k TEXT PRIMARY KEY, fails INTEGER, locked_until INTEGER, last_at INTEGER)",
+)
 
 
 def _cached(key, ttl, fn):
@@ -313,7 +530,8 @@ def _register_device(c, name, role, devid=None):
 
 def _issue_device_token(devid, role, name, pw_epoch):
     now = _now()
-    return make_token({"k": "dev", "t": _tenant(), "r": role, "d": devid, "n": name,
+    # v21.04 · 보안 Phase 1 — 매장 토큰 종류 k:"store" (예전 k:"dev" 토큰은 _guard 가 계속 받아 준다)
+    return make_token({"k": "store", "t": _tenant(), "r": role, "d": devid, "n": name,
                        "pe": pw_epoch if role == "admin" else "", "iat": now,
                        "exp": now + STAFF_TOKEN_DAYS * 86400})
 
@@ -446,6 +664,23 @@ def _check_push(p):
     return None
 
 
+HQ_PUBLIC = {("GET", "/api/hq/status"), ("POST", "/api/hq/setup"), ("POST", "/api/hq/login")}
+
+
+def _hq_guard(path):
+    """v21.04 · 본사(/api/hq/*) 전용 게이트 — k:"hq" 토큰(HQ_SECRET 서명)만 통과. 매장 토큰은 못 들어온다."""
+    g.ho_role, g.ho_payload = "", None
+    if (request.method, path) in HQ_PUBLIC:
+        return None
+    if not _hq_secret():
+        return _err("HQ_SECRET 이 설정되지 않아 본사 인증 API 가 꺼져 있습니다", 503)
+    p = read_hq_token(_bearer())
+    if not p:
+        return _err("본사 로그인이 필요합니다", 401, auth="hq_required")
+    g.ho_role, g.ho_payload = "hq", p
+    return None
+
+
 def _guard():
     if request.method == "OPTIONS":
         return None
@@ -454,6 +689,8 @@ def _guard():
         path = path.rstrip("/")
     if not path.startswith("/api/"):
         return None
+    if path == "/api/hq" or path.startswith("/api/hq/"):
+        return _hq_guard(path)                # v21.04 · 본사(HQ) 인증 — 매장(k:"store")과 분리
     roles, known = _roles_for(request.method, path)
     g.ho_role, g.ho_payload = "", None
 
@@ -463,12 +700,14 @@ def _guard():
         return None
 
     tok = _bearer()
-    p = read_token(tok, ("dev", "gst")) if tok else None
+    # v21.04 · 매장 토큰은 k:"store" · 손님은 k:"gst" · 예전 k:"dev" 토큰은 로그아웃 없이 이어 쓴다.
+    #   본사 토큰(k:"hq")은 HQ_SECRET 서명이라 여기서 절대 통과하지 않는다.
+    p = read_token(tok, ("store", "dev", "gst")) if tok else None
     if not p:
         return _err("로그인이 필요합니다", 401, auth="required")
     if str(p.get("t") or "") != _tenant():
         return _err("이 매장의 로그인이 아닙니다", 401, auth="required")
-    if p["k"] == "dev":
+    if p["k"] in ("store", "dev"):
         if p.get("r") == "admin" and str(p.get("pe") or "") != _epochs()[0]:
             return _err("관리자 비밀번호가 바뀌어 다시 로그인해야 합니다", 401, auth="required")
         st = _device_state(str(p.get("d") or ""))
@@ -552,20 +791,23 @@ def register_routes(app):
         c = _conn()
         try:
             return jsonify(ok=True, setup=_admin_exists(c), tenant=_tenant(),
-                           setupKeyRequired=bool(os.environ.get("SETUP_KEY")))
+                           setupKeyRequired=bool(_setup_key()))
         finally:
             c.close()
 
     @app.post("/api/auth/setup")
     def auth_setup():
+        hit = rate_check("setup", SETUP_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
         d = _body()
+        bad = _setup_key_error(d)            # v21.04 · SETUP_KEY 없으면 503 (Fail-Closed)
+        if bad:
+            return bad
         pw = str(d.get("password") or "")
         msg = _valid_password(pw)
         if msg:
             return _err(msg, 400)
-        key = os.environ.get("SETUP_KEY") or ""
-        if key and not hmac.compare_digest(str(d.get("setupKey") or ""), key):
-            return _err("설정 키가 맞지 않습니다", 403)
         c = _conn()
         try:
             if _admin_exists(c):
@@ -585,6 +827,9 @@ def register_routes(app):
 
     @app.post("/api/auth/login")
     def auth_login():
+        hit = rate_check("login", LOGIN_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
         d = _body()
         pw = str(d.get("password") or "")
         c = _conn()
@@ -627,6 +872,9 @@ def register_routes(app):
 
     @app.post("/api/auth/pair")
     def auth_pair():
+        hit = rate_check("pair", PAIR_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
         d = _body()
         code = re.sub(r"[^A-Za-z0-9]", "", str(d.get("code") or "")).upper()
         c = _conn()
@@ -679,6 +927,9 @@ def register_routes(app):
 
     @app.post("/api/auth/password")
     def auth_password():
+        hit = rate_check("password", PASSWORD_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
         d = _body()
         cur, new = str(d.get("current") or ""), str(d.get("new") or "")
         msg = _valid_password(new)
@@ -726,6 +977,9 @@ def register_routes(app):
 
     @app.post("/api/auth/guest-session")
     def auth_guest_session():
+        hit = rate_check("guest-session", GUEST_SESSION_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
         qp = read_token(str(_body().get("qt") or ""), ("qr",))
         if not qp or str(qp.get("t") or "") != _tenant() or str(qp.get("e") or "") != _epochs()[1]:
             return _err("QR 이 유효하지 않습니다. 매장에 문의해 주세요", 401, auth="required")
@@ -736,6 +990,110 @@ def register_routes(app):
                           "s": qp.get("s"), "tb": qp.get("tb"), "iat": now, "exp": now + GUEST_TOKEN_SECONDS})
         return jsonify(ok=True, token=tok, role="guest", table=qp.get("tb"), storeId=qp.get("s"),
                        expiresIn=GUEST_TOKEN_SECONDS)
+
+    # ── v21.04 · 본사(HQ) 인증 — 매장 AUTH_SECRET·k:"store" 와 분리된 HQ_SECRET · k:"hq" ──
+    #   저장소는 기본 스키마(public / hall_order.db)의 auth_hq_admin · auth_hq_fail 뿐이며 매장 데이터(ho_t_*)는 건드리지 않는다.
+    @app.get("/api/hq/status")
+    def hq_status():
+        sec = bool(_hq_secret())
+        setup = False
+        if sec:
+            c = _hq_conn()
+            try:
+                setup = bool(c.execute("SELECT 1 AS x FROM auth_hq_admin WHERE id='master'").fetchone())
+            finally:
+                c.close()
+        return jsonify(ok=True, setup=setup, hqSecretConfigured=sec)
+
+    @app.post("/api/hq/setup")
+    def hq_setup():
+        hit = rate_check("hq_setup", SETUP_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
+        d = _body()
+        bad = _setup_key_error(d)            # v21.04 · SETUP_KEY 없으면 503 (Fail-Closed)
+        if bad:
+            return bad
+        if not _hq_secret():
+            return _err("HQ_SECRET 이 설정되지 않아 본사 최초 설정을 막았습니다", 503)
+        aid = re.sub(r"[^A-Za-z0-9_.-]", "", str(d.get("adminId") or d.get("id") or "").strip())[:32]
+        if len(aid) < 3:
+            return _err("본사 마스터 ID 는 영문·숫자 3자 이상이어야 합니다", 400)
+        pw = str(d.get("password") or "")
+        msg = _valid_password(pw)
+        if msg:
+            return _err(msg, 400)
+        c = _hq_conn()
+        try:
+            if c.execute("SELECT 1 AS x FROM auth_hq_admin WHERE id='master'").fetchone():
+                return _err("이미 본사 마스터가 설정되어 있습니다", 409)
+            try:
+                c.execute("INSERT INTO auth_hq_admin(id,admin_id,pw,updated_at) VALUES('master',?,?,?)",
+                          (aid, hash_pw(pw), _now()))
+            except Exception:
+                return _err("이미 본사 마스터가 설정되어 있습니다", 409)
+            now = _now()
+            tok = make_hq_token({"k": "hq", "r": "hq", "sub": aid, "iat": now,
+                                 "exp": now + HQ_TOKEN_HOURS * 3600})
+            if not tok:
+                return _err("HQ_SECRET 이 설정되지 않았습니다", 503)
+            return jsonify(ok=True, token=tok, role="hq", adminId=aid, expiresIn=HQ_TOKEN_HOURS * 3600)
+        finally:
+            c.close()
+
+    @app.post("/api/hq/login")
+    def hq_login():
+        hit = rate_check("hq_login", LOGIN_MAX_PER_WINDOW)
+        if hit:
+            return _rl_reject(hit)
+        if not _hq_secret():
+            return _err("HQ_SECRET 이 설정되지 않아 본사 인증이 꺼져 있습니다", 503)
+        d = _body()
+        aid = str(d.get("adminId") or d.get("id") or "").strip()
+        pw = str(d.get("password") or d.get("pin") or "")
+        c = _hq_conn()
+        try:
+            keys = ["hq_login|ip|%s" % (client_ip() or "-"), "hq_login|all"]
+            now = _now()
+            left = 0
+            for k in keys:
+                row = c.execute("SELECT locked_until FROM auth_hq_fail WHERE k=?", (k,)).fetchone()
+                if row and int(row["locked_until"] or 0) > now:
+                    left = max(left, int(row["locked_until"]) - now)
+            if left:
+                return _err("본사 로그인 시도가 너무 많습니다. %d분 후 다시 시도해 주세요" % (left // 60 + 1),
+                            429, retryAfter=left)
+            row = c.execute("SELECT admin_id, pw FROM auth_hq_admin WHERE id='master'").fetchone()
+            if not row:
+                return _err("본사 마스터가 아직 설정되지 않았습니다", 409, setup=True)
+            ok_pw = check_pw(pw, row["pw"]) and (not aid or aid.upper() == str(row["admin_id"]).upper())
+            if not ok_pw:
+                for k in keys:
+                    limit = GLOBAL_MAX_FAILS if k.endswith("|all") else LOGIN_MAX_FAILS
+                    r = c.execute("SELECT fails, locked_until, last_at FROM auth_hq_fail WHERE k=?", (k,)).fetchone()
+                    fails = int(r["fails"] or 0) if (r and now - int(r["last_at"] or 0) < LOGIN_LOCK_SECONDS) else 0
+                    fails += 1
+                    locked = 0
+                    if fails >= limit:
+                        locked, fails = now + LOGIN_LOCK_SECONDS, 0
+                    if r:
+                        c.execute("UPDATE auth_hq_fail SET fails=?, locked_until=?, last_at=? WHERE k=?", (fails, locked, now, k))
+                    else:
+                        c.execute("INSERT INTO auth_hq_fail(k,fails,locked_until,last_at) VALUES(?,?,?,?)", (k, fails, locked, now))
+                return _err("본사 ID 또는 비밀번호가 맞지 않습니다", 401)
+            for k in keys:
+                c.execute("DELETE FROM auth_hq_fail WHERE k=?", (k,))
+            tok = make_hq_token({"k": "hq", "r": "hq", "sub": row["admin_id"], "iat": now,
+                                 "exp": now + HQ_TOKEN_HOURS * 3600})
+            return jsonify(ok=True, token=tok, role="hq", adminId=row["admin_id"],
+                           expiresIn=HQ_TOKEN_HOURS * 3600)
+        finally:
+            c.close()
+
+    @app.get("/api/hq/me")
+    def hq_me():
+        p = g.get("ho_payload") or {}
+        return jsonify(ok=True, role="hq", adminId=p.get("sub"), exp=p.get("exp"))
 
     @app.get("/ho-auth-client.js")
     def ho_client_js():
@@ -757,4 +1115,5 @@ def init_app(app, ns):
     ns["_is_guest_req"] = _is_guest
     funcs = app.before_request_funcs.setdefault(None, [])
     funcs.insert(0, _guard)                 # 자동 백업 훅보다도 먼저 — 로그인 안 한 요청은 아무 일도 못 시킨다
+    funcs.insert(0, _csrf_guard)            # v21.04 · 상태 변경 요청 출처 검사(Sec-Fetch-Site · Origin) — _guard 보다 먼저
     register_routes(app)

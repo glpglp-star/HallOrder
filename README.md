@@ -821,3 +821,32 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
 - **서버 권한 확인 (`auth.py` 변경 없음)** — 보안 관리 API `/api/auth/devices` · `/api/auth/devices/revoke` · `/api/auth/pair-code` · `/api/auth/password` · `/api/auth/qr-token` · `/api/auth/qr-rotate` 는 `POLICY` 에 없어 기본값 `DEFAULT_ROLES = ADMIN` 으로 `admin` 토큰만 허용한다(비관리자 토큰 403).
 - **검증** — `_t2102.py`(정적 구조 · 서버 403 확인 · Playwright 390×844: orderer/kitchen/counter 토큰은 🔐 없음·`HOAuth.panel()` 미오픈, admin 토큰도 서빙/주방/카운터 화면에서는 숨김·관리자 화면에서만 표시·`🔐 기기 연결 · 보안 관리` 버튼으로 열림, 가로 넘침 0·탭 바 겹침 없음) · `test_auth.py` 70/70 · 스크린샷 `/workspace/hall-order-v2102-preview/v2102-orderer-no-lock-390.png` · `/workspace/hall-order-v2102-preview/v2102-admin-lock-390.png`.
 - appVer `v21.02` (v21.01 기능 모두 보존 · `app.py`·`auth.py`·`seed_data.py`·`render.yaml` 변경 없음 · `ho-auth-client.js`·`index.html`·`README.md` 변경)
+
+## 35. 🔒 v21.04 — 보안 패치 Phase 1 (평문 본사 자격증명 제거 · SETUP_KEY Fail-Closed · ProxyFix IP 레이트리밋 · CSRF Origin 검증)
+
+> 로컬 수정 + 자동 테스트까지. **푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`). 실제 비밀값은 코드·문서에 적지 않는다.
+
+- **프론트 평문 노출 제거 (`index.html`)**
+  - `var HQ_PIN='9999'`, `hqAccountsOf()` 의 기본 마스터 `hqadmin`/`9999` 를 제거. 기본 마스터는 빈 ID·빈 PIN 으로 시작하고, 첫 설정 때 사용자가 직접 저장한다(`hqAccMasterSave` 기존 흐름 그대로 — 저장된 `meta.hqAccounts`·`localStorage` 값은 그대로 읽는다).
+  - `hqMasterPinLen()` 은 저장된 PIN 길이(없으면 4), `tqHqKey()` 는 마스터 PIN 이 비어 있으면 잠금을 열지 않고 "먼저 마스터 계정을 저장해 주세요" 안내만 띄운다.
+  - 본사 계정 안내 문구에서 기본 ID·PIN 표기를 지우고, 마스터 계정을 직접 정한다고 안내.
+- **`k:"store"` / `k:"hq"` 토큰 종류 · 서명 키 분리 (`auth.py`)**
+  - 매장 기기 토큰은 `k:"store"`(`AUTH_SECRET` 서명). v20.98~v21.03 의 `k:"dev"` 토큰은 `_guard` 가 계속 받아 줘 기존 로그인이 끊기지 않는다.
+  - 본사 토큰은 `k:"hq"` + **`HQ_SECRET`** 전용 서명(`make_hq_token`/`read_hq_token`). `HQ_SECRET` 이 없으면 본사 API 는 503(꺼짐), 매장 토큰은 `/api/hq/*` 에서 401, 본사 토큰은 `/api/*` 에서 401.
+  - 최소 본사 API: `GET /api/hq/status` · `POST /api/hq/setup`(SETUP_KEY + `HQ_SECRET` 필요, scrypt 해시) · `POST /api/hq/login`(5회 실패 15분 잠금) · `GET /api/hq/me`. 저장소는 기본 스키마의 `auth_hq_admin`·`auth_hq_kv`·`auth_hq_fail` 뿐(매장 `ho_t_*`·`auth_*` 무변경). 본사 화면을 서버 검증으로 바꾸는 것은 Phase 2~3.
+- **`SETUP_KEY` Fail-Closed**
+  - `SETUP_KEY` 가 비어 있으면 `POST /api/auth/setup`(과 `/api/hq/setup`)은 **503** "SETUP_KEY 가 서버에 설정되지 않아 최초 설정이 막혀 있습니다" — 예전의 "빈 키면 통과" 제거. 설정된 경우 틀린 키 403 · 맞는 키만 통과.
+  - 이미 관리자 비밀번호가 있는 매장(`HS-1001`, `setup:true`)은 설정 화면을 다시 거치지 않으므로 영향 없음.
+- **`ProxyFix` + 실제 IP 슬라이딩 윈도우 레이트리밋 (`app.py` · `auth.py`)**
+  - `RENDER`/`RENDER_EXTERNAL_HOSTNAME`/`HO_TRUST_PROXY=1` 일 때 `ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)` — X-Forwarded-For 의 마지막(프록시가 붙인) 주소를 `request.remote_addr` 로 쓴다. `client_ip()` 는 XFF 첫 값(클라이언트 위조 가능)을 더 이상 믿지 않는다.
+  - `rate_check()` 슬라이딩 윈도우(기본 60초): login 20 · setup 10 · pair 20 · guest-session 120 · password 10 회/분(IP 별 · `AUTH_RL_*_PER_MIN` 환경변수). 초과 시 429 + `Retry-After`. 기존 실패 잠금(5회 15분)은 그대로.
+- **CSRF — `Sec-Fetch-Site` + 정확한 `Origin` (`auth.py` `_csrf_guard`)**
+  - 상태 변경 요청(`POST`/`PUT`/`PATCH`/`DELETE`, `/api/*`)에 대해 `Sec-Fetch-Site: cross-site` 차단, `Origin` 이 있으면 **스킴·호스트·포트 정확 일치**(같은 출처 또는 `CORS_ORIGINS` 목록)만 허용 — `startswith`·접미사 꼼수 차단. `Origin: null`·`same-site` (허용 목록 밖) 도 차단.
+  - 헤더가 둘 다 없는 요청(curl·서버 대 서버)은 통과(토큰 인증은 그대로 필요). `/api/billing/webhook` 은 자체 비밀로 보호하므로 제외.
+  - `HO_CSRF_MODE=enforce`(기본) · `log`(차단 없이 로그만, Render 로그에 `[csrf]` 출력) · `off`.
+- **환경변수 (Render `Environment`)**
+  - `SETUP_KEY` — **반드시 넣어야** 새 매장/본사 최초 설정이 열린다(없으면 503). 사용자가 직접 긴 무작위 문자열로 입력, 채팅·문서에 적지 않는다.
+  - `HQ_SECRET` — 본사 토큰 서명 키(매장 `AUTH_SECRET` 과 분리). Render 가 자동 생성(`generateValue: true`); 대시보드에 없다면 직접 임의의 긴 문자열로 추가.
+  - `CORS_ORIGINS` — CSRF Origin 허용 목록도 겸한다(기본 `https://hallorder.onrender.com`).
+- **검증** — `_t2104.py`(정적 + Flask 실서버 단위/통합 + QuickJS), `test_auth.py` 70/70, `test_voice_v2103.py` 36/36, `test_v5_voice.py` 16/16.
+- appVer `v21.04` (`app.py`·`auth.py`·`index.html`·`render.yaml`·`README.md` 변경 · `ho-auth-client.js`·`seed_data.py` 변경 없음)

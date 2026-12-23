@@ -7,14 +7,18 @@ services:
     startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 60
     autoDeploy: true
     envVars:
-      - key: AUTH_SECRET            # 토큰 서명 키 — Render 가 자동으로 만들어 준다(바꾸면 모두 로그아웃)
+      - key: AUTH_SECRET            # 매장(store) 토큰 서명 키 — Render 가 자동으로 만들어 준다(바꾸면 모두 로그아웃)
         generateValue: true
-      - key: SETUP_KEY              # 최초 관리자 비밀번호 설정 때 필요한 키 — 대시보드에서 직접 입력
+      - key: HQ_SECRET              # v21.04 · 본사(hq) 토큰 서명 키 — 매장 AUTH_SECRET 과 분리 · Render 가 자동 생성(없으면 본사 API 꺼짐)
+        generateValue: true
+      - key: SETUP_KEY              # 최초 관리자·본사 마스터 설정 키 — 비워 두면 최초 설정이 막힌다(Fail-Closed) · 대시보드에서 직접 입력
         sync: false
       - key: BILLING_WEBHOOK_SECRET # 결제 웹훅 비밀 — 대시보드에서 직접 입력
         sync: false
-      - key: CORS_ORIGINS           # 예: https://hallorder.onrender.com
+      - key: CORS_ORIGINS           # 같은 출처 · CORS · CSRF Origin 허용 목록(정확 일치) — 예: https://hallorder.onrender.com
         value: https://hallorder.onrender.com
+      # - key: HO_CSRF_MODE         # 기본 enforce · 검증 중 잠시 log 로 두면 차단 없이 로그만 남긴다(off 는 끔)
+      #   value: log
       - key: PYTHON_VERSION
         value: 3.12.6
       - key: NO_DEMO_ORDERS
