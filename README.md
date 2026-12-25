@@ -1025,3 +1025,52 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - v21.08 Wake Lock 회귀 확인(토글 ON → request 1회, ΔscrollTop 0)
   - 스크린샷 `_t2109_before_tablet_portrait.png` · `_t2109_after_tablet_portrait.png` · `_t2109_after_finetune.png` (사본 `/workspace/hall-order-v2109-preview/`)
 - **버전** — appVer `v21.09`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2109.py`, untracked).
+
+## 41. 📐 v21.10 — 카운터 수량 가운데 고정 · 테이블 2×2(4분할) · 한 줄 테이블 수 강제 · 카드 금액 한 줄 + 모드변경 즉시 전환 · 매출 초기화 카운터 조정 삭제 · 화면 미세조정 라이브 투명 미리보기
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청 (2026-12-25)**
+  - "카운터 테이블에서 눌렀을 때 수량 올라가면은 그 수량이 100만 단위에서 움직이지 않도록 좀 더 가운데로 왔으면 좋겠고 테이블 화면은 처음에 봤을 때 꾹 차게. 네 화면으로 분할 되게"
+  - "화면 미세 조정에서 테이블 한 줄 테이블 수 조정해도 테이블이 안 바뀌고" · "모드 변경했을 때 바로 모드 변경이 안 돼" · "매출 초기화했을 때 카운터 조정했던 게 초기화 안 됨"
+  - "화면 조정을 화면 보면서 조정했으면 좋겠는데 어떻게 크고 작아지는지가 안보여서 계속 설정 눌러야 해 · 조정했을 때 화면이 투명해지면서 스크롤로 조정하게 해줘"
+- **`index.html` — CSS (v21.10 블록)**
+  - **① 주문 항목 합산 `.mgrow` 고정 열** (`@media (min-width:520px)` · `body.counter-mode #sheet .mgrow`):
+    `minmax(0,1fr) 68px calc(var(--mg-amt-fs)*7.2) auto auto` · areas `"mn mq ma step caret"` · `column-gap:12px`.
+    - 수량 `.mq` — 고정 68px 칸 · `text-align:center` · nowrap · tabular-nums → `×1 → ×4 → ×15 → ×999` 어디서나 칸 x·폭 그대로.
+    - 금액 `.ma` — `--mg-amt-fs`(17px×글자×금액 배율, 520~699px 은 15px) 의 7.2배 고정 폭 · 우측 정렬 · nowrap — `9,999,999원` 까지 한 줄, `[−]` 버튼과 간격 12px 고정.
+    - 좁은 화면(<520px)은 기존 2줄 레이아웃(`"mn mq ma" "step step caret"`) 그대로.
+  - **② 테이블 2×2(4분할)**: `@media (min-width:600px)` 에서 `body.ct-tb-mode` 폭 가득(700px 룰을 600px 으로 확장),
+    `@media (min-width:600px) and (orientation:portrait)` 에서 `html[data-ct-cols="auto"] #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}`.
+    카드 `.tblgrid.ct-2x2 > .tbl` 전용 크기(번호 clamp 26~36px · 항목 14~19px · 합계 clamp 28~42px · 패딩 14px · 빈 카드 안내 가운데) + `min-height:var(--ho-tbl-2x2-h)`.
+  - **③ 한 줄 테이블 수 강제**: `html[data-ct-cols="2..5"] #ctBody > .tblgrid{grid-template-columns:repeat(N,minmax(0,1fr))!important}` — `body.ct-tb-mode`·`.tbmode-tablet`·미디어쿼리와 무관하게 카운터 그리드에 바로 적용.
+  - **④ 카드 합계 한 줄**: `.tbl .sum{flex-wrap:nowrap;gap:2px 8px;min-width:0}` · `.sum .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}` · `.sum .a{white-space:nowrap;flex:none}` → `92,000원` 의 `원` 다음 줄 줄바꿈·`2개 · 주문 0건` 줄바꿈 제거.
+  - **⑤ 라이브 투명 미리보기**: `body.ct-fine-preview .sheet-back{background:transparent!important;backdrop-filter:none!important}` · `body.ct-fine-preview #sheet{opacity:.26;transition:opacity .12s ease}` · `#ctFineLive`(하단 고정 알약 배지 — 지금 만지는 항목·값만 또렷하게).
+  - `🧹 매출 초기화` 카드 `.sr-sum` 4칸(auto-fit 72px) — `카운터 조정` 칸 추가.
+- **`index.html` — JS (v21.10)**
+  - `ctFineGridApply()` — 명시 2/3/4/5열이면 `#ctBody > .tblgrid` 에 인라인 `grid-template-columns:repeat(N,minmax(0,1fr))` 직접 설정, auto 면 제거(이중 안전장치). `ctFineApply()` 끝에서 호출(인라인 `--ho-ct-cols` 도 함께 설정).
+  - `ctFitTablet2x2()` · `ctFitSoon()` — 태블릿 세로 ≥600px 에서 그리드가 2열이면 `.ct-2x2` 를 붙이고 `--ho-tbl-2x2-h = (화면높이 − 하단 탭바높이 − 그리드 상단 − rowGap − 4) / 2`(170~540px) 로 카드 최소 높이를 잡아 **첫 화면에 1~4번 테이블이 2×2 로 꽉 차게**. 첫 render 직후(레이아웃 전)에는 다음 프레임(`requestAnimationFrame`)에 다시 계산. `renderCounter()` 끝·`resize`·`orientationchange` 에서 호출.
+    - （방금 그린 그리드의 computed `grid-template-columns` 가 `repeat(2, minmax(0px, 1fr))` 로 올 수 있어 `repeat(` 접두를 파싱해 2열을 판별.）
+  - `ctPreviewHold/Release/Pulse/Show/Hide/Wire` · `CTP` — 미세조정 슬라이더·칩 미리보기(아래 ⑥).
+  - `ctFineSet()` — `cols`/`btn` 칩을 누르면 900ms 미리보기. `ctFineSummary`/섹션 문구 `자동 = 태블릿 세로 2×2(4분할)`.
+  - **모드변경 즉시 전환**: `devlogin` 클릭 때 `HOAuth.needsLogin()` 이 참이면 `sessionStorage.hos.afterLoginMode = Date.now()` 를 남기고 로그인 창을 연다 → 로그인 성공 뒤 `location.reload()` 되어도 `boot()` 끝에서 그 표시를 보고(10분 이내) **추가 클릭 없이 바로 `openDeviceLogin('mode')`(PIN 창)을 이어서 연다**. v21.06 의 '최초 로그인·강제 해지 때만 자동 팝업' 조건은 그대로.
+  - **매출 초기화**: `salesResetSummary` 에 `cadj`(meta kind `cadj` · storeId) 건수/금액 추가 · 카드/확인 시트에 `카운터 조정 N건` 표시 · `clearStoreSalesLocal` 이 `S.meta` 의 `kind==='cadj'` 를 `LS.del('hos.meta.'+id)` 로 지워 서버 `/api/push` 삭제까지 전파 · 토스트에 `조정 N건`.
+  - `appVer = 'v21.10'`.
+- **`app.py` — `/api/sales/reset`**: 같은 트랜잭션에서 `entities kind='meta'` 중 `json.kind=='cadj'` && `storeId 일치` 만 추가 삭제(`drop(c,'meta',eid,rev)`) · `deleted["cadj"]`. PIN(`pins`)·지점·메뉴·기타 설정은 건드리지 않는다.
+- **⑥ 라이브 투명 미리보기 (요청)**
+  - `#sheetContent .ctf-range` 에 `pointerdown/touchstart/mousedown` → 미리보기 유지(`CTP.held`) · `input/change` → 700ms 타이머 리셋 · `pointerup/touchend/mouseup/pointercancel` → 600ms 뒤 원복 · `window blur` → 450ms 뒤 원복 · `document hidden` → 즉시 해제. 배경 완전 투명 · 시트 opacity 0.26 · 하단 `#ctFineLive` 에 `금액 숫자 크기 · 130%` 처럼 현재 값 표시. CSS 값만 바뀌므로 **ΔscrollTop = 0px**.
+- **원인 진단 (실기기 버그 3건)**
+  1. **한 줄 테이블 수가 안 바뀜** — v21.09 규칙이 `html[data-ct-cols="N"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid` 로 **`body.ct-tb-mode` 와 `#ctBody.tbmode-tablet`(둘 다 `paintCtMode` 가 tablet 모드일 때만 붙임)** 를 조건으로 삼아, tblMode 가 폰이거나 화면 폭이 600~699px 처럼 `@media (min-width:700px)` 밖이면 2~5열 선택이 아무 효과가 없었다. → 모드·폭과 무관한 `html[data-ct-cols="N"] #ctBody > .tblgrid` + `!important` + 인라인 `grid-template-columns` 로 해결.
+  2. **모드변경이 한 번에 안 됨** — v21.06 부터 토큰 만료·401 `required`(pendingAuth) 상태에서 `🔄 모드변경` 을 누르면 `HOAuth.openLogin()` 로그인 창이 뜨고, 로그인에 성공하면 `location.reload()` 후 **같은 모드로 돌아와 '모드 변경 의도'가 사라졌다**(사용자는 모드변경을 다시 눌러 PIN 창을 또 열어야 했다). → `hos.afterLoginMode` 로 의도를 새로고침 너머로 이어 PIN 창을 자동으로 이어 연다.
+  3. **매출 초기화 후 카운터 조정이 남음** — 카운터 조정 기록은 `S.meta` 의 `kind:'cadj'` 엔티티인데 `clearStoreSalesLocal`(로컬) 과 `/api/sales/reset`(서버)이 `orders`·`extras`·`settles` 3종만 지워서, 새로고침하면 서버의 cadj 가 그대로 다시 내려왔다. → 로컬·서버 모두 cadj 도 삭제.
+- **검증** — `_t2110.py` 통과 117/117 (정적 7항목 · 실브라우저 768×1024 / 800×1280 / 600×1024 / 600×960 / 600×960·680·720 / 1280×800 / 360×880 / 412×915)
+  - **시트 고정 열**: `모둠(大) ×4` 금액 `7,000원 → 288,000원 → 1,288,000원 → 9,999,999원` 에서 수량 칸 **x=325.88(768·600 은 208 · 800 은 356.61) · 폭 68px 변화 0px** · 수량 `×1/×4/×15/×999` 0px · 금액 4단계 모두 1줄·우측 정렬·`[−]` 간격 12px · 실제 `+`/`−` 조작(×4→×5 360,000원→×4) 뒤에도 그대로.
+  - **테이블 2×2**: 768×1024 → 2열 · 카드 345×358 · 1~4번 바닥 1020(화면 1024) · 800×1280 → 361×486 · 바닥 1276 · 600×1024 → 273×362 · 바닥 1018 · 600×960 → 273×330 · 바닥 954 · 가로 1280×800 은 4열 유지 · 폰 360/412 는 1열 유지.
+  - **카드 금액**: `92,000원` · `132,000원` · `1,320,000원` 모두 1줄(`원` 줄바꿈 없음) · `2개 · 주문 0건` 1줄 · 합계줄 높이 불변 · 넘침 0.
+  - **열 강제**: 600·680·720·768·800·1280 각각 `자동→2→3→4→5→자동` 클릭 즉시 실제 열 수/첫 줄 개수 `2/3/4/5/(세로 auto=2 · 가로 auto=4)` · 인라인 `repeat(N, minmax(0, 1fr))` 확인 · `tblMode=phone` 에서도 2/3/4/5열.
+  - **미세조정 회귀**: 슬라이더 6종 즉시 반영(간격 16px · 카드 115% · 글자 110% · 금액 130% · 버튼 130% → 시트 − 버튼 62px) · 새로고침 유지 · 초기화 · 전 조작 ΔscrollTop 0px · v21.08 Wake Lock 회귀.
+  - **라이브 미리보기**: pointerdown → `body.ct-fine-preview` · 배경 `rgba(0,0,0,0)`·filter `none` · 시트 opacity 0.26 · 배지 `금액 숫자 크기 · 130%` · ΔscrollTop 0px → pointerup 220ms 유지 후 600ms 원복 · pointercancel · blur 안전 해제 · 칩 3열 900ms 미리보기.
+  - **모드변경**: 잠긴 카운터 배지 1회 → PIN → 주방 적용 즉시 `role=kitchen`(v-kitchen 표시, 2.2초 뒤 유지) · 만료 토큰 / 401 pendingAuth 각각 배지 1회 → 로그인 → 새로고침 뒤 **추가 클릭 없이 PIN 창 자동** → 주방 전환 · 기록 없는 첫 실행 자동 로그인 팝업 유지(v21.06).
+  - **매출 초기화**: 카운터 조정 누적 N건(서버 저장·새로고침 유지) → 매출 초기화 → 확인 시트에 `카운터 조정 N건` → 실행 즉시 0건 · 토스트 `조정 N건` · 새로고침 뒤에도 0건(카운터 카드 `0건`) · 다른 meta·지점(3)·메뉴(16) 그대로.
+  - 스크린샷 `_t2110_after_sheet_1m.png` · `_t2110_after_tablet_2x2.png` · `_t2110_after_tablet_600.png` · `_t2110_after_finetune_preview.png` (사본 `/workspace/hall-order-v2110-preview/`)
+- **버전** — appVer `v21.10`. 변경 파일 `index.html` · `README.md` · `app.py` (+ 테스트 `_t2110.py`, untracked).

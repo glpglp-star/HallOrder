@@ -3789,6 +3789,75 @@ body.counter-mode #v-counter .mg-tools .mgmv{width:calc(44px * var(--ho-btn-scal
 .ctf-chip.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
 .ctf-range{width:100%;margin-top:6px;accent-color:var(--pine);height:30px}
 .ctf-reset{min-height:42px;width:100%;border-radius:11px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:12.5px;font-weight:800}
+/* ═════════════ v21.10 · 📐 카운터 수량 가운데 고정 · 테이블 2×2(4분할) · 한 줄 테이블 수 강제 · 카드 금액 한 줄 ═════════════
+   ① 주문 항목 합산(.mgrow) 고정 열 — 이름(1fr) / 수량 ×N(고정 폭 가운데) / 금액(고정 폭 우측) / −＋ / ▾.
+      금액이 7,000원 → 288,000원 → 1,288,000원 → 9,999,999원 으로 커져도 수량 칸의 x·폭이 1px 도 안 움직인다.
+   ② 테이블 2×2(4분할) — 자동(태블릿 세로 ≥600px)은 2열. ctFitTablet2x2() 가 남은 화면 높이로 카드 최소 높이를 잡아
+      첫 화면(스크롤 0)에 1~4번 테이블이 2×2 로 꽉 찬다(.tblgrid.ct-2x2).
+   ③ 한 줄 테이블 수(2/3/4/5열) — 카운터 화면이면 tblMode·body.ct-tb-mode·화면 폭과 상관없이 실제 열 수가 바뀐다
+      (!important 규칙 + ctFineGridApply() 가 그리드에 인라인 grid-template-columns 를 직접 넣는다).
+   ④ 테이블 카드 합계(.sum .a)와 개요(.sum .c)는 절대 두 줄로 꺾이지 않는다(92,000원 → '원' 다음 줄 방지). */
+/* ① 주문 항목 합산 — 고정 열(수량 가운데 고정 · 금액 우측 고정 폭) */
+:root{--ho-mg-qw:68px}
+body.counter-mode #sheet .mgrow{--mg-amt-fs:calc(15px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+@media (min-width:700px){
+  body.counter-mode #sheet .mgrow{--mg-amt-fs:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+}
+@media (min-width:520px){
+  body.counter-mode #sheet .mgrow{grid-template-columns:minmax(0,1fr) var(--ho-mg-qw,68px) calc(var(--mg-amt-fs) * 7.2) auto auto;grid-template-areas:"mn mq ma step caret";column-gap:12px;row-gap:5px}
+  body.counter-mode #sheet .mgrow .mq{grid-area:mq;min-width:0;text-align:center;justify-self:stretch;white-space:nowrap;font-variant-numeric:tabular-nums}
+  body.counter-mode #sheet .mgrow .ma{grid-area:ma;justify-self:stretch;max-width:none;white-space:nowrap;font-variant-numeric:tabular-nums;font-size:var(--mg-amt-fs);overflow:visible;text-overflow:clip}
+  body.counter-mode #sheet .mgrow .mgstep,body.counter-mode #sheet .mgrow .mcaret{justify-self:auto}
+}
+/* ② 테이블 2×2(4분할) — 태블릿 세로 ≥600px */
+@media (min-width:600px){
+  body.ct-tb-mode main>.wrap,
+  body.ct-tb-mode .appbar,
+  body.ct-tb-mode .tabbar-inner,
+  body.ct-tb-mode .orderer,
+  body.ct-tb-mode .cartbar-inner,
+  body.ct-tb-mode .settlebar,
+  body.ct-tb-mode .updatebanner{max-width:100%}
+}
+@media (min-width:600px) and (orientation:portrait){
+  html[data-ct-cols="auto"] #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl{padding:calc(14px * var(--ho-card-scale,1))!important;border-radius:18px!important;gap:calc(7px * var(--ho-card-scale,1))!important;min-width:0!important;overflow:hidden!important;min-height:var(--ho-tbl-2x2-h,0px)!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .top{gap:6px!important;flex-wrap:nowrap!important;min-width:0!important;margin-bottom:0!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .no{font-size:calc(clamp(26px,3.7vw,36px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .no small{font-size:calc(clamp(8.5px,1.15vw,11px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .no.merge{font-size:calc(clamp(22px,3.2vw,30px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .no.merge.on{font-size:calc(clamp(19px,2.7vw,26px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .badge{font-size:calc(clamp(9.5px,1.3vw,12.5px) * var(--ho-ct-scale,1))!important;padding:2px 7px!important;line-height:1.4!important;white-space:nowrap!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .lines{gap:3px!important;margin:auto 0!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln{font-size:calc(clamp(14px,2vw,19px) * var(--ho-ct-scale,1))!important;line-height:1.5!important;gap:6px!important;align-items:baseline!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln b{font-size:calc(clamp(15px,2.2vw,21px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;min-width:30px!important;text-align:right!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .mcnt{font-size:calc(clamp(9.5px,1.3vw,12px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .amt{font-size:calc(clamp(13px,1.8vw,17px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;width:auto!important;min-width:0!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .sum{padding-top:7px!important;flex-wrap:nowrap!important;gap:2px 8px!important;align-items:baseline!important;margin-top:0!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .sum .c{font-size:calc(clamp(10.5px,1.4vw,13px) * var(--ho-ct-scale,1))!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;flex:0 1 auto!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .sum .a{font-size:calc(clamp(28px,4.4vw,42px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;letter-spacing:-.04em!important;white-space:nowrap!important;flex:none!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .pendline,
+  #ctBody > .tblgrid.ct-2x2 > .tbl .payline{font-size:calc(clamp(10px,1.35vw,12.5px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .eb{font-size:calc(clamp(13px,1.8vw,16px) * var(--ho-ct-scale,1))!important;margin:auto 0!important;text-align:center!important}
+}
+/* ③ 한 줄 테이블 수 — 명시 선택(2/3/4/5열)은 모드·폭·tblMode 와 무관하게 강제 */
+html[data-ct-cols="2"] #ctBody > .tblgrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-ct-cols="3"] #ctBody > .tblgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html[data-ct-cols="4"] #ctBody > .tblgrid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html[data-ct-cols="5"] #ctBody > .tblgrid{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+/* ④ 테이블 카드 합계 — 금액·개요 한 줄 고정(92,000원 의 '원' 줄바꿈 방지) */
+.tbl .sum{flex-wrap:nowrap;gap:2px 8px;min-width:0}
+.tbl .sum .c{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:0 1 auto}
+.tbl .sum .a{white-space:nowrap;flex:none}
+/* 🧹 매출 초기화 카드 — 카운터 조정 칸 추가(4칸) */
+.sr-sum{grid-template-columns:repeat(auto-fit,minmax(72px,1fr))}
+/* ⑤ 화면 미세조정 라이브 미리보기 — 슬라이더를 잡고 움직이거나 칩을 누르면
+   어두운 배경을 완전히 지우고 설정 시트를 반투명(opacity .26)으로 낮춰 뒤 테이블 화면이 그대로 비친다.
+   (스크롤·레이아웃은 바꾸지 않아 ΔscrollTop = 0px · 놓으면 타이머 뒤 원복) */
+#ctFineLive{display:none;position:fixed;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:95;max-width:92vw;background:var(--pine);color:var(--pine-ink);padding:8px 14px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none}
+body.ct-fine-preview .sheet-back{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.ct-fine-preview #sheet{opacity:.26;transition:opacity .12s ease}
+body.ct-fine-preview #ctFineLive{display:block;opacity:1}
 </style>
 </head>
 <body>
@@ -7037,10 +7106,13 @@ function salesResetSummary(storeId){
   var os=ordersArr().filter(function(o){ return o&&o.storeId===sid; });
   var xs=Object.keys(S.extras||{}).map(function(k){ return S.extras[k]; }).filter(function(x){ return x&&x.storeId===sid; });
   var ss=Object.keys(S.settles||{}).map(function(k){ return S.settles[k]; }).filter(function(s){ return s&&s.storeId===sid; });
-  return { storeId:sid, orders:os.length, extras:xs.length, settles:ss.length,
+  /* v21.10 · 카운터 조정 기록(meta kind='cadj')도 함께 초기화 대상에 넣는다 */
+  var cs=Object.keys(S.meta||{}).map(function(k){ return S.meta[k]; }).filter(function(r){ return r&&r.kind==='cadj'&&r.storeId===sid; });
+  return { storeId:sid, orders:os.length, extras:xs.length, settles:ss.length, cadj:cs.length,
            orderAmount:sum(os,function(o){ return totalOf(o.items||[]); }),
            extraAmount:sum(xs,function(x){ return (Number(x.price)||0)*(Number(x.qty)||0); }),
-           settleAmount:sum(ss,function(s){ return settleTotal(s); }) };
+           settleAmount:sum(ss,function(s){ return settleTotal(s); }),
+           cadjAmount:sum(cs,function(r){ return Number(r.deltaAmount)||0; }) };
 }
 function salesResetCardHTML(storeId){
   if(guestAppNow()||ui.role!=='admin') return '';
@@ -7052,10 +7124,11 @@ function salesResetCardHTML(storeId){
     +'<div class="sr-cell"><span>주문</span><b>'+num(sm.orders)+'건</b><em>'+won(sm.orderAmount)+'</em></div>'
     +'<div class="sr-cell"><span>추가 항목</span><b>'+num(sm.extras)+'건</b><em>'+won(sm.extraAmount)+'</em></div>'
     +'<div class="sr-cell"><span>정산</span><b>'+num(sm.settles)+'건</b><em>'+won(sm.settleAmount)+'</em></div>'
+    +'<div class="sr-cell"><span>카운터 조정</span><b>'+num(sm.cadj||0)+'건</b><em>'+(sm.cadjAmount>=0?'+':'−')+num(Math.abs(sm.cadjAmount||0))+'원</em></div>'
     +'</div>'
     +'<button type="button" class="btn sr-btn" data-act="salesreset">🧹 매출 초기화</button>'
     +'<p class="hint sr-hint">실행하려면 <b>관리자 PIN</b> 이 필요하고, 한 번 더 확인한 뒤 실행합니다 · 실행 직전 <b>안전 백업 스냅샷</b>을 자동 저장합니다.<br>'
-    +'<b>지점·메뉴·카테고리·옵션·음성 말투·영업시간·모든 설정(PIN·백업 URL)은 절대 지워지지 않습니다.</b></p>'
+    +'<b>지점·메뉴·카테고리·옵션·음성 말투·영업시간·모든 설정(PIN·백업 URL)은 절대 지워지지 않습니다.</b> · 카운터 조정 기록도 함께 초기화됩니다.</p>'
     +'</div>';
 }
 function salesResetSheetHTML(){
@@ -7069,9 +7142,10 @@ function salesResetSheetHTML(){
       +'<div class="sr-kv"><span>주문</span><b>'+num(sm.orders)+'건</b><em>'+won(sm.orderAmount)+'</em></div>'
       +'<div class="sr-kv"><span>추가 항목</span><b>'+num(sm.extras)+'건</b><em>'+won(sm.extraAmount)+'</em></div>'
       +'<div class="sr-kv"><span>정산</span><b>'+num(sm.settles)+'건</b><em>'+won(sm.settleAmount)+'</em></div>'
+      +'<div class="sr-kv"><span>카운터 조정</span><b>'+num(sm.cadj||0)+'건</b><em>'+(sm.cadjAmount>=0?'+':'−')+num(Math.abs(sm.cadjAmount||0))+'원</em></div>'
       +'<div class="sr-kv total"><span>초기화 대상</span><b>'+num(sm.orders+sm.extras+sm.settles)+'건</b><em>'+won(sm.orderAmount+sm.extraAmount+sm.settleAmount)+'</em></div>'
       +'</div>'
-      +'<p class="sr-warn">⚠️ 위 주문·추가 항목·정산 기록이 모두 삭제됩니다. 실행 직전 <b>안전 백업 스냅샷</b>을 자동으로 저장합니다.</p>'
+      +'<p class="sr-warn">⚠️ 위 주문·추가 항목·정산 기록과 <b>카운터 조정 '+num(sm.cadj||0)+'건</b>이 모두 삭제됩니다. 실행 직전 <b>안전 백업 스냅샷</b>을 자동으로 저장합니다.</p>'
       +'<p class="sr-keep">✅ 그대로 유지: 지점 · 메뉴 · 카테고리 · 옵션 · 음성 말투 · 영업시간 · 모든 설정(PIN · 백업 URL)</p>'
       +'<div class="actions" style="margin-top:10px"><button class="btn" data-act="srback" style="flex:1">← PIN 다시 입력</button>'
       +'<button class="btn" data-act="closesheet" style="flex:1">취소</button></div>'
@@ -7079,7 +7153,7 @@ function salesResetSheetHTML(){
   }
   return '<div class="sheet-head"><div><h3>🧹 매출 초기화 · 관리자 PIN 확인</h3><div class="sub">최종관리자 비밀번호(PIN)를 입력해야 진행됩니다</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<p class="sr-warn">🧹 주문·추가 항목·정산 기록만 초기화합니다 · 메뉴·지점·설정은 유지됩니다.</p>'
+    +'<p class="sr-warn">🧹 주문·추가 항목·정산 기록과 카운터 조정 기록을 초기화합니다 · 메뉴·지점·설정은 유지됩니다.</p>'
     +'<div class="formrow"><label>관리자 PIN</label>'
     +'<input class="input sr-pin" id="salesResetPin" data-input="srpin" type="password" inputmode="numeric" autocomplete="off" maxlength="16" placeholder="관리자 PIN" value="'+esc(SALESRESET.pin||'')+'"></div>'
     +(SALESRESET.err?'<p class="sr-err" id="salesResetErr">🔒 '+esc(SALESRESET.err)+'</p>':'')
@@ -7096,10 +7170,12 @@ function openSalesResetPin(){
   return true;
 }
 function clearStoreSalesLocal(storeId){
-  var dl={orders:0,extras:0,settles:0};
+  var dl={orders:0,extras:0,settles:0,cadj:0};
   Object.keys(S.orders||{}).forEach(function(id){ var o=S.orders[id]; if(o&&o.storeId===storeId){ try{ LS.del(K.order+id); }catch(e){} delete S.orders[id]; dl.orders++; } });
   Object.keys(S.extras||{}).forEach(function(id){ var x=S.extras[id]; if(x&&x.storeId===storeId){ try{ LS.del(K.extra+id); }catch(e){} delete S.extras[id]; dl.extras++; } });
   Object.keys(S.settles||{}).forEach(function(id){ var s=S.settles[id]; if(s&&s.storeId===storeId){ try{ LS.del(K.settle+id); }catch(e){} delete S.settles[id]; dl.settles++; } });
+  /* v21.10 · 카운터 조정 기록(meta kind='cadj')도 같이 지운다 — 오늘 카운터 조정 0건으로 내려가고 서버에서도 지워진다 */
+  Object.keys(S.meta||{}).forEach(function(id){ var r=S.meta[id]; if(r&&r.kind==='cadj'&&r.storeId===storeId){ try{ LS.del(K.meta+id); }catch(e){} delete S.meta[id]; dl.cadj++; } });
   try{ if(typeof svrNow==='function') svrNow(); }catch(e){}
   return dl;
 }
@@ -7114,8 +7190,8 @@ function doSalesReset(){
     SALESRESET={step:'',pin:'',err:'',summary:null};
     try{ renderAdmin(); }catch(e){}
     try{ render(); }catch(e){}
-    var dl=(res&&res.deleted)||res||{orders:0,extras:0,settles:0};
-    toast('🧹 매출을 초기화했습니다 · 주문 '+num(dl.orders||0)+'건 · 정산 '+num(dl.settles||0)+'건 · 추가 '+num(dl.extras||0)+'건 · 안전 백업 저장됨','ok');
+    var dl=(res&&res.deleted)||res||{orders:0,extras:0,settles:0,cadj:0};
+    toast('🧹 매출을 초기화했습니다 · 주문 '+num(dl.orders||0)+'건 · 정산 '+num(dl.settles||0)+'건 · 추가 '+num(dl.extras||0)+'건 · 조정 '+num(dl.cadj||0)+'건 · 안전 백업 저장됨','ok');
   };
   if(bkServer()){
     fetch(apiUrl('api/sales/reset'),{method:'POST',headers:{'Content-Type':'application/json'},
@@ -9777,8 +9853,64 @@ function ctfGet(){
 }
 function ctFineSummary(c){
   c=c||ctfGet();
-  var cols=(c.cols==='auto')?'자동(태블릿 세로 4열)':(c.cols+'열');
+  var cols=(c.cols==='auto')?'자동(태블릿 세로 2×2)':(c.cols+'열');
   return '한 줄 '+cols+' · 간격 '+c.gap+'px · 카드 '+c.card+'% · 글자 '+c.font+'% · 금액 '+c.price+'% · 버튼 '+c.btn+'%';
+}
+/* v21.10 · 한 줄 테이블 수(2/3/4/5열)를 실제 카운터 테이블 그리드에 바로 반영한다 —
+   속성 선택자 규칙(!important)에 더해 그리드에 인라인 grid-template-columns 를 직접 넣어,
+   tblMode(태블릿/폰)·body.ct-tb-mode 유무·화면 폭(600~1280px)과 상관없이 100% 그 열 수가 된다. */
+function ctFineGridApply(){
+  try{
+    var c=ctfGet();
+    var grids=document.querySelectorAll('#ctBody > .tblgrid');
+    for(var i=0;i<grids.length;i++){
+      var g=grids[i];
+      if(c.cols==='2'||c.cols==='3'||c.cols==='4'||c.cols==='5') g.style.gridTemplateColumns='repeat('+c.cols+',minmax(0,1fr))';
+      else g.style.removeProperty('grid-template-columns');
+    }
+  }catch(e){}
+}
+/* v21.10 · 테이블 2×2(4분할) — 2열이면 첫 화면(스크롤 0) 남은 높이를 두 줄에 나눠 카드 최소 높이를 잡는다.
+   → 상단 요약/탭 아래에 1~4번 테이블이 2×2 로 꽉 차게 들어오고, 나머지는 스크롤 아래로 이어진다. */
+function ctFitTablet2x2(){
+  try{
+    var grids=document.querySelectorAll('#ctBody > .tblgrid');
+    if(!grids.length) return;
+    var portrait=(window.matchMedia&&window.matchMedia('(min-width:600px) and (orientation:portrait)').matches);
+    for(var i=0;i<grids.length;i++){
+      var g=grids[i];
+      var is2=false;
+      if(portrait&&!ui.guest){
+        /* 방금 그린 그리드는 레이아웃 전이라 computed 값이 'repeat(2, minmax(0px, 1fr))' 로 올 수 있다 → 둘 다 2로 센다 */
+        void g.offsetWidth;
+        var gt=(getComputedStyle(g).gridTemplateColumns||'').trim(), cols=0;
+        if(gt.indexOf('repeat(')===0) cols=parseInt(gt.slice(7),10)||0;
+        else cols=gt.split(' ').filter(function(x){ return !!x; }).length;
+        is2=(cols===2);
+      }
+      if(g.classList) g.classList.toggle('ct-2x2',is2);
+      if(!is2){ try{ g.style.removeProperty('--ho-tbl-2x2-h'); }catch(e0){} continue; }
+      var r=g.getBoundingClientRect();
+      var absTop=r.top+(window.pageYOffset||document.documentElement.scrollTop||window.scrollY||0);
+      var gap=parseFloat(getComputedStyle(g).rowGap)||10;
+      /* 하단 탭바(고정)가 보이면 그 높이를 빼서 카드가 탭바에 가리지 않게 */
+      var bottomOb=0;
+      try{
+        var tb=document.getElementById('tabbarNav');
+        if(tb&&!tb.hidden){ var tr=tb.getBoundingClientRect(); if(tr.height>0&&tr.bottom>=window.innerHeight-2) bottomOb=tr.height; }   /* fixed 는 offsetParent 가 null → rect 로 판정 */
+      }catch(eB){}
+      var avail=window.innerHeight-bottomOb-absTop;
+      if(!(avail>240)){ try{ g.style.removeProperty('--ho-tbl-2x2-h'); }catch(e1){} continue; }
+      if(!(absTop>10)&&!(window.scrollY>0)){ ctFitSoon(); continue; }   /* 첫 render(숨김→보임 직후)엔 아직 레이아웃 전 → 다음 프레임에 다시 */
+      var h=Math.floor((avail-gap-4)/2);
+      h=Math.max(170,Math.min(h,540));
+      g.style.setProperty('--ho-tbl-2x2-h',h+'px');
+    }
+  }catch(e){}
+}
+function ctFitSoon(){
+  try{ requestAnimationFrame(function(){ try{ ctFitTablet2x2(); }catch(e){} }); }
+  catch(e){ try{ setTimeout(function(){ try{ ctFitTablet2x2(); }catch(e2){} },60); }catch(e3){} }
 }
 function ctFineApply(){
   var c=ctfGet();
@@ -9793,9 +9925,12 @@ function ctFineApply(){
         s.setProperty('--ho-ct-scale',String(c.font/100));
         s.setProperty('--ho-price-scale',String(c.price/100));
         s.setProperty('--ho-btn-scale',String(c.btn/100));
+        s.setProperty('--ho-ct-cols',(c.cols==='auto'?'0':c.cols));   /* v21.10 · 인라인 백업 값(0=자동) */
       }
     }
   }catch(e){}
+  try{ ctFineGridApply(); }catch(e2){}
+  try{ ctFitTablet2x2(); }catch(e3){}
   return c;
 }
 function ctFinePaint(){
@@ -9827,6 +9962,7 @@ function ctFineSet(key,val){
     else if(CTF_LIM[key]){ var nv=ctfInt(val,CTF_LIM[key][0],CTF_LIM[key][1],CTF_DEF[key]); localStorage.setItem(CTF_KEY[key],String(nv)); }
   }catch(e){}
   ctFineApply(); ctFinePaint();
+  if(key==='cols'||key==='btn'){ try{ ctPreviewPulse(900,ctPreviewLabel(key)); }catch(eP){} }
   return ctfGet();
 }
 function ctFineReset(){
@@ -9834,6 +9970,83 @@ function ctFineReset(){
   try{ Object.keys(CTF_KEY).forEach(function(k){ localStorage.removeItem(CTF_KEY[k]); }); }catch(e){}
   ctFineApply(); ctFinePaint();
   try{ toast('🖥️ 화면 미세조정을 기본값으로 되돌렸습니다','ok'); }catch(e){}
+}
+/* v21.10 · 미세조정 라이브 미리보기 — 슬라이더를 잡거나 움직이는 동안(그리고 칩을 누른 뒤 잠시)
+   배경을 완전히 투명하게 · 설정 시트를 반투명하게 해서 뒤 테이블 화면이 바뀌는 모습을 보며 조절한다.
+   · pointerdown/touchstart → 켜짐(잡는 동안 유지) · input/change → 700ms 타이머 리셋
+   · pointerup/touchend/mouseup/pointercancel → 600ms 뒤 원복 · blur · hidden → 안전 해제 · 칩 → 900ms 미리보기 */
+var CTP={t:null,held:false};
+function ctPreviewRowLabel(el){
+  try{
+    var rng=(el&&el.classList&&el.classList.contains('ctf-range'))?el:(el&&el.closest?el.closest('.ctf-range'):null);
+    var row=(el&&el.closest)?el.closest('.ctf-row'):null; if(!row) return '';
+    var b=row.querySelector('.ctf-tx b'), v=row.querySelector('[data-ctf-val]');
+    var vt=v?String(v.textContent||''):'';
+    if(rng){ var u=(vt.indexOf('px')>=0)?'px':'%'; vt=String(rng.value||'')+u; }
+    return (b?String(b.textContent||''):'')+(vt?(' · '+vt):'');
+  }catch(e){ return ''; }
+}
+function ctPreviewLabel(key){
+  try{
+    var sel=(key==='btn')?'[data-act="ctbtnscale"]':'[data-act="ctcols"]';
+    var el=document.querySelector('#sheetContent '+sel); return el?ctPreviewRowLabel(el):'';
+  }catch(e){ return ''; }
+}
+function ctPreviewShow(txt){
+  try{
+    document.body.classList.add('ct-fine-preview');
+    var el=document.getElementById('ctFineLive');
+    if(!el){ el=document.createElement('div'); el.id='ctFineLive'; document.body.appendChild(el); }
+    if(txt!=null) el.textContent=txt;
+  }catch(e){}
+}
+function ctPreviewHide(){
+  try{ clearTimeout(CTP.t); CTP.t=null; CTP.held=false; document.body.classList.remove('ct-fine-preview'); }catch(e){}
+}
+function ctPreviewPulse(ms,txt){
+  try{
+    ctPreviewShow(txt||'');
+    clearTimeout(CTP.t);
+    CTP.t=setTimeout(function(){ CTP.t=null; CTP.held=false; ctPreviewHide(); }, ms||900);
+  }catch(e){}
+}
+function ctPreviewHold(txt){ try{ clearTimeout(CTP.t); CTP.t=null; CTP.held=true; ctPreviewShow(txt||''); }catch(e){} }
+function ctPreviewRelease(ms,txt){ try{ CTP.held=false; ctPreviewPulse(ms||600,txt); }catch(e){} }
+function ctPreviewWire(){
+  try{
+    if(window.__ctPreviewWired) return; window.__ctPreviewWired=true;
+    var onDown=function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      var rng=t.closest('#sheetContent .ctf-range'); if(!rng) return;
+      ctPreviewHold(ctPreviewRowLabel(rng));
+    };
+    document.addEventListener('pointerdown',onDown,true);
+    document.addEventListener('touchstart',onDown,true);
+    document.addEventListener('mousedown',onDown,true);
+    document.addEventListener('input',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      var rng=t.closest('#sheetContent .ctf-range'); if(!rng) return;
+      var lb=ctPreviewRowLabel(rng);
+      if(CTP.held) ctPreviewShow(lb); else ctPreviewPulse(700,lb);
+    },true);
+    document.addEventListener('change',function(e){
+      var t=e.target; if(!t||!t.closest) return;
+      var rng=t.closest('#sheetContent .ctf-range'); if(!rng) return;
+      if(!CTP.held){ ctPreviewPulse(700,ctPreviewRowLabel(rng)); }
+    },true);
+    var rel=function(){
+      if(!CTP.held) return;
+      var el=document.getElementById('ctFineLive');
+      ctPreviewRelease(600,el?el.textContent:'');
+    };
+    document.addEventListener('pointerup',rel,true);
+    document.addEventListener('pointercancel',rel,true);
+    document.addEventListener('touchend',rel,true);
+    document.addEventListener('touchcancel',rel,true);
+    document.addEventListener('mouseup',rel,true);
+    window.addEventListener('blur',function(){ try{ if(CTP.held||CTP.t){ CTP.held=false; ctPreviewPulse(450,''); } }catch(e){} });
+    document.addEventListener('visibilitychange',function(){ try{ if(document.hidden) ctPreviewHide(); }catch(e){} });
+  }catch(e){}
 }
 function ctfSliderHTML(key,ic,label,desc,unit,min,max,step){
   var c=ctfGet();
@@ -9845,7 +10058,7 @@ function ctFineSectionHTML(){
   var colOpts=[['auto','자동'],['2','2열'],['3','3열'],['4','4열'],['5','5열']];
   var btnOpts=[[100,'기본'],[115,'크게'],[130,'아주 크게']];
   return '<div class="ctf" id="ctFineBox">'
-    +'<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">▦</span><span class="ctf-tx"><b>한 줄 테이블 수</b><span>자동 = 태블릿 세로 4개 · 가로·폰은 화면에 맞춤</span></span><span class="ctf-val" data-ctf-val="cols">'+esc(c.cols==='auto'?'자동':(c.cols+'열'))+'</span></div>'
+    +'<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">▦</span><span class="ctf-tx"><b>한 줄 테이블 수</b><span>자동 = 태블릿 세로 2×2(4분할) · 가로·폰은 화면에 맞춤</span></span><span class="ctf-val" data-ctf-val="cols">'+esc(c.cols==='auto'?'자동':(c.cols+'열'))+'</span></div>'
     +'<div class="ctf-chips">'+colOpts.map(function(o){ return '<button type="button" class="ctf-chip'+(c.cols===o[0]?' on':'')+'" data-act="ctcols" data-v="'+o[0]+'" aria-pressed="'+(c.cols===o[0]?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div>'
     +ctfSliderHTML('gap','↔️','카드 간격','테이블 카드 사이 여백(px)', 'px', 4, 20, 1)
     +ctfSliderHTML('card','🃏','카드 크기','카드 여백·높이 배율(%)', '%', 85, 125, 5)
@@ -11480,6 +11693,9 @@ function renderCounter(){
   else { ui.ctab='tables'; ctHTML=counterTablesHTML(); }
   setHTML(body,ctHTML);
   ctTabCounts();
+  /* v21.10 · 한 줄 테이블 수(인라인) + 태블릿 세로 2×2 첫 화면 꽉 채우기 높이 */
+  try{ ctFineGridApply(); }catch(e1){}
+  try{ ctFitTablet2x2(); ctFitSoon(); }catch(e2){}
   try{ paintBizAlert(); }catch(e){}
 }
 function ctTabCounts(){
@@ -21208,6 +21424,8 @@ function handleClick(e){
     if(!ui.guest&&/^https?:$/i.test(String(location.protocol||''))){
       try{
         if(window.HOAuth&&typeof window.HOAuth.needsLogin==='function'&&window.HOAuth.needsLogin()){
+          /* v21.10 · 모드변경을 눌러 로그인 창이 뜨면, 로그인 뒤 새로고침돼도 바로 기기 모드 선택(PIN) 창이 이어진다 */
+          try{ sessionStorage.setItem('hos.afterLoginMode',String(Date.now())); }catch(e0){}
           if(typeof window.HOAuth.openLogin==='function'){ window.HOAuth.openLogin(); return; }
         }
       }catch(e){}
@@ -23324,7 +23542,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.09', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.10', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -23389,6 +23607,12 @@ function boot(){
   /* v20.58 · 켜질 때 이 기기를 최종관리자 '등록 기기 관리'에 올린다(4가지 모드 모두) */
   try{ if(!ui.guest) devTouch(true); }catch(e){}
   render();
+  try{ ctPreviewWire(); }catch(eW){}
+  /* v21.10 · 🔄 모드변경을 눌러 서버 로그인을 마치고 돌아오면 → 바로 기기 모드 변경(PIN) 창을 이어서 연다 */
+  try{
+    var alm=sessionStorage.getItem('hos.afterLoginMode');
+    if(alm){ sessionStorage.removeItem('hos.afterLoginMode'); if(Date.now()-Number(alm)<600000 && !ui.guest) openDeviceLogin('mode'); }
+  }catch(eAlm){}
   try{ bizAlertCheck(); }catch(e){}
   soundBaselineAll();   /* v5 · 지금 있는 대기주문은 알림음 없이 기준값으로만 잡는다 */
   svrStart();           /* v10 · 서버 모드면 2.5초 폴링 + 화면 복귀 시 동기화 시작 */
@@ -23406,6 +23630,8 @@ function boot(){
   setInterval(function(){ if(ui.role==='kitchen'&&!$('#sheetWrap').classList.contains('open')&&!typingNow()) renderKitchen(); },45000);
   /* v20.70 · #10161 입력칸에서 포커스가 빠지면 미뤄 둔 배경 갱신을 그때 한 번 그린다 */
   try{ document.addEventListener('focusout',function(){ setTimeout(function(){ try{ if(!typingNow()) flushRenderPend(); }catch(e){} },80); }); }catch(e){}
+  /* v21.10 · 화면 회전·크기 변경 때 테이블 2×2 꼭 채우기 높이를 다시 계산 */
+  try{ window.addEventListener('resize',function(){ try{ ctFitTablet2x2(); }catch(eR){} }); window.addEventListener('orientationchange',function(){ setTimeout(function(){ try{ ctFitTablet2x2(); }catch(eO){} },250); }); }catch(eL){}
   window.addEventListener('storage',function(e){
     if(!e||!e.key||String(e.key).indexOf('hos.')!==0) return;
     /* v21.00 · 🔕 '다른 탭'의 1분 자동 기기 백업 저장은 화면 자료가 아니다 — 예전에는 이 storage 이벤트마다

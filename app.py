@@ -3435,6 +3435,23 @@ def api_sales_reset():
                 saved.append({"kind": kind, "id": eid, "op": "del"})
                 n += 1
             deleted[kind] = n
+        # v21.10 · 카운터 조정 기록(meta kind='cadj' · storeId 일치)도 함께 삭제 — PIN(pins) 등 다른 meta 는 건드리지 않는다
+        meta_rows = c.execute("SELECT id,json FROM entities WHERE kind='meta'").fetchall()
+        n = 0
+        for row in meta_rows:
+            try:
+                obj = json.loads(row["json"])
+            except Exception:
+                continue
+            if not isinstance(obj, dict) or str(obj.get("kind") or "") != "cadj":
+                continue
+            if str(obj.get("storeId") or "") != store_id:
+                continue
+            eid = str(row["id"])
+            drop(c, "meta", eid, rev)
+            saved.append({"kind": "meta", "id": eid, "op": "del"})
+            n += 1
+        deleted["cadj"] = n
         return saved, {"deleted": deleted, "storeId": store_id,
                        "snapshot": {"name": info.get("name") or "", "created_at_iso": info.get("created_at_iso") or "",
                                     "reason": "restore", "counts": info.get("counts") or {}, "bytes": info.get("bytes") or 0}}
