@@ -22825,7 +22825,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.04', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.05', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();

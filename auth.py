@@ -64,6 +64,8 @@ SETUP_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_SETUP_PER_MIN", "10") or 10)
 PAIR_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_PAIR_PER_MIN", "20") or 20)
 GUEST_SESSION_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_GUEST_PER_MIN", "120") or 120)
 PASSWORD_MAX_PER_WINDOW = int(os.environ.get("AUTH_RL_PASSWORD_PER_MIN", "10") or 10)
+# v21.05 · 기기 상태(해제·역할) 캐시 TTL — 1초. 해제·역할 변경 때는 _invalidate_device_cache 로 바로 지운다.
+DEVICE_STATE_TTL = 1
 
 _ns = {}                         # app.py 의 globals() (db, body, tenant_id, KIND_ALIAS …)
 _SECRET = None
@@ -426,6 +428,17 @@ def _cache_clear():
         _cache.clear()
 
 
+def _invalidate_device_cache(devid=None):
+    """v21.05 · 기기 상태 캐시를 즉시 지운다 — 해제·역할 변경이 같은 초 안에도 바로 반영되게.
+
+    devid 를 주면 그 기기 칸만, 없으면 기기 상태 칸 전부를 지운다(비밀번호·QR 세대 캐시는 그대로).
+    """
+    with _cache_lock:
+        for k in [k for k in _cache if isinstance(k, tuple) and k[0] == "dev"
+                  and (devid is None or k[2] == devid)]:
+            _cache.pop(k, None)
+
+
 def _kv_get(c, k, default=""):
     r = c.execute("SELECT v FROM auth_kv WHERE k=?", (k,)).fetchone()
     return r["v"] if r else default
@@ -457,16 +470,17 @@ def _device_state(devid):
     def load():
         c = _conn()
         try:
-            r = c.execute("SELECT revoked, last_seen FROM auth_devices WHERE id=?", (devid,)).fetchone()
+            # v21.05 · role 도 함께 읽어 토큰의 역할과 다르면 바로 다시 로그인하게 한다
+            r = c.execute("SELECT revoked, last_seen, role FROM auth_devices WHERE id=?", (devid,)).fetchone()
             if not r:
                 return None            # 이 서버에 기록이 없으면(오프라인 매장 서버 등) 서명만 믿는다
             now = _now()
             if now - int(r["last_seen"] or 0) > 60:
                 c.execute("UPDATE auth_devices SET last_seen=? WHERE id=?", (now, devid))
-            return {"revoked": bool(r["revoked"])}
+            return {"revoked": bool(r["revoked"]), "role": str(r["role"] or "")}
         finally:
             c.close()
-    return _cached(("dev", t, devid), 5, load)
+    return _cached(("dev", t, devid), DEVICE_STATE_TTL, load)
 
 
 # ──────────────────────────── 실패 잠금 ────────────────────────────
@@ -521,10 +535,12 @@ def _register_device(c, name, role, devid=None):
         if r and r["role"] == role == "admin":
             c.execute("UPDATE auth_devices SET name=?, last_seen=?, revoked=0, ip=? WHERE id=?",
                       (name, now, client_ip(), devid))
+            _invalidate_device_cache(devid)      # v21.05 · 다시 로그인한 기기의 해제·역할 상태를 바로 갱신
             return devid
     devid = "dev_" + secrets.token_hex(6)
     c.execute("INSERT INTO auth_devices(id,name,role,created_at,last_seen,revoked,ip) VALUES(?,?,?,?,?,0,?)",
               (devid, name, role, now, now, client_ip()))
+    _invalidate_device_cache(devid)
     return devid
 
 
@@ -555,6 +571,7 @@ POLICY = [
     ("POST", "/api/auth/pair", PUBLIC),
     ("POST", "/api/auth/guest-session", PUBLIC),
     ("GET", "/api/auth/me", ANY),
+    ("POST", "/api/auth/devices/role", ADMIN),         # v21.05 · 기기 역할 변경(관리자 전용)
     ("POST", "/api/billing/webhook", PUBLIC),          # 자체 비밀(BILLING_WEBHOOK_SECRET)로 보호
     ("GET", "/api/blob/", PUBLIC),                     # <img src> 는 헤더를 못 보낸다 — 메뉴 사진은 공개
     ("GET", "/api/photo/", PUBLIC),
@@ -713,6 +730,9 @@ def _guard():
         st = _device_state(str(p.get("d") or ""))
         if st and st.get("revoked"):
             return _err("이 기기는 관리자가 해제했습니다", 401, auth="revoked")
+        # v21.05 · 역할이 바뀐 기기의 예전 토큰은 다음 요청부터 바로 무효(다시 로그인·연결 필요)
+        if st and st.get("role") and st["role"] != str(p.get("r") or ""):
+            return _err("기기 권한이 변경되어 다시 로그인해야 합니다", 401, auth="role_changed")
     if p.get("r") not in roles:
         return _err("권한이 없습니다", 403, auth="forbidden", role=p.get("r"))
 
@@ -922,8 +942,36 @@ def register_routes(app):
             c.execute("UPDATE auth_devices SET revoked=1 WHERE id=?", (did,))
         finally:
             c.close()
-        _cache_clear()
+        _invalidate_device_cache(did)        # v21.05 · 해제된 기기 상태 캐시만 즉시 지운다
         return jsonify(ok=True, id=did)
+
+    @app.post("/api/auth/devices/role")
+    def auth_device_role():
+        """v21.05 · 기기 역할 변경(관리자 전용). 바뀐 기기의 기존 토큰은 다음 요청부터 401 role_changed."""
+        d = _body()
+        did = str(d.get("deviceId") or d.get("id") or "").strip()
+        role = str(d.get("role") or "").strip()
+        if role not in DEVICE_ROLES:
+            return _err("역할은 admin·counter·kitchen·hall 중 하나입니다", 400)
+        if not did:
+            return _err("기기를 찾을 수 없습니다", 404)
+        c = _conn()
+        try:
+            row = c.execute("SELECT role FROM auth_devices WHERE id=?", (did,)).fetchone()
+            if not row:
+                return _err("기기를 찾을 수 없습니다", 404)
+            old_role = str(row["role"] or "")
+            c.execute("UPDATE auth_devices SET role=?, last_seen=? WHERE id=?", (role, _now(), did))
+        finally:
+            c.close()
+        _invalidate_device_cache(did)        # 즉시 반영 — 같은 초 안의 다음 요청도 401 role_changed
+        actor = g.get("ho_payload") or {}
+        try:
+            print("[device-role] tenant=%s target=%s old=%s new=%s actor=%s at=%d"
+                  % (_tenant(), did, old_role, role, str(actor.get("d") or ""), _now()), flush=True)
+        except Exception:
+            pass
+        return jsonify(ok=True, id=did, deviceId=did, role=role, oldRole=old_role)
 
     @app.post("/api/auth/password")
     def auth_password():

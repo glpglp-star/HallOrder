@@ -45,7 +45,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timedelta
 from urllib.parse import urlsplit
 
-from flask import Flask, Response, jsonify, request, send_from_directory
+from flask import Flask, Response, g, jsonify, request, send_from_directory
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 import auth as ho_auth   # 로그인·권한(auth.py)
@@ -2281,6 +2281,33 @@ def api_blob_get(key):
 # ────────────────────────────────────────────────────────────
 # 일괄 저장(프론트엔드가 쓰는 주 경로) · 초기화
 # ────────────────────────────────────────────────────────────
+# v21.05 · 보안 — 한 번에 올릴 수 있는 변경·삭제 개수 제한(기본 100 · 10).
+#   넘으면 아무 행도 건드리기 전에 413 push_limit_exceeded 로 거부한다(DB 쓰기 0건).
+#   관리자(admin)가 confirmForce:true 를 보낼 때만 한도를 넘길 수 있다(감사 로그).
+PUSH_MAX_CHANGES_DEFAULT = 100
+PUSH_MAX_DELETES_DEFAULT = 10
+PUSH_DELETE_OPS = ("del", "delete", "rm")
+
+
+def _push_limit(name, default):
+    """PUSH_MAX_CHANGES · PUSH_MAX_DELETES 환경변수(양의 정수). 비었거나 이상하면 기본값."""
+    try:
+        v = int(str(os.environ.get(name) or "").strip() or default)
+        return v if v > 0 else default
+    except (TypeError, ValueError):
+        return default
+
+
+def _push_audit(event, **fields):
+    """v21.05 · push 대량 변경·한도 거부/우회 감사 로그. 토큰·PIN 같은 비밀값은 남기지 않는다."""
+    try:
+        rec = {"event": event, "at": now_iso()}
+        rec.update(fields)
+        print("[push-audit] " + json.dumps(rec, ensure_ascii=False, separators=(",", ":")), flush=True)
+    except Exception:
+        pass
+
+
 @app.post("/api/push")
 def api_push():
     """{changes:[{kind,id,op:'set'|'del',obj}]} — 한 트랜잭션으로 원자적 저장."""
@@ -2291,6 +2318,31 @@ def api_push():
         changes = [one] if isinstance(one, dict) else []
     if not changes:
         return jsonify(ok=False, error="changes 가 필요합니다"), 400
+
+    # v21.05 · 쓰기 전에 개수 한도 검사 — 트랜잭션을 열지 않고 DB 행에 손대지 않는다(0건 저장)
+    max_changes = _push_limit("PUSH_MAX_CHANGES", PUSH_MAX_CHANGES_DEFAULT)
+    max_deletes = _push_limit("PUSH_MAX_DELETES", PUSH_MAX_DELETES_DEFAULT)
+    count = len(changes)
+    delete_count = sum(1 for ch in changes if isinstance(ch, dict)
+                       and str(ch.get("op") or "set").strip().lower() in PUSH_DELETE_OPS)
+    force = d.get("confirmForce") is True
+    role = str(getattr(g, "ho_role", "") or "")
+    payload = getattr(g, "ho_payload", None)
+    device_id = str((payload or {}).get("d") or "") if isinstance(payload, dict) else ""
+    audit = {"tenant": tenant_id(), "role": role, "deviceId": device_id, "count": count,
+             "deleteCount": delete_count, "force": force, "maxChanges": max_changes,
+             "maxDeletes": max_deletes}
+    if count > max_changes or delete_count > max_deletes:
+        if not (force and role == "admin"):
+            _push_audit("limit_rejected", **audit)
+            return jsonify(ok=False,
+                           error="한 번에 바꿀 수 있는 개수를 넘었습니다 (변경 %d개 · 최대 %d개 / 삭제 %d개 · 최대 %d개)"
+                                 % (count, max_changes, delete_count, max_deletes),
+                           code="push_limit_exceeded", count=count, maxChanges=max_changes,
+                           deleteCount=delete_count, maxDeletes=max_deletes), 413
+        _push_audit("limit_override", **audit)      # 관리자 확인 강제 허용
+    elif count >= 10 or delete_count > 0:
+        _push_audit("bulk", **audit)
 
     guest = _is_guest_req()
 

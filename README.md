@@ -850,3 +850,20 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - `CORS_ORIGINS` — CSRF Origin 허용 목록도 겸한다(기본 `https://hallorder.onrender.com`).
 - **검증** — `_t2104.py`(정적 + Flask 실서버 단위/통합 + QuickJS), `test_auth.py` 70/70, `test_voice_v2103.py` 36/36, `test_v5_voice.py` 16/16.
 - appVer `v21.04` (`app.py`·`auth.py`·`index.html`·`render.yaml`·`README.md` 변경 · `ho-auth-client.js`·`seed_data.py` 변경 없음)
+
+## 36. 🛡️ v21.05 — `/api/push` 변경 개수 제한·전체 롤백 · 기기 역할 변경 즉시 세션 무효화
+
+> 로컬 수정 + 자동 테스트까지. **푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **`/api/push` 개수 한도 (`app.py`)**
+  - 한 번에 올리는 변경 `PUSH_MAX_CHANGES`(기본 `100`) · 삭제 `PUSH_MAX_DELETES`(기본 `10`) — 환경변수로 조절(양의 정수, 아니면 기본값).
+  - 한도를 넘으면 **트랜잭션을 열기 전에** 413 `code:"push_limit_exceeded"` 로 거부한다(`count` · `maxChanges` · `deleteCount` · `maxDeletes` 포함). DB 쓰기 0건 · rev 증가 없음.
+  - 한도 우회는 **`admin` 토큰 + `confirmForce: true`**(불리언 `true` 만) 일 때만 허용. 비관리자(`counter`·`hall` 등)나 문자열 `"true"` 는 거부.
+  - 감사 로그 `[push-audit]` — 변경 10개 이상 · 삭제 1개 이상 · 한도 거부/우회 시 `tenant` · `role` · `deviceId` · `count` · `deleteCount` · `force` · `maxChanges` · `maxDeletes` · `at` 를 남긴다(토큰·PIN 같은 비밀값 없음).
+  - `write(run)` 의 `merge_meta` · `put` · `drop` 은 한 트랜잭션 그대로 — 중간에 예외가 나면 전부 롤백(rev 포함).
+- **즉시 세션 무효화 (`auth.py`)**
+  - `_device_state()` 가 `revoked, last_seen, role` 을 읽는다. 캐시 TTL 5초 → **`DEVICE_STATE_TTL = 1`초**, `_invalidate_device_cache(devid)` 로 해제 · 역할 변경 · 재로그인 때 즉시 지운다.
+  - `_guard()` — 해제된 기기는 그대로 401 `auth:"revoked"`, 토큰의 역할과 기기 역할이 다르면 **401 `auth:"role_changed"`** "기기 권한이 변경되어 다시 로그인해야 합니다".
+  - 신규 `POST /api/auth/devices/role` (`POLICY` `ADMIN` 전용): `{deviceId, role}` — 잘못된 role 400 · 없는 기기 404 · 바뀐 기기의 기존 토큰은 **다음 요청부터 바로** 401 `role_changed`(강등·승격 모두). `[device-role]` 감사 로그(tenant · target · old→new · actor · at).
+- **버전** — appVer `v21.05`. `seed_data.py` · `ho-auth-client.js` · `render.yaml` 변경 없음.
+- **검증** — `_t2105.py` · `test_auth.py` 70/70 · `_t2104.py`.
