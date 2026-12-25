@@ -1,7 +1,8 @@
 /* 홀주문 · 브라우저/앱(WebView) 로그인 스크립트 (ho-auth-client.js)
    index.html 의 <head> 맨 앞에서 불러온다. 하는 일:
    1) 같은 서버·매장 와이파이 서버로 가는 fetch 에 로그인 토큰(Authorization)을 자동으로 붙인다.
-   2) 로그인이 필요하면 한 번만 로그인 창을 띄운다(관리자 비밀번호 / 기기 연결 코드 / 최초 설정).
+   2) 로그인 창은 '최초 로그인'(저장된 로그인 기록이 없을 때) · '강제 해지'(revoked) · '권한 변경'(role_changed)
+      일 때만 자동으로 띄운다. 평소 토큰 만료(401 auth:"required")는 팝업하지 않고 🔄 모드변경 을 누를 때 연다(v21.06).
    3) 손님 QR(?qt=…)은 2시간짜리 손님 세션으로 바꿔 쓴다.
    4) 관리자(admin) 계정 + 관리자 화면에서만 🔐 버튼: 기기 목록·해제, 연결 코드, QR 만들기, 비밀번호 변경. */
 (function () {
@@ -12,6 +13,9 @@
   var STORE_KEY = 'ho.auth.v1';
   var _fetch = window.fetch.bind(window);
   var pending = null, overlayOpen = false;
+  /* v21.06 · 401 auth:"required"(토큰 만료 · 비밀번호 변경 등) 안내 문구를 매장별로 적어 둔다.
+     평소에는 로그인 창을 띄우지 않고, 🔄 모드변경(HOAuth.openLogin) 때 이 문구로 연다. */
+  var pendingAuth = {};
   var TRUSTED = (window.HO_TRUSTED_HOSTS || ['hallorder.onrender.com']);
 
   /* ── 저장소: { "<매장아이디>": {token, role, deviceId, name, exp} } ── */
@@ -58,13 +62,15 @@
   function secAllowed() {
     return roleNow() === 'admin' && screenRole() === 'admin' && !Q.get('guest') && !Q.get('qt');
   }
+  /* v21.06 · 만료 여부를 보지 않은 저장 기록 그대로 — '최초 로그인'(기록 자체가 없음)과 토큰 만료를 가른다 */
+  function rawRec(t) { return loadAll()[t || '_'] || null; }
   function get(t) {
-    var r = loadAll()[t || '_']; if (!r) return null;
+    var r = rawRec(t); if (!r) return null;
     if (r.exp && r.exp * 1000 < Date.now()) return null;
     return r;
   }
-  function put(t, rec) { var a = loadAll(); a[t || '_'] = rec; saveAll(a); }
-  function drop(t) { var a = loadAll(); delete a[t || '_']; saveAll(a); }
+  function put(t, rec) { var a = loadAll(); a[t || '_'] = rec; saveAll(a); pendingAuth[t || '_'] = ''; }
+  function drop(t) { var a = loadAll(); delete a[t || '_']; saveAll(a); pendingAuth[t || '_'] = ''; }
   function jwtExp(tok) { try { var p = JSON.parse(atob(tok.split('.')[0].replace(/-/g, '+').replace(/_/g, '/'))); return p.exp || 0; } catch (e) { return 0; } }
 
   function isPrivateHost(h) { return /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === '[::1]'; }
@@ -99,13 +105,16 @@
   }
   function apiAuthed(path, method, body) { return api(path, method, body, pageTenant()); }
 
-  /* ── 401 처리 ── */
+  /* ── 401 처리 ── v21.06 · 평소에는 로그인 창을 자동으로 띄우지 않는다.
+     · 손님 세션 만료 → 기존대로 showGuestExpired()
+     · revoked(강제 해지) · role_changed(권한 변경) → 저장 기록을 지우고 바로 showLogin()
+     · required(토큰 만료 · 재인증 필요) → 팝업하지 않고 pendingAuth 에 문구만 적어 둔다 → 🔄 모드변경 때 연다 */
   function handle401(t, res) {
     res.json().then(function (j) {
       if (!j || !j.auth) return;
-      if (j.auth === 'revoked') drop(t);
-      if (Q.get('guest')) { showGuestExpired(); return; }
-      showLogin(j.error);
+      if (Q.get('guest') || Q.get('qt')) { if (j.auth === 'revoked') drop(t); showGuestExpired(); return; }
+      if (j.auth === 'revoked' || j.auth === 'role_changed') { drop(t); showLogin(j.error); return; }
+      if (j.auth === 'required') pendingAuth[t || '_'] = j.error || '로그인이 필요합니다';
     }).catch(function () {});
   }
 
@@ -295,6 +304,23 @@
     } catch (e) {}
   }
 
+  /* v21.06 · 로그인이 필요한 상태인가 — 🔄 모드변경(index.html)이 이 값을 보고 로그인 창을 연다.
+     · pendingAuth 에 401 required 문구가 있으면 true
+     · 저장 기록이 없거나(최초 로그인) 토큰이 만료됐으면 true · 살아 있는 토큰이면 false
+     · 손님 화면(?guest=1 · ?qt=)은 대상 아님(false) */
+  function needsLogin() {
+    if (Q.get('guest') || Q.get('qt')) return false;
+    var t = pageTenant();
+    return !!pendingAuth[t || '_'] || !get(t);
+  }
+  /* v21.06 · 명시적으로 로그인 창 열기(모드변경 · 콘솔). msg 를 안 주면 마지막 401 required 문구를 띄운다 */
+  function openLogin(msg) {
+    if (Q.get('guest') || Q.get('qt')) return;
+    var t = pageTenant();
+    if (msg == null || msg === '') msg = pendingAuth[t || '_'] || '';
+    showLogin(msg);
+  }
+
   window.HOAuth = {
     token: function () { var r = get(pageTenant()); return r && r.token; },
     role: function () { var r = get(pageTenant()); return r && r.role; },
@@ -304,11 +330,17 @@
     panel: adminPanel,
     /* v21.02 · 화면 역할이 바뀔 때마다 index.html render() 가 불러 🔐 버튼을 맞춘다 */
     syncSecBtn: syncSecBtn,
-    screenRole: screenRole
+    screenRole: screenRole,
+    /* v21.06 · 🔄 모드변경 용 — 세션이 끊겼으면 로그인 창을 연다 */
+    needsLogin: needsLogin,
+    openLogin: openLogin,
+    pendingMsg: function () { return pendingAuth[pageTenant() || '_'] || ''; }
   };
   guestBoot();
   document.addEventListener('DOMContentLoaded', function () {
     syncSecBtn();
-    if (!Q.get('guest') && !Q.get('qt') && !get(pageTenant())) showLogin();   // 처음 열었을 때 미리 로그인 창
+    /* v21.06 · 로그인 창 자동 팝업은 '최초 로그인'(저장된 로그인 기록이 아예 없을 때)만.
+       기록이 있으면 토큰이 만료됐어도 띄우지 않고 🔄 모드변경 을 누를 때 연다. */
+    if (!Q.get('guest') && !Q.get('qt') && !rawRec(pageTenant())) showLogin();
   });
 })();

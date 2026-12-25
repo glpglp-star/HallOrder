@@ -867,3 +867,28 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - 신규 `POST /api/auth/devices/role` (`POLICY` `ADMIN` 전용): `{deviceId, role}` — 잘못된 role 400 · 없는 기기 404 · 바뀐 기기의 기존 토큰은 **다음 요청부터 바로** 401 `role_changed`(강등·승격 모두). `[device-role]` 감사 로그(tenant · target · old→new · actor · at).
 - **버전** — appVer `v21.05`. `seed_data.py` · `ho-auth-client.js` · `render.yaml` 변경 없음.
 - **검증** — `_t2105.py` · `test_auth.py` 70/70 · `_t2104.py`.
+
+## 37. 🔐 v21.06 — 로그인 팝업 조건 개선 (모드 변경 전까지 안 띄움 · 최초 로그인·강제 해지 시에만)
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청**: "홀주문 로그인하는거 모드 변경전까지 안나오게해줘 , 대신 최초로그인할때, 강제해지당하면 로그인하는거 뜨도록"
+- **`ho-auth-client.js`**
+  - `rawRec(t)` 추가 — 만료 여부를 보지 않은 저장 기록 그대로. `get(t)`(만료면 `null`)과 갈라 **'최초 로그인'(기록 자체가 없음)** 과 **토큰 만료**를 구분한다.
+  - `DOMContentLoaded` — 로그인 창 자동 팝업은 **저장된 기록이 아예 없을 때(`!rawRec(pageTenant())`)만**. 기록이 있으면 토큰이 만료(`exp` 과거)여도 자동으로 띄우지 않는다.
+  - `handle401()` — 평소 `401` 은 로그인 창을 띄우지 않는다.
+    - `auth:"required"`(토큰 만료 · 관리자 비밀번호 변경 등) → 팝업하지 않고 `pendingAuth[tenant]` 에 안내 문구만 적어 둔다. 저장 기록은 지우지 않는다.
+    - `auth:"revoked"`(강제 해지) · `auth:"role_changed"`(권한 변경) → `drop(t)` 로 기록을 지우고 **바로** `showLogin(j.error)`.
+    - 손님 세션(`?guest=1` · `?qt=`) → 기존대로 `showGuestExpired()` ("이용 시간이 끝났어요").
+    - `auth` 코드가 없는 401 은 기존처럼 무시.
+  - `pendingAuth` — 매장별 `401 required` 안내 문구. `put()` · `drop()` 때 비운다.
+  - **`HOAuth.needsLogin()` · `HOAuth.openLogin(msg)` · `HOAuth.pendingMsg()` 공개** — `needsLogin()` 은 `pendingAuth` 가 있거나 `!get(pageTenant())`(기록 없음 · 토큰 만료)이면 `true`, 살아 있는 토큰이면 `false`, 손님 화면은 `false`. `openLogin()` 은 문구를 안 주면 마지막 `pendingAuth` 문구로 로그인 창을 연다.
+- **`index.html`**
+  - 🔄 **모드변경**(`data-act="devlogin"`) — `!ui.guest` 이고 `http(s)` 화면일 때 `HOAuth.needsLogin()` 이 `true` 면 `HOAuth.openLogin()` 으로 **서버 로그인 창**을 연다. 로그인이 살아 있으면 기존 기기 모드 변경(PIN) 시트(`openDeviceLogin('mode')`) 그대로. `file://`(서버 없음) 화면은 기존대로 둔다.
+  - `appVer = 'v21.06'`.
+- **동작 요약**
+  - 평소 · 토큰 만료 · `401 required` → 로그인 창 **안 뜸** → 상단 **🔄 모드변경**을 누를 때 로그인 창(마지막 안내문구 포함).
+  - 최초 로그인(기록 없음) → 첫 화면에서 로그인 창 **자동**.
+  - 관리자가 기기를 **해제(revoke)** 하거나 **권한을 바꾸면** → 다음 배경 요청의 401 로 **클릭 없이 바로** 로그인 창.
+- **검증** — `_t2106.py` 통과 39/39(정적 8항목 · 하네스 브라우저 15항목 · 실서버+실제 index.html 16항목 — 최초 로그인 자동 팝업, 만료/401 required 억제 + pendingMsg, 모드변경 클릭 시 로그인 창, 살아 있는 세션에서 PIN 시트 유지, 실제 revoked/role_changed 즉시 팝업, 손님 그대로).
+- **버전** — appVer `v21.06`. `app.py` · `auth.py` · `seed_data.py` · `render.yaml` 변경 없음(`ho-auth-client.js` · `index.html` · `README.md` 변경).

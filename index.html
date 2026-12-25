@@ -20723,7 +20723,18 @@ function handleClick(e){
   }
   if(act==='closesheet'){ closeSheet(); return; }
   /* v7 · 기기 모드(관리자 전체/주방 전용/카운터 전용) · 공지 문구 바로 수정 */
-  if(act==='devlogin'){ openDeviceLogin('mode'); return; }
+  /* v21.06 · 🔄 모드변경 — 로그인이 끊겼거나(토큰 만료 · 401 required · 기록 없음)면 여기서 서버 로그인 창을 연다.
+     로그인이 살아 있으면 기존 기기 모드 변경(PIN) 시트 그대로. file://(서버 없음) 화면은 기존대로 둔다. */
+  if(act==='devlogin'){
+    if(!ui.guest&&/^https?:$/i.test(String(location.protocol||''))){
+      try{
+        if(window.HOAuth&&typeof window.HOAuth.needsLogin==='function'&&window.HOAuth.needsLogin()){
+          if(typeof window.HOAuth.openLogin==='function'){ window.HOAuth.openLogin(); return; }
+        }
+      }catch(e){}
+    }
+    openDeviceLogin('mode'); return;
+  }
   if(act==='devlogout'){ openDeviceLogin('logout'); return; }
   if(act==='devkey'){ devKey(v); return; }
   if(act==='devdel'){ devDel(); return; }
@@ -22825,7 +22836,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.05', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.06', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
