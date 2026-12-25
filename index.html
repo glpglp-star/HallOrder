@@ -3643,6 +3643,152 @@ body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:
 .ka-row .stgtx b{white-space:normal;line-height:1.25}
 .ka-row .stgtx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ka-row .ka-sw{margin-left:2px}
+/* ═════════════ v21.09 · 📐 태블릿 세로 카운터 4열 · 🖥️ 화면 미세조정 · 💰 금액 크게 · 🔘 조정 버튼 48px ═════════════
+   ① 태블릿 모드 카운터가 화면 폭을 가득 쓴다(≥700px) — 예전에는 화면 크기 기본 1단계(430px)에 갇혀 한 줄에 1개만 보였다.
+   ② 태블릿 세로(≥700px · portrait) 자동 열 수는 4열. 가로는 기존 자동(auto-fill 300px) 그대로.
+   ③ 미세조정 — html[data-ct-cols](auto|2|3|4|5) · CSS 변수 --ho-ct-gap/-card-scale/-ct-scale/-price-scale/-btn-scale
+      (기기별 localStorage hos.ct* · 표·시트를 다시 그리지 않고 CSS 값만 바꿔 설정 시트 스크롤이 움직이지 않는다).
+   ④ 카운터 시트의 −/＋ · ▾ · 삭제 · ↑↓ 조정 버튼은 최소 48px(조절 100~130%).
+   ⑤ 태블릿(≥700px) 금액 숫자(카드 합계·시트 합계·항목 금액·통계·외상/선결제)를 크게 — 글자·금액 배율에 함께 연동. */
+:root{--ho-ct-gap:10px;--ho-card-scale:1;--ho-ct-scale:1;--ho-price-scale:1;--ho-btn-scale:1}
+/* ① 태블릿 모드 카운터는 화면 폭을 가득 */
+@media (min-width:700px){
+  body.ct-tb-mode main>.wrap,
+  body.ct-tb-mode .appbar,
+  body.ct-tb-mode .tabbar-inner,
+  body.ct-tb-mode .orderer,
+  body.ct-tb-mode .cartbar-inner,
+  body.ct-tb-mode .settlebar,
+  body.ct-tb-mode .updatebanner{max-width:100%}
+}
+@media (min-width:760px){
+  body.ct-tb-mode .sheet{width:min(92vw,860px)}
+}
+/* ② 열 수 — 기본 자동: 태블릿 세로는 4열, 그 밖은 기존 auto-fill 그대로 */
+body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{gap:var(--ho-ct-gap,10px)}
+html[data-ct-cols="2"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-ct-cols="3"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-ct-cols="4"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media (min-width:700px) and (orientation:portrait){
+  html[data-ct-cols="auto"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (min-width:700px) and (orientation:landscape){
+  html[data-ct-cols="auto"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+}
+/* ⑤ 태블릿(≥700px) 금액 숫자 크게 — 글자 배율(--ho-ct-scale) × 금액 배율(--ho-price-scale)에 함께 연동 */
+@media (min-width:700px){
+  body.counter-mode #ctBody .tbl .sum .a{font-size:calc(34px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));letter-spacing:-.04em}
+  body.counter-mode #ctBody .tbl .ln b{font-size:calc(25px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #ctBody .tbl .ln .amt{font-size:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));width:auto;min-width:56px}
+  body.counter-mode #ctBody .stats .stat .v{font-size:calc(30px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #ctBody .stats .stat.hero .v{font-size:calc(42px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #ctBody .donegroup .dg-head .amt{font-size:calc(20px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #ctBody .pendcard .pl .amt{font-size:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #ctBody .pendcard .pfoot{font-size:13px}
+  body.counter-mode #ctBody .pendcard .pfoot .pamt{font-size:calc(18px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));font-weight:800;color:var(--ink)}
+  body.counter-mode #ctBody .mgrtile .ta{font-size:calc(15px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .sheet-head .sub{font-size:14px}
+  body.counter-mode #sheet .kline .nm span{font-size:calc(14px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .kline .amt{font-size:calc(19px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));flex:none}
+  body.counter-mode #sheet .mgrow .mn{font-size:calc(16px * var(--ho-ct-scale,1))}
+  body.counter-mode #sheet .mgrow .mq{font-size:calc(15px * var(--ho-ct-scale,1))}
+  body.counter-mode #sheet .mgrow .ma{font-size:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .mgpart .mgq{font-size:calc(15px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .settlebar .val{font-size:calc(34px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .settlebar.tblbar .sb-top .val{font-size:calc(36px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .conf-hero .amt{font-size:calc(38px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .kv .v.mono{font-size:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .pprow .pb{font-size:calc(18px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .ctlog .lg-d{font-size:calc(14px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .srow .amt{font-size:calc(16px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .cto-line .amt{font-size:calc(17px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .cto-sum b{font-size:calc(18px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+  body.counter-mode #sheet .mgrtile .ta{font-size:calc(15px * var(--ho-ct-scale,1) * var(--ho-price-scale,1))}
+}
+/* ③ 좁은 4열 카드(태블릿 세로 자동·4·5열 / 가로 5열) — 한 줄 4개가 잘리지 않고 들어오게 컴팩트 카드 */
+@media (min-width:700px) and (orientation:portrait){
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl{padding:calc(10px * var(--ho-card-scale,1)) calc(9px * var(--ho-card-scale,1));border-radius:16px;gap:calc(5px * var(--ho-card-scale,1));min-width:0;overflow:hidden}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .top{gap:4px;flex-wrap:wrap;min-width:0}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no{font-size:calc(26px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no small{font-size:calc(7.5px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no.merge{font-size:calc(24px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no.merge.on{font-size:calc(21px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .badge{font-size:calc(9px * var(--ho-ct-scale,1));padding:1px 5px;line-height:1.4}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .lines{gap:1px}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln{font-size:calc(12px * var(--ho-ct-scale,1));line-height:1.45;gap:3px}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln b{font-size:calc(13px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));min-width:20px}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln .mcnt{font-size:calc(8.5px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln .amt{font-size:calc(11px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));width:auto;min-width:0}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum{flex-wrap:wrap;gap:1px 4px;padding-top:4px}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum .c{font-size:calc(9.5px * var(--ho-ct-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum .a{font-size:calc(32px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));letter-spacing:-.05em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .pendline,
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .payline{font-size:calc(9px * var(--ho-ct-scale,1))}
+  html:not([data-ct-cols="2"]):not([data-ct-cols="3"]) body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .eb{font-size:calc(10px * var(--ho-ct-scale,1))}
+}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl{padding:calc(10px * var(--ho-card-scale,1)) calc(9px * var(--ho-card-scale,1));border-radius:16px;gap:calc(5px * var(--ho-card-scale,1));min-width:0;overflow:hidden}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .top{gap:4px;flex-wrap:wrap;min-width:0}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no{font-size:calc(26px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no small{font-size:calc(7.5px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no.merge{font-size:calc(24px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .no.merge.on{font-size:calc(21px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .badge{font-size:calc(9px * var(--ho-ct-scale,1));padding:1px 5px;line-height:1.4}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .lines{gap:1px}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln{font-size:calc(12px * var(--ho-ct-scale,1));line-height:1.45;gap:3px}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln b{font-size:calc(13px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));min-width:20px}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln .mcnt{font-size:calc(8.5px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .ln .amt{font-size:calc(11px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));width:auto;min-width:0}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum{flex-wrap:wrap;gap:1px 4px;padding-top:4px}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum .c{font-size:calc(9.5px * var(--ho-ct-scale,1));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .sum .a{font-size:calc(32px * var(--ho-ct-scale,1) * var(--ho-price-scale,1));letter-spacing:-.05em;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .pendline,
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .payline{font-size:calc(9px * var(--ho-ct-scale,1))}
+html[data-ct-cols="5"] body.ct-tb-mode #ctBody.tbmode-tablet > .tblgrid > .tbl .eb{font-size:calc(10px * var(--ho-ct-scale,1))}
+/* ④ 카운터 조정 버튼(＋/−·▾·삭제·↑↓) — 최소 48px 터치 영역 · 버튼 크기 미세조정 100/115/130% */
+body.counter-mode #sheet .stepper button{width:calc(48px * var(--ho-btn-scale,1));height:calc(48px * var(--ho-btn-scale,1));min-width:calc(48px * var(--ho-btn-scale,1));min-height:calc(48px * var(--ho-btn-scale,1));font-size:calc(24px * var(--ho-btn-scale,1));border-radius:12px}
+body.counter-mode #sheet .stepper .q{min-width:calc(34px * var(--ho-btn-scale,1));font-size:calc(16px * var(--ho-btn-scale,1))}
+body.counter-mode #sheet .mgrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"mn mq ma" "step step caret";gap:5px 7px;align-items:center;padding:8px 9px}
+body.counter-mode #sheet .mgrow .mn{grid-area:mn}
+body.counter-mode #sheet .mgrow .mq{grid-area:mq;min-width:28px}
+body.counter-mode #sheet .mgrow .ma{grid-area:ma}
+body.counter-mode #sheet .mgrow .mgstep{grid-area:step;justify-self:start;gap:6px}
+body.counter-mode #sheet .mgrow .mgstep button{width:calc(48px * var(--ho-btn-scale,1));height:calc(48px * var(--ho-btn-scale,1));min-width:calc(48px * var(--ho-btn-scale,1));min-height:calc(48px * var(--ho-btn-scale,1));font-size:calc(24px * var(--ho-btn-scale,1));border-radius:12px}
+body.counter-mode #sheet .mgrow .mcaret{grid-area:caret;justify-self:end;width:calc(44px * var(--ho-btn-scale,1));height:calc(48px * var(--ho-btn-scale,1));background:var(--card2);border-radius:10px;font-size:16px}
+@media (min-width:520px){
+  body.counter-mode #sheet .mgrow{grid-template-columns:minmax(0,1fr) auto auto auto auto;grid-template-areas:"mn mq ma step caret"}
+  body.counter-mode #sheet .mgrow .mgstep,body.counter-mode #sheet .mgrow .mcaret{justify-self:auto}
+}
+body.counter-mode #sheet .kline{flex-wrap:wrap;gap:5px 8px}
+body.counter-mode #sheet .kline .nm{flex:1 1 120px}
+body.counter-mode #sheet .kline .stepper{margin-left:auto}
+body.counter-mode #sheet .kline .del{width:calc(44px * var(--ho-btn-scale,1));height:calc(44px * var(--ho-btn-scale,1));min-width:calc(44px * var(--ho-btn-scale,1));border-radius:11px}
+body.counter-mode #sheet .kline .del svg{width:18px;height:18px}
+body.counter-mode #sheet .cto-line{flex-wrap:wrap;gap:5px 8px}
+body.counter-mode #sheet .cto-line .nm{flex:1 1 120px}
+body.counter-mode #sheet .cto-line .stepper{margin-left:auto}
+body.counter-mode #sheet .cto-line .del{width:calc(44px * var(--ho-btn-scale,1));height:calc(44px * var(--ho-btn-scale,1));border-radius:11px}
+body.counter-mode #sheet .cto-line .del svg{width:18px;height:18px}
+body.counter-mode #sheet .srow{flex-wrap:wrap;gap:5px}
+body.counter-mode #sheet .srow .nm{flex:1 1 90px}
+body.counter-mode #sheet .srow .stepper{margin-left:auto}
+body.counter-mode #sheet .srow .del{width:calc(44px * var(--ho-btn-scale,1));height:calc(44px * var(--ho-btn-scale,1));flex:none;border-radius:11px}
+body.counter-mode #sheet .srow .del svg{width:16px;height:16px}
+body.counter-mode #v-counter .mg-tools .mgmv{width:calc(44px * var(--ho-btn-scale,1));height:calc(44px * var(--ho-btn-scale,1));font-size:18px}
+/* 🖥️ 화면 미세조정 섹션(⚙️ 카운터 설정 안) */
+.ctf{display:grid;gap:8px;margin-top:7px}
+.ctf-row{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:9px 10px}
+.ctf-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.ctf-ic{flex:none;font-size:15px}
+.ctf-tx{flex:1;min-width:110px;display:flex;flex-direction:column;line-height:1.3}
+.ctf-tx b{font-size:12.5px;font-weight:800;color:var(--ink)}
+.ctf-tx span{font-size:10.5px;color:var(--muted)}
+.ctf-val{font-family:var(--mono);font-size:12px;font-weight:800;color:var(--pine);flex:none}
+.ctf-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:7px}
+.ctf-chip{min-height:38px;flex:1 1 0;min-width:46px;padding:0 6px;border-radius:9px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-size:11.5px;font-weight:800}
+.ctf-chip.on{background:var(--pine);border-color:var(--pine);color:var(--pine-ink)}
+.ctf-range{width:100%;margin-top:6px;accent-color:var(--pine);height:30px}
+.ctf-reset{min-height:42px;width:100%;border-radius:11px;border:1px solid var(--line2);background:var(--card2);color:var(--ink);font-size:12.5px;font-weight:800}
 </style>
 </head>
 <body>
@@ -9600,6 +9746,117 @@ function keepAwakeToggle(){
   else{ toast('💡 화면 꺼짐 방지 꺼짐'); keepAwakeRelease(); }
   keepAwakePaintRow();
 }
+/* ═════════════ v21.09 · 🖥️ 카운터 화면 미세조정(기기별 localStorage)
+   사용자 요청: "태블릿모드에서 카운트 볼때 세웠을때 테이블4개 보이게 미세조정할수있게 탭도 넣어줘"
+              + "카운터에서 올리고 내리고 하는 버튼도 너무 작아서 바쁠때 터치하기 힘들데"
+              + "돈숫자도 작다고 하니 이번에 태블릿모드에서 크게 맞춰주고 미세조정도 같이 움직이도록"
+   · 저장(이 기기에만): hos.ctCols='auto'|'2'|'3'|'4'|'5' · hos.ctGap=4~20(px) · hos.ctCardScale=85~125(%) ·
+     hos.ctFontScale=85~135(%) · hos.ctPriceScale=85~150(%) · hos.ctBtnScale=100|115|130(%)
+   · 적용: html/body 의 data-ct-cols 와 CSS 변수 --ho-ct-gap · --ho-card-scale · --ho-ct-scale · --ho-price-scale · --ho-btn-scale.
+     적용는 CSS 값만 바꾸므로 설정 시트를 다시 그리지 않는다 → 스크롤 위치 고정(ΔscrollTop = 0).
+   · 기존 hos.screenSize·hos.uiBtnScale·hos.keepAwake 등 다른 값은 건드리지 않는다. */
+var CTF_KEY={cols:'hos.ctCols',gap:'hos.ctGap',card:'hos.ctCardScale',font:'hos.ctFontScale',price:'hos.ctPriceScale',btn:'hos.ctBtnScale'};
+var CTF_DEF={cols:'auto',gap:10,card:100,font:100,price:100,btn:100};
+var CTF_LIM={gap:[4,20],card:[85,125],font:[85,135],price:[85,150],btn:[100,130]};
+var CTF_COLS=['auto','2','3','4','5'];
+var CTF_BTN=[100,115,130];
+function ctfInt(v,lo,hi,def){ var n=parseInt(String(v==null?'':v),10); if(!isFinite(n)) n=def; if(n<lo) n=lo; if(n>hi) n=hi; return n; }
+function ctfGet(){
+  var out={cols:CTF_DEF.cols,gap:CTF_DEF.gap,card:CTF_DEF.card,font:CTF_DEF.font,price:CTF_DEF.price,btn:CTF_DEF.btn};
+  try{
+    var c=String(localStorage.getItem(CTF_KEY.cols)||'auto');
+    out.cols=(CTF_COLS.indexOf(c)>=0)?c:'auto';
+    out.gap=ctfInt(localStorage.getItem(CTF_KEY.gap),CTF_LIM.gap[0],CTF_LIM.gap[1],CTF_DEF.gap);
+    out.card=ctfInt(localStorage.getItem(CTF_KEY.card),CTF_LIM.card[0],CTF_LIM.card[1],CTF_DEF.card);
+    out.font=ctfInt(localStorage.getItem(CTF_KEY.font),CTF_LIM.font[0],CTF_LIM.font[1],CTF_DEF.font);
+    out.price=ctfInt(localStorage.getItem(CTF_KEY.price),CTF_LIM.price[0],CTF_LIM.price[1],CTF_DEF.price);
+    var b=ctfInt(localStorage.getItem(CTF_KEY.btn),CTF_LIM.btn[0],CTF_LIM.btn[1],CTF_DEF.btn);
+    out.btn=(CTF_BTN.indexOf(b)>=0)?b:CTF_DEF.btn;
+  }catch(e){}
+  return out;
+}
+function ctFineSummary(c){
+  c=c||ctfGet();
+  var cols=(c.cols==='auto')?'자동(태블릿 세로 4열)':(c.cols+'열');
+  return '한 줄 '+cols+' · 간격 '+c.gap+'px · 카드 '+c.card+'% · 글자 '+c.font+'% · 금액 '+c.price+'% · 버튼 '+c.btn+'%';
+}
+function ctFineApply(){
+  var c=ctfGet();
+  try{
+    var els=[document.documentElement,document.body];
+    for(var i=0;i<els.length;i++){
+      var el=els[i]; if(!el) continue;
+      if(el.setAttribute) el.setAttribute('data-ct-cols',c.cols);
+      var s=el.style; if(s&&s.setProperty){
+        s.setProperty('--ho-ct-gap',c.gap+'px');
+        s.setProperty('--ho-card-scale',String(c.card/100));
+        s.setProperty('--ho-ct-scale',String(c.font/100));
+        s.setProperty('--ho-price-scale',String(c.price/100));
+        s.setProperty('--ho-btn-scale',String(c.btn/100));
+      }
+    }
+  }catch(e){}
+  return c;
+}
+function ctFinePaint(){
+  var c=ctfGet();
+  try{
+    var i,j;
+    var a=document.querySelectorAll('#sheetContent [data-act="ctcols"]');
+    for(i=0;i<a.length;i++){ var on=String(a[i].getAttribute('data-v'))===c.cols; if(a[i].classList) a[i].classList.toggle('on',on); a[i].setAttribute('aria-pressed',on?'true':'false'); }
+    var b=document.querySelectorAll('#sheetContent [data-act="ctbtnscale"]');
+    for(i=0;i<b.length;i++){ var bon=String(b[i].getAttribute('data-v'))===String(c.btn); if(b[i].classList) b[i].classList.toggle('on',bon); b[i].setAttribute('aria-pressed',bon?'true':'false'); }
+    var vals={cols:(c.cols==='auto')?'자동':(c.cols+'열'),gap:c.gap+'px',card:c.card+'%',font:c.font+'%',price:c.price+'%',btn:c.btn+'%'};
+    Object.keys(vals).forEach(function(k){
+      var ls=document.querySelectorAll('#sheetContent [data-ctf-val="'+k+'"]');
+      for(var li=0;li<ls.length;li++) ls[li].textContent=vals[k];
+    });
+    Object.keys(CTF_LIM).forEach(function(k){
+      var rgs=document.querySelectorAll('#sheetContent [data-input="ctf_'+k+'"]');
+      for(var ri=0;ri<rgs.length;ri++){ try{ rgs[ri].value=String(c[k]); }catch(e3){} }
+    });
+    var sub=document.getElementById('ctFineSub'); if(sub) sub.textContent=ctFineSummary(c);
+  }catch(e){}
+  return c;
+}
+function ctFineSet(key,val){
+  if(ui.guest) return ctfGet();
+  try{
+    if(key==='cols'){ var cv=String(val); if(CTF_COLS.indexOf(cv)<0) return ctfGet(); localStorage.setItem(CTF_KEY.cols,cv); }
+    else if(key==='btn'){ var bv=ctfInt(val,100,130,100); if(CTF_BTN.indexOf(bv)<0) bv=100; localStorage.setItem(CTF_KEY.btn,String(bv)); }
+    else if(CTF_LIM[key]){ var nv=ctfInt(val,CTF_LIM[key][0],CTF_LIM[key][1],CTF_DEF[key]); localStorage.setItem(CTF_KEY[key],String(nv)); }
+  }catch(e){}
+  ctFineApply(); ctFinePaint();
+  return ctfGet();
+}
+function ctFineReset(){
+  if(ui.guest) return;
+  try{ Object.keys(CTF_KEY).forEach(function(k){ localStorage.removeItem(CTF_KEY[k]); }); }catch(e){}
+  ctFineApply(); ctFinePaint();
+  try{ toast('🖥️ 화면 미세조정을 기본값으로 되돌렸습니다','ok'); }catch(e){}
+}
+function ctfSliderHTML(key,ic,label,desc,unit,min,max,step){
+  var c=ctfGet();
+  return '<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">'+ic+'</span><span class="ctf-tx"><b>'+label+'</b><span>'+desc+'</span></span><span class="ctf-val" data-ctf-val="'+key+'">'+c[key]+unit+'</span></div>'
+    +'<input class="ctf-range" type="range" data-input="ctf_'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+c[key]+'" aria-label="'+label+'"></div>';
+}
+function ctFineSectionHTML(){
+  var c=ctfGet();
+  var colOpts=[['auto','자동'],['2','2열'],['3','3열'],['4','4열'],['5','5열']];
+  var btnOpts=[[100,'기본'],[115,'크게'],[130,'아주 크게']];
+  return '<div class="ctf" id="ctFineBox">'
+    +'<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">▦</span><span class="ctf-tx"><b>한 줄 테이블 수</b><span>자동 = 태블릿 세로 4개 · 가로·폰은 화면에 맞춤</span></span><span class="ctf-val" data-ctf-val="cols">'+esc(c.cols==='auto'?'자동':(c.cols+'열'))+'</span></div>'
+    +'<div class="ctf-chips">'+colOpts.map(function(o){ return '<button type="button" class="ctf-chip'+(c.cols===o[0]?' on':'')+'" data-act="ctcols" data-v="'+o[0]+'" aria-pressed="'+(c.cols===o[0]?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div>'
+    +ctfSliderHTML('gap','↔️','카드 간격','테이블 카드 사이 여백(px)', 'px', 4, 20, 1)
+    +ctfSliderHTML('card','🃏','카드 크기','카드 여백·높이 배율(%)', '%', 85, 125, 5)
+    +ctfSliderHTML('font','🔤','글자 크기','카드·목록 글자와 금액 배율(%)', '%', 85, 135, 5)
+    +ctfSliderHTML('price','💰','금액 숫자 크기','카드 합계·시트 합계·항목 금액 배율(%)', '%', 85, 150, 5)
+    +'<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">🔘</span><span class="ctf-tx"><b>−/＋ 조정 버튼 크기</b><span>수량 늘리기·줄이기·펼침·삭제 버튼(기본 48px)</span></span><span class="ctf-val" data-ctf-val="btn">'+c.btn+'%</span></div>'
+    +'<div class="ctf-chips">'+btnOpts.map(function(o){ return '<button type="button" class="ctf-chip'+(c.btn===o[0]?' on':'')+'" data-act="ctbtnscale" data-v="'+o[0]+'" aria-pressed="'+(c.btn===o[0]?'true':'false')+'">'+o[1]+' '+o[0]+'%</button>'; }).join('')+'</div></div>'
+    +'<button type="button" class="ctf-reset" data-act="ctfreset">↺ 기본값으로 초기화</button>'
+    +'<p class="hint" style="margin:7px 0 0">이 기기(사람)에게만 저장됩니다 · 기존 화면 크기·버튼 크기 설정은 그대로 · 조절해도 설정 창 스크롤 위치가 그대로입니다.</p>'
+    +'</div>';
+}
 /* ═════════════ v20.60 · 작은 화면 주방·카운터 ⚙️ 설정 시트 (서빙 화면과 같은 방식) ═════════════ */
 function kitchenSettingsSheetHTML(){
   var st=storeById(ui.kdsStore);
@@ -9628,6 +9885,7 @@ function counterSettingsSheetHTML(){
   var tablet=ctModeOf(ui.ctStore)==='tablet';
   var gs=guardState();
   var fDevice=stgFoldDetails('ct-device','🖥️ 화면·버튼·소리','화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨',deviceSettingsCardHTML('ct',true));
+  var fFine=stgFoldDetails('ct-fine','🖥️ 화면 미세조정','<span id="ctFineSub">'+esc(ctFineSummary())+'</span>',ctFineSectionHTML());
   var fHall=stgFoldDetails('ct-hall','🥤 주방 제외 메뉴 알림','전체 ON/OFF · 메뉴별로 받을지',hallAlertSettingsHTML('counter'));
   var fScreen=stgFoldDetails('ct-screen','📺 테이블 화면 · 매출 가림','테이블 화면 모드(폰/태블릿) · 매출 가리기'
     ,'<div class="stglist">'
@@ -9644,7 +9902,7 @@ function counterSettingsSheetHTML(){
     ,'<div class="stglist"><div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fHall+fScreen+fSound+fSession+fStore+'</div>'
+    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fFine+fHall+fScreen+fSound+fSession+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 /* 알림음 선택 줄 — 주방은 실제 주방 알림음(SOUNDS), 카운터는 짧은 단음 4종 */
@@ -11239,6 +11497,7 @@ function paintCtMode(){
   var tablet=ctModeOf(ui.ctStore)==='tablet';
   var view=$('#v-counter'); if(view&&view.classList) view.classList.toggle('tbmode-tablet',tablet);
   var body=$('#ctBody'); if(body&&body.classList) body.classList.toggle('tbmode-tablet',tablet);
+  try{ if(document.body&&document.body.classList) document.body.classList.toggle('ct-tb-mode', !ui.guest && ui.role==='counter' && tablet); }catch(e){}
   var btn=$('#ctModeBtn');
   if(btn){ btn.textContent=tablet?'태블릿 큰 화면':'폰 화면'; }
 }
@@ -11495,7 +11754,7 @@ function counterPendingHTML(){
           return '<div class="pl"><span class="nm">'+esc(it.name)+'</span><b>×'+num(it.qty)+'</b><span class="amt">'+num(it.price*it.qty)+'</span></div>';
         }).join('')
       +(o.memo?'<div class="memoline">메모 · '+esc(o.memo)+'</div>':'')
-      +'<div class="pfoot"><span>'+hhmmss(at)+' 접수 · '+ago(o.createdAt)+'</span><span style="margin-left:auto">'+won(totalOf(o.items))+'</span>'
+      +'<div class="pfoot"><span>'+hhmmss(at)+' 접수 · '+ago(o.createdAt)+'</span><span class="pamt" style="margin-left:auto">'+won(totalOf(o.items))+'</span>'
       +'<button class="btn tiny" data-act="ordedit" data-v="'+o.id+'" style="margin-left:8px">수정</button></div>'
       +'</div>';
   }).join('');
@@ -19662,6 +19921,8 @@ function paintDevice(){
     document.body.classList.toggle('kitchen-mode',ui.role==='kitchen'&&!ui.guest);
     document.body.classList.toggle('orderer-mode',ui.role==='orderer'&&!ui.guest);
     document.body.classList.toggle('admin-mode',ui.role==='admin'&&!ui.guest);
+    /* v21.09 · 카운터 태블릿 모드 — 태블릿 세로·가로에서 화면 폭을 가득 쓰고 4열로 보여 준다 */
+    try{ document.body.classList.toggle('ct-tb-mode', ui.role==='counter'&&!ui.guest&&ctModeOf(ui.ctStore)==='tablet'); }catch(eTb){}
   }
   /* v20.82 · 주방·카운터 상단 🚫 품절 빠른 버튼(현재 품절 수 배지) */
   var soldN=soldoutCntNow();
@@ -22167,6 +22428,10 @@ function handleClick(e){
     return;
   }
   if(act==='ctmode'){ setCtMode(v); return; }
+  /* v21.09 · 🖥️ 화면 미세조정 — 한 줄 테이블 수 · 조정 버튼 크기(기기별 호스.ct*) */
+  if(act==='ctcols'){ ctFineSet('cols',v); return; }
+  if(act==='ctbtnscale'){ ctFineSet('btn',v); return; }
+  if(act==='ctfreset'){ ctFineReset(); return; }
   if(act==='kdsmode'){ toggleKdsMode(); if(sheetKind==='kitchensets') repaintSettingsSheet('kitchensets'); return; }
   if(act==='settables'){ applyTables(Number(v)); return; }
   if(act==='tablestep'){ applyTables(tablesWant(editStore().id)+Number(d)); return; }
@@ -22677,6 +22942,7 @@ function handleChange(e){
   /* v20.84 · 🎚️ 버튼 크기 · 🔊 주방 알림음 볼륨 슬라이더(change 이벤트로도 저장) */
   if(el.dataset.input==='uibtnscale'){ if(guestAppNow()) return; uiBtnScaleSet(el.value); return; }
   if(el.dataset.input==='kdsvol'){ if(guestAppNow()) return; kitchenVolSet(el.value); return; }
+  if(String(el.dataset.input||'').indexOf('ctf_')===0){ if(guestAppNow()||ui.guest) return; ctFineSet(String(el.dataset.input).slice(4),el.value); return; }
 }
 document.addEventListener('change',handleChange);
 
@@ -22701,6 +22967,7 @@ function handleInput(e){
   /* v20.84 · 🎚️ 자주 쓰는 버튼 크기 1~10단계 · 🔊 주방 알림음 볼륨 0~300% — 움직이는 즉시 적용·저장 */
   if(kind==='uibtnscale'){ if(guestAppNow()) return; uiBtnScaleSet(el.value); return; }
   if(kind==='kdsvol'){ if(guestAppNow()) return; kitchenVolSet(el.value); return; }
+  if(String(kind||'').indexOf('ctf_')===0){ if(guestAppNow()||ui.guest) return; ctFineSet(String(kind).slice(4),el.value); return; }
   if(kind==='promo'){
     var st=editStore();
     st.promo=st.promo||{on:false,badge:'',title:'',text:'',pos:'top',videoUrl:''};
@@ -23051,12 +23318,13 @@ function boot(){
   loadUI();
   try{ uiBtnScaleApply(uiBtnScaleGet()); }catch(e){}   /* v20.84 · 저장된 버튼 UI 크기(1~10) 즉시 적용 */
   try{ screenSizeApply(); }catch(e){}   /* v20.87 · 저장된 화면 크기(1~5단계) 즉시 적용 · 손님 QR은 1단계 고정 */
+  try{ ctFineApply(); }catch(e){}   /* v21.09 · 저장된 카운터 화면 미세조정(열 수·카드·글자·금액·버튼) 즉시 적용 */
   var q=new URLSearchParams(location.search);
   /* v20.86 · boot 첫머리부터 손님 앱(?guest=1)을 인식 — 이 기기 백업 되살리기·백업 저장을 손님 모드에서 막는다 */
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.08', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.09', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -23143,7 +23411,7 @@ function boot(){
     /* v21.00 · 🔕 '다른 탭'의 1분 자동 기기 백업 저장은 화면 자료가 아니다 — 예전에는 이 storage 이벤트마다
        시트를 닫아(closeSheet) ⚙️ 설정 팝업이 1분마다 깜박이며 닫혔다(크롬 탭 2개 이상).
        백업·기기 메타 키는 무시하고, 자료 키라도 시트가 열려 있으면 닫지 않고 SYNC.need 로 미룬다. */
-    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.|keepAwake)/.test(String(e.key))) return;
+    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.|keepAwake|ctCols|ctGap|ctCardScale|ctFontScale|ctPriceScale|ctBtnScale)/.test(String(e.key))) return;
     /* v20.70 · #10161 입력 중이면 다른 탭의 변경 반영·시트 닫기를 미룬다(글자·포커스 유지) */
     if(typingNow()){ renderPend=true; return; }
     load();

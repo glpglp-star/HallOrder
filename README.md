@@ -971,3 +971,57 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - 미지원 브라우저(`navigator.wakeLock === undefined`): `이 브라우저는 미지원` 문구 · 콘솔 오류 0
   - v21.07 기능 회귀 확인 · 스크린샷 `_t2108_setting.png` · 사본 `/workspace/restaurant-order-saas/{index.html,README.md}` 바이트 동일
 - **버전** — appVer `v21.08`. 변경 파일 `index.html` · `README.md` · `app.py` (+ 테스트 `_t2108.py`, untracked).
+
+## 40. 📐 v21.09 — 태블릿 세로 카운터 4열 · 🖥️ 화면 미세조정 · 💰 금액 크게 · 🔘 조정 버튼 48px
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청**
+  - "홀에서 화면이 안보인데 테불릿모드에서 카운보보일때 세웠을때 터이블4개 보이게 미새조정할수있게 탭도 넣어줘"
+  - "카운터에서 올리고 내리고 하는 버튼도 너무 작아서 바쁠때 터치하기힘들데"
+  - "돈숫자도 작다고하니 이번에 테불릿모드에서 크게맞춰주고 미세조정도 같이 윰직이도록"
+- **원인 진단 ("홀에서 화면이 안보인데")**
+  1. 앱 공통 컨테이너 `main>.wrap` 의 기본 최대 폭 `--app-max-w` 가 **430px**(화면 크기 기본 1단계)이라, 태블릿 세로(768~800px)에서도 홀(주문자)·카운터가 가운데 430px 띠로만 보였다(양옆은 빈 화면 · 홀 화면 폭도 430px 확인). `hos.screenSize` 를 3~4단계로 올려야만 넓어졌다.
+  2. 태블릿 큰 화면 모드는 `.tbmode-tablet .tblgrid{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}` 라 768·800 세로에서도 **한 줄 1개**(430px 시절) 또는 3열(960 세팅)까지만 들어갔다 — 4열이 나올 수 없었다.
+  3. 카운터 시트의 조정 버튼이 작았다 — 주문 항목 합산 `−/＋` **26×26px**, 주문 내역 상세 `kadj` **36×36px**, 일반 스테퍼 **42×42px**, 펼침 `▾` **20×24px**, 삭제 `×` **26×26px**, 메뉴 순서 ↑↓ **32×32px**.
+  4. 금액 숫자는 카드 합계 **15px**(`body:not(.guest-mode) .tbl .sum .a{font-size:15px}` 가 태블릿 28px 규칙을 덮어 실제 적용값이 15px 이었다) · 시트 합계 26px · 항목 금액 11~12.5px 등으로 작아 멀리서 읽기 어려웠다.
+- **`index.html` — CSS (v21.09 블록)**
+  - **태블릿 모드 카운터 폭 가득**: `body.ct-tb-mode`(카운터 + 태블릿 큰 화면일 때 paintCtMode/paintDevice 가 토글) 에서 `@media (min-width:700px)` `main>.wrap`·`.appbar`·`.tabbar-inner`·`.orderer`·`.cartbar-inner`·`.settlebar`·`.updatebanner` `max-width:100%` · `@media (min-width:760px)` `body.ct-tb-mode .sheet{width:min(92vw,860px)}`. 기존 `hos.screenSize` 값은 건드리지 않는다.
+  - **열 수**: 기본 `html[data-ct-cols="auto"]` — 태블릿 세로(`min-width:700px and orientation:portrait`)는 `repeat(4,minmax(0,1fr))`(768×1024 → 167.5px×4, 800×1280 → 175.5px×4, 720×1280 → 161.5px×4), 태블릿 가로는 `repeat(auto-fill,minmax(280px,1fr))`(1280×800 → 295.5px×4). 명시 `2~5열`은 `html[data-ct-cols="2..5"]` 로 즉시 적용.
+  - **좁은 4열 컴팩트 카드**(태블릿 세로 자동·4·5열, 가로 5열): 카드 여백 10/9px·번호 26px·배지 9px·항목 12px·항목금액 11px·합계금액 **32px**(`letter-spacing:-.05em`·줄바꿈 허용·넘치면 말줄임) — 4개가 한눈에 들어오고 카드 가로 넘침 0.
+  - **태블릿 금액 숫자 크게(`@media (min-width:700px)` · `body.counter-mode`)** — 모두 `--ho-ct-scale`(글자) × `--ho-price-scale`(금액) 배율에 연동:
+    | 위치 | 이전(v21.08 실제 적용값) | v21.09 |
+    | --- | --- | --- |
+    | 테이블 카드 합계 `.sum .a` (태블릿 가로·2~3열) | 15px | **34px** (세로 4열 컴팩트 32px) |
+    | 카드 항목 수량 `b` / 항목 금액 `.amt` (태블릿 가로) | 23px / 14.5px | **25px / 17px** (세로 4열 컴팩트 13 / 11px) |
+    | 통계 `.stat .v` / hero | 23px / 34px | **30px / 42px** |
+    | 시트 하단 합계 `.sb-top .val` | 26px | **36px** |
+    | 정산 확인 `.conf-hero .amt` | 26px | **38px** |
+    | 시트 항목 금액 `.kline .amt` / 메뉴 가격 `.kline .nm span` | 12.5 / 10.5px | **19 / 14px** |
+    | 주문 항목 합산 `.mgrow .ma` | 11px | **17px** |
+    | 대기주문 `.pendcard .pl .amt` / `.pfoot .pamt` | 11px / 10.5px | **17px / 18px** |
+    | 계산완료 `.donegroup .dg-head .amt` | 12px | **20px** |
+    | 선결제 잔액 `.pprow .pb` · 외상 내역 `.ctlog .lg-d` | 12.5 / 11px | **18 / 14px** |
+    - 모두 `font-variant-numeric:tabular-nums` 유지 · 카드/시트 가로 넘침 0.
+  - **카운터 조정 버튼 48px**(`body.counter-mode #sheet`, `--ho-btn-scale` 100/115/130%):
+    - `.stepper button`(수량 −/＋: xqty·kadj·sqty·ctoqty·spladd·splsub 등) **42→48px**(`font-size:24px`, `.q` 너비 34px)
+    - 주문 항목 합산 `.mgrow .mgstep button` **26→48px**, 펼침 `.mcaret` **20×24→44×48px** — `.mgrow` 를 CSS 그리드(와이드: `mn mq ma step caret` 한 줄 / 좁은 화면 `<520px`: 1줄 이름·수량·금액 + 2줄 −/＋·▾)로 바꿔 360px 에서도 겹침·넘침 0.
+    - 삭제 `.kline .del` · `.cto-line .del` · `.srow .del` **24~26→44px**(svg 18px), `.kline`·`.cto-line`·`.srow` 는 좁을 때 자연스럽게 두 줄로 감싼다(`flex-wrap`).
+    - 카운터 메뉴 탭 순서 ↑↓ `.mg-tools .mgmv` **32→44px**.
+- **`index.html` — JS (v21.09)**
+  - `CTF_KEY` · `CTF_DEF` · `CTF_LIM` · `CTF_COLS=['auto','2','3','4','5']` · `CTF_BTN=[100,115,130]` · `ctfGet/ctfInt/ctFineSummary/ctFineApply/ctFinePaint/ctFineSet/ctFineReset/ctfSliderHTML/ctFineSectionHTML`.
+  - **저장(기기별 `localStorage`, 기본값은 저장하지 않음)**: `hos.ctCols='auto'` · `hos.ctGap=10`(4~20px) · `hos.ctCardScale=100`(85~125%) · `hos.ctFontScale=100`(85~135%) · `hos.ctPriceScale=100`(85~150%) · `hos.ctBtnScale=100`(100/115/130%). 6개 키 외의 기존 `hos.*`(screenSize·uiBtnScale·keepAwake 등)는 그대로.
+  - `ctFineApply()` — `html`·`body` 에 `data-ct-cols` + CSS 변수 `--ho-ct-gap`·`--ho-card-scale`·`--ho-ct-scale`·`--ho-price-scale`·`--ho-btn-scale` 설정. **CSS 값만 바꾸고 시트를 다시 그리지 않아** 조작 중 `#sheet.scrollTop` 이 1px 도 안 움직인다(ΔscrollTop = 0).
+  - `ctFinePaint()` — 시트 안의 `data-act="ctcols"`·`data-act="ctbtnscale"` 칩 `on`/`aria-pressed`, `data-ctf-val` 값 문구, 슬라이더 값, 접힘 요약 `#ctFineSub` 만 갱신. `ctFineSet(key,val)` 이 저장 → apply → paint. `ctFineReset()` 은 6개 키만 지우고 기본값으로 되돌린다(토스트).
+  - **⚙️ 카운터 화면 설정 → `🖥️ 화면 미세조정` 접힘 섹션**(`counterSettingsSheetHTML` · `ct-fine` · 카운터 설정에만 · 중복 없음): 한 줄 테이블 수(자동/2/3/4/5열) · 카드 간격(4~20px) · 카드 크기(85~125%) · 글자 크기(85~135%) · 금액 숫자 크기(85~150%) · −/＋ 조정 버튼 크기(기본 100%/크게 115%/아주 크게 130%) · ↺ 기본값으로 초기화.
+  - `paintCtMode()`·`paintDevice()` — `body.ct-tb-mode` 토글(카운터 + 태블릿 큰 화면). `handleClick` — `ctcols`·`ctbtnscale`·`ctfreset`. `handleInput`·`handleChange` — `data-input="ctf_gap|ctf_card|ctf_font|ctf_price|ctf_btn"` 즉시 적용. `boot()` — `ctFineApply()`. `storage` 이벤트 무시 목록에 `ctCols|ctGap|ctCardScale|ctFontScale|ctPriceScale|ctBtnScale` 추가(다른 탭 설정 변경으로 화면을 다시 그리지 않음).
+  - 대기주문 카드 금액 span 에 `class="pamt"` 추가(태블릿 금액 크기 대상).
+  - `appVer = 'v21.09'`. `app.py` · `auth.py` · `ho-auth-client.js` · `seed_data.py` · `render.yaml` 변경 없음(v21.08 Wake Lock · KST 자동 백업 그대로).
+- **검증** — `_t2109.py` 통과 64/64 (정적 8항목 · 실브라우저 768×1024 / 800×1280 / 1280×800 / 360×880 / 412×915 · HEAD v21.08 전/후 비교)
+  - 태블릿 세로 4열(4개가 첫 줄에) · 가로 넘침 0 · 폰(360·412) 1열 유지 · 가로 1280×800 4열 유지
+  - 미세조정 칩·슬라이더 즉시 반영 · `localStorage` 새로고침 유지 · 초기화 · 전 조작 ΔscrollTop 0px
+  - 카운터 조정 버튼 실제 크기 48×48px(≥44px) · 겹침/넘침 없음(폰·태블릿)
+  - 태블릿 금액 숫자 실제 `fontSize` 가 v21.08 보다 커짐(카드 합계 15→32px · 시트 합계 26→36px · 항목금액 12.5→19px · 합산금액 11→17px) + 글자/금액 배율 변경 시 함께 변함(32→35.2→45.76px · 시트 합계 36→51.48px 등) · 카드/시트 넘침 0
+  - v21.08 Wake Lock 회귀 확인(토글 ON → request 1회, ΔscrollTop 0)
+  - 스크린샷 `_t2109_before_tablet_portrait.png` · `_t2109_after_tablet_portrait.png` · `_t2109_after_finetune.png` (사본 `/workspace/hall-order-v2109-preview/`)
+- **버전** — appVer `v21.09`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2109.py`, untracked).
