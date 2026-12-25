@@ -1074,3 +1074,69 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - **매출 초기화**: 카운터 조정 누적 N건(서버 저장·새로고침 유지) → 매출 초기화 → 확인 시트에 `카운터 조정 N건` → 실행 즉시 0건 · 토스트 `조정 N건` · 새로고침 뒤에도 0건(카운터 카드 `0건`) · 다른 meta·지점(3)·메뉴(16) 그대로.
   - 스크린샷 `_t2110_after_sheet_1m.png` · `_t2110_after_tablet_2x2.png` · `_t2110_after_tablet_600.png` · `_t2110_after_finetune_preview.png` (사본 `/workspace/hall-order-v2110-preview/`)
 - **버전** — appVer `v21.10`. 변경 파일 `index.html` · `README.md` · `app.py` (+ 테스트 `_t2110.py`, untracked).
+
+## 42. 🍳 v21.11 — 주방 합계 크게(미세조정) · 대기 카드 2×2 잘림 0 · 🖥️ 주방 화면 미세조정 + ⏱ 카운터 테이블 경과 시간 색상(1시간마다) ON/OFF
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청 (2026-12-25)**
+  - "주방 화면인데 지금 나가야 할 메뉴의 합계를 조금 더 크게 글씨도 크게 이것도 나중에 조정할 수 있게"
+  - (삼성 태블릿 실사진 · `attachments/2026-12-25/1000053333-961c3ee901b944d0bda04975dfed99bd.jpg`) 합계 바를 빨간 박스로 **크게** · 대기 카드 4개를 **2×2(4분할)** 로 꽉 차게 · 그러나 `순번 2`·`순번 4` 오른쪽 **`×1`** 과 **`공민 태블릿`** 배지가 잘려 나감
+  - "그리고 카운터에서 1시간마다 색깔을 좀 변하게 해서 이 테이블이 얼마나 오래 했는지 표시되게 해 주고 왜냐면은 그 테이블 옆에 사람 놓던지 아니면은 다음 사람들을 놔야 되니까 대기 있을 때 이것도 온오프로 해줘"
+- **사용자 빨간 펜 (2026-12-26 04:02 · `attachments/2026-12-26/Screenshot_20261226_040229_Pickle-639afe121f814ec0aa738792e90f4a0f.jpg` · 기준 캡처 `_t2111_after_counter_age.png`)** — 카운터 테이블 카드(TABLE 1~4) 메뉴 행
+  1. TABLE 1 메뉴명(`물냉면`·`모둠(大)`) 동그라미 **"크게"**
+  2. TABLE 1·2 `×1` 옆 왼쪽 화살표 — 오른쪽 단가에 딱 붙은 `×1` 을 **메뉴명 쪽(가운데~왼쪽)으로 당겨** 메뉴와 단가 사이 여유 간격 + 일관된 열 정렬 (긴 금액 `1,288,000` 이 와도 `×1` 위치 불변)
+  3. TABLE 4 개별 단가(`7,000`·`72,000`) 동그라미 **"진하고 크게"** — 흐린 회색/작은 글씨 → 높은 대비 + 크게
+- **`index.html` — CSS (v21.11 블록 · `</style>` 앞)**
+  - **① 주방 공통 변수(기기별)**: `:root{--ho-kt-sum:1;--ho-kt-font:1;--ho-kt-gap:8px;--ho-kt-card:1}` · `html[data-kt-cols]=auto|1|2|3`.
+  - **② 주방 태블릿 세로 ≥600px — 화면 폭 가득 + 2×2 자동**: `@media (min-width:600px) and (orientation:portrait)` 에서 `body.kitchen-mode:not(.guest-mode)` 의 `main>.wrap`·`.appbar`·`.tabbar-inner` 등을 `max-width:100%`(화면 크기 1단계여도) · `#v-kitchen .tickets{grid-template-columns:repeat(2,minmax(0,1fr))!important}`.
+  - **한 줄 주문 수 강제**: `html[data-kt-cols="1|2|3"] body.kitchen-mode #v-kitchen .tickets{grid-template-columns:repeat(N,minmax(0,1fr))!important}` — 모드·폭과 무관하게 그 열 수(태블릿 세로 2×2 자동 규칙보다 우선) · 인라인 `grid-template-columns` (`important` — `ktFineGridApply()`) 이중 안전장치.
+  - **③ 지금 나가야 할 메뉴 합계 크게** (`@media (min-width:600px)` · `#v-kitchen:not(.kds-big)`): 제목 `calc(17px × --ho-kt-sum)` 900 · 총 개수 `calc(16px ×)` 900(ink) · 아이콘 `calc(20px ×)` · 칩 `calc(20px ×)` 900(패딩 `calc(4px×) calc(12px×)`) · 수량 `calc(22px ×)` 900 · 칩 목록 간격 `calc(7px ×)`.
+    - v21.10 실측(600px) 13 / 11 / 12.5 / 13px → v21.11 17 / 16 / 20 / 22px (100% 기준).
+  - **④ 대기 카드 잘림 0** (`#v-kitchen:not(.kds-big) .ticket ...`): `.tk-top{flex-wrap:wrap}` · `.tk-table{flex-wrap:wrap;row-gap:4px}` · `.tk-table .big{flex:none;font-size:calc(40px × --ho-kt-font)}` · `.tk-src{flex:none;white-space:nowrap;margin-left:auto}` · `.tk-staff{flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal}` · `.tkl .nm{min-width:0;overflow-wrap:anywhere}` · `.tkl .q{flex:none;white-space:nowrap}` · `.tk-foot{flex-wrap:wrap}` · `.confirm{flex:1 1 120px}` · `.tk-seq{height:auto;min-height:calc(22px×)}`.
+    - 카드 글씨 기본: 메뉴명 21px · 수량 `×N` 23px · 테이블 번호 40px · 시각 20px · 경과 배지 17px (모두 `--ho-kt-font` 배율 연동).
+  - **⑤ ⏱ 카운터 테이블 경과 시간 색상** — `body.ct-age-on` 일 때만(기본 OFF · `hos.ctAgeColor`):
+    - `.tbl.age-t1`(1시간+) 노랑 틴트 + 왼쪽 6px 띠 `#e0a21b` · `.age-t2`(2시간+) 주황 `#e2701f` · `.age-t3`(3시간+) 빨강 `#d23a2c` — `background:linear-gradient(135deg,color-mix(in srgb,색 15~19%,var(--card)),var(--card))` + `box-shadow:inset 6px 0 0 색` (금액·글자 대비 유지).
+    - 경과 배지 `.tbl .age-badge.bt0|bt1|bt2|bt3` (`⏱ 30분` · `⏱ 1시간 15분` · `⏱ 2시간 10분` · `⏱ 3시간 20분`) — `.top` 안에서 줄바꿈 허용(`body.ct-age-on ... .top{flex-wrap:wrap!important}`)으로 절대 잘리지 않는다. 다크 모드 배지 색 별도.
+  - **⑥ 📐 카운터 테이블 카드 메뉴 행 (2×2 · 600·768·800px 세로) — 메뉴명 크게 · `×N` 왼쪽 고정 열 · 단가 진하고 크게** (`@media (min-width:600px) and (orientation:portrait)` 의 `#ctBody > .tblgrid.ct-2x2 > .tbl ...`)
+    - `.ln` 을 flex 한 줄 → **고정 열 grid** `grid-template-columns: minmax(0,1fr) auto calc(var(--ct-ln-fs) * 3) calc(var(--ct-amt-fs) * 4.6)` (열: 메뉴명 1fr · `N건` auto · `×N` 고정 · 단가 고정 우측정렬 · `column-gap:0`) — `×N` 칸은 `justify-self:start; text-align:left` 로 **왼쪽 정렬** → 메뉴명 쪽(가운데~왼쪽, 행 폭의 47~56%)으로 당겨지고, 단가 열이 고정 폭이라 `7,000 → 28,000 → 1,288,000 → 9,999,999` 어느 금액이 와도 `×N` 의 x·폭이 1px 도 안 움직인다. `.nm{grid-column:1}` · `.mcnt{grid-column:2}` · `b{grid-column:3}` · `.amt{grid-column:4}` · `.ln.more{display:block}`.
+    - **메뉴명 크게** — `--ct-ln-fs: calc(clamp(17px,2.5vw,23px) × --ho-ct-scale)` (600 17px · 768 19.2px · 800 20px · 전 14 / 15.36 / 16px) + `padding-right:.35em`.
+    - **단가 진하고 크게** — `--ct-amt-fs: calc(clamp(17px,2.3vw,22px) × --ho-ct-scale × --ho-price-scale)` (600 17px · 768 17.664px · 800 18.4px · 전 13 / 13.824 / 14.4px) · `font-weight:800` · `color:var(--ink)` (#1b1915 — 전 `--faint` #9b9183).
+    - `×N` — `--ct-qty-fs: calc(clamp(15px,2.2vw,21px) × --ho-ct-scale × --ho-price-scale)` · `min-width:0` · `justify-self:start` · `text-align:left`.
+    - `N건`(.mcnt) 10.5~13px · `.lines` 행 간격 3px → 4px. **기존 미세조정 배율(`--ho-ct-scale` 글자 · `--ho-price-scale` 금액)에 그대로 연동** — 4열(태블릿 가로·폰·3/4/5열)은 손대지 않는다.
+- **`index.html` — JS (v21.11)**
+  - `KTF_KEY={sum:'hos.ktSumScale',font:'hos.ktFontScale',cols:'hos.ktCols',gap:'hos.ktGap',card:'hos.ktCardScale'}` · 기본 100/100/'auto'/8px/100 · 범위 합계 85~160% · 글자 85~145% · 간격 4~20px · 카드 85~125% · 열 `['auto','1','2','3']`.
+  - `ktfGet` · `ktFineSummary` · `ktFineGridApply` · `ktFineApply`(html·body `data-kt-cols` + `--ho-kt-*`) · `ktFinePaint` · `ktFineSet` · `ktFineReset` · `ktPreviewLabel` · `ktFineSectionHTML` · `ktfSliderHTML` — 카운터 `ctFine*`(v21.09/21.10)와 같은 패턴, CSS 값만 바꿔 **설정 시트 스크롤 고정(ΔscrollTop 0)**.
+  - `kitchenSettingsSheetHTML()` 에 접힘 섹션 **`kt-fine` '🖥️ 주방 화면 미세조정'** 1곳(중복 없음 · 기존 `hos.ct*`·`hos.screenSize`·`hos.keepAwake` 미변경): 한 줄 주문 수 칩(자동/1열/2열/3열) → `합계 바 크기` → `주문 글자 크기` → `카드 간격` → `카드 크기` → `↺ 기본값으로 초기화`.
+  - 라이브 투명 미리보기 — v21.10 `ctPreviewWire`/`ctPreviewPulse` 재사용(같은 `.ctf-range`·`.cf-row`·`body.ct-fine-preview`). 슬라이더를 잡고 움직이면 배경 투명 + 시트 opacity .26 + 하단 `#ctFineLive` 알약 배지(`합계 바 크기 · 140%`) · 칩은 900ms 미리보기 · 손 떼면 600ms 뒤 원복.
+  - `handleClick` — `ktcols`·`ktfreset`·`ctagecolor`. `handleInput`·`handleChange` — `data-input="ktf_sum|ktf_font|ktf_gap|ktf_card"` 즉시 적용. `boot()` — `ktFineApply()`·`ctAgeColorApply()`.
+  - `storage` 이벤트 무시 목록에 `ctAgeColor|ktSumScale|ktFontScale|ktCols|ktGap|ktCardScale` 추가.
+  - **⏱ 테이블 경과 시간 색상**: `CT_AGE_KEY='hos.ctAgeColor'` · `ctAgeColorOn/Apply`(body `ct-age-on`) · `ctAgeTierOf`(0~59→0 · 60~119→1 · 120~179→2 · 180+→3) · `ctAgeLabelOf`(`30분`·`1시간 15분`) · `ctAgeInfoFrom(orders,extras)` (가장 이른 **미결제 주문 `createdAt`**(카운터 추가는 `addedAt/at`) 기준 경과 분) · `ctAgeBadgeHTML` · `ctAgeColorRowHTML`(카운터 설정의 `ka-row` 스위치 1곳, `data-act="ctagecolor"`, 기본 OFF 문구 `대기 있을 때 켜면 1시간·2시간·3시간 이상 테이블이 색으로 구분됩니다`) · `ctAgeColorPaintRow`(제자리 토글 — 스크롤 0) · `toggleCtAgeColor`(저장·적용·카운터 다시 그리기·토스트) · `refreshCounterAges()` + `setInterval 60초`(카운터 테이블 탭 + ON 일 때만 · 배지·색만 제자리 갱신, 전체 다시 그리지 않음).
+  - `counterTablesHTML()` 카드: ON 일 때 `.tbl` 에 `age-t1/2/3` + `data-age-at/tier/lab`, `.top` 에 `.age-badge btN` · 빈 테이블(`.tbl.empty`)·정산 완료 테이블은 제외(주문 있는 카드만). `paintCtMode()` 에서 `ctAgeColorApply()`.
+  - `appVer = 'v21.11'`. `app.py`·`auth.py`·`ho-auth-client.js`·`seed_data.py`·`render.yaml` 변경 없음.
+- **원인 진단 (사진 버그 2건)**
+  1. **순번 2·4 의 `×1`·`공민 태블릿` 배지 잘림** — 주방 카드 `.tk-table`(테이블 번호 + TABLE + 출처 칩 + 직원 배지)이 **줄바꿈 없는 flex 한 줄**이고 `.tk-top`(순번·번호·시각·경과)도 768~1023px 에서만 줄바꿈이 없었다. 카드 폭 280px 남짓(600~767px 2열 · 화면 크기 3단계 auto-fill 280px)에서 내용 최소 폭(~284px)이 넘쳐 카드 `overflow:hidden` 에 잘렸다. → `.tk-top`·`.tk-table`·`.tk-foot` 줄바꿈 허용 + `.tk-staff` nowrap/ellipsis + `.tkl .q` nowrap + 모든 칸 `min-width:0` + 그리드 `minmax(0,1fr)` 로 잘림 0.
+  2. **600px 태블릿 세로가 2×2 가 아니었다** — 2열 규칙이 `@media (min-width:620px)` 부터였고 화면 크기 1단계(430px)면 600px 화면에서도 1열로 좁게 보였다. → 주방 태블릿 세로 ≥600px 은 화면 폭 가득 + 2열(auto) 로 고정, 명시 선택(1/2/3열)은 `data-kt-cols` 로 강제.
+- **검증** — `_t2111.py` 통과 67/67 (정적 6항목 · 실브라우저 600×1024 / 768×1024 / 800×1280 / 최대 배율 / 360×880 / 412×915 / 1280×800 · 사본 7파일 동일)
+  - **합계 글씨 전/후(600×1024 실측)**: v21.10(화면 크기 4단계 · 1열 556px) 제목 13px · 총개수 11px · 칩 12.5px · 수량 13px · 칩 높이 26px → v21.11 제목 17px(900) · 총개수 16px · 칩 20px(900) · 수량 22px · 칩 높이 38px. 768·800 동일.
+  - **카드 2×2 잘림 0**: 600(274px×2열) · 768(346px×2열) · 800(362px×2열) · 최대 배율(합계 160%·글자 145%·카드 125%·간격 16px)에서도 `×1`·`주방 추가`·`공민 태블릿`·`수정`·`확인 · 나감` 전부 카드 안(넘침 0건) · 카드 3열(768)도 잘림 0.
+  - **주방 미세조정**: 섹션 1곳(`kt-fine`) · 요약 `한 줄 자동(태블릿 세로 2×2) · 합계 바 100% · 주문 글자 100% · 간격 8px · 카드 100%` · 합계 160%→제목 27.2px·칩 32px / 85%→14.45px / 130%→22.1px · 글자 120%→메뉴명 25.2px·×1 27.6px·테이블 48px · 칩 1/3/2/자동→열 1/3/2/2(인라인 `repeat(N, minmax(0,1fr))`) · 간격 16px · 카드 115%→85% · 새로고침 유지(5키) · ↺ 초기화(5키 삭제·기본 복귀) · 전 조작 ΔscrollTop 0px.
+  - **투명 미리보기**: pointerdown→`body.ct-fine-preview`·배경 투명·시트 opacity 0.26·배지 `합계 바 크기 · 100%` → input 140%→제목 23.8px·배지 `합계 바 크기 · 140%` → pointerup 220ms 유지→600ms 원복 · 칩 900ms 미리보기 · ΔscrollTop 0px.
+  - **⏱ 경과 색상**: 기본 OFF · 설정 스위치 1곳(ΔscrollTop 0) · ON→`hos.ctAgeColor=1`·`body.ct-age-on` · 30분(배지 `⏱ 30분` bt0·기본 배경) / 1시간 15분(age-t1·`⏱ 1시간 15분` bt1) / 2시간 10분(age-t2·bt2) / 3시간 20분(age-t3·bt3) — 배경 틴트·배지 색 3단계 모두 다름 + inset 띠 · 빈 테이블 제외 · `refreshCounterAges()` 1분 갱신(30분→61분 age-t1 `⏱ 1시간 1분`) · 새로고침 ON/OFF 유지 · OFF 복귀(배지·클래스·배경 원복).
+  - **회귀**: 카운터 768 2×2(ct-2x2 · `--ho-tbl-2x2-h=327px`)·합계 1줄 · 카운터 미세조정 금액 130%(43.9px) · Wake Lock · 모바일(360·412) 1열·합계 13/12.5px 유지 · 가로 1280×800(화면 크기 4단계) 자동 3열(v21.10 그대로)·2열 선택 강제.
+  - 스크린샷 `_t2111_before_kitchen.png`(v21.10 600×1024) · `_t2111_after_kitchen_600.png` · `_t2111_after_kitchen_preview.png` · `_t2111_after_counter_age.png` (사본 `/workspace/hall-order-v2111-preview/`)
+- **v21.11 카운터 카드 메뉴 행 검증** — `_t2111_card.py` 통과 47/47 (정적 5 · before=git HEAD v21.10 / after 실브라우저 · 600×1024 · 768×1024 · 800×1280 · 긴 금액 28,000→1,288,000→9,999,999 · N건 · 미세조정 120%/130% · 최대 135%/150% · ↺ · 경과 색상 ON · 모바일 360·412 · 가로 1280 회귀 · 사본 7파일)
+  - 전/후 실측(카드 1 첫 줄 `모둠(大) 72,000`):
+
+    | 뷰포트 | | 메뉴명 | `×1` x (행 폭 비율) | `×1`↔단가 글자 | 단가 px·굵기 | 단가 색 · 대비 | 행 레이아웃 |
+    |---|---|---|---|---|---|---|---|
+    | 600×1024 | 전 | 14px | 213px (72%) | 6px | 13px · 400 | `#9b9183` 3.05:1 | flex |
+    | 600×1024 | 후 | **17px** | **150.8px (47%)** | **71.2px** | **17px · 800** | `#1b1915` **17.25:1** | grid 고정 열 |
+    | 768×1024 | 전 | 15.36px | 296px (78%) | 6px | 13.82px · 400 | `#9b9183` 3.05:1 | flex |
+    | 768×1024 | 후 | **19.2px** | **225.2px (56%)** | **77.8px** | **17.66px · 800** | `#1b1915` **17.25:1** | grid 고정 열 |
+    | 800×1280 | 전 | 16px | 312px (80%) | 6px | 14.4px · 400 | `#9b9183` 3.05:1 | flex |
+    | 800×1280 | 후 | **20px** | **235.4px (56%)** | **82.6px** | **18.4px · 800** | `#1b1915` **17.25:1** | grid 고정 열 |
+
+  - 긴 금액: `7,000 → 28,000 → 1,288,000 → 9,999,999` (×1→×4→×1→×15) 에서 `×1` x **0.00px 변화** (600 150.8 · 768 225.2) · 단가 오른쪽 끝 동일 · 겹침/잘림 0 · 4장 8줄 `×1` x 동일 · 같은 메뉴 2주문 `2건`(mcnt) 배치 겹침 0 · 미세조정 글자 120%+금액 130% → 메뉴명 23.04px · 단가 27.56px · `×1` 26.36px, 최대(135%/150%) 겹침·카드 넘침 0(메뉴명 말줄임 허용), ↺ 초기화 복귀 · ⏱ 경과 색상 ON 에서도 동일 + 배지 4개 · 모바일 360·412·가로 1280×800 은 v21.10 과 값 동일 (flex · 12px · 단가 흐린 회색).
+  - 스크린샷 `_t2111_after_counter_age_v2.png` (768×1024 · 경과 색상 ON · 4개 테이블 2×2) · `_t2111_after_counter_600.png` (600×1024) (사본 `/workspace/hall-order-v2111-preview/`)
+- **버전** — appVer `v21.11`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2111.py`·`_t2111_card.py`, untracked). 사본 `restaurant-order-saas` 7파일 동일 유지.

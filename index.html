@@ -3828,11 +3828,17 @@ body.counter-mode #sheet .mgrow{--mg-amt-fs:calc(15px * var(--ho-ct-scale,1) * v
   #ctBody > .tblgrid.ct-2x2 > .tbl .no.merge{font-size:calc(clamp(22px,3.2vw,30px) * var(--ho-ct-scale,1))!important}
   #ctBody > .tblgrid.ct-2x2 > .tbl .no.merge.on{font-size:calc(clamp(19px,2.7vw,26px) * var(--ho-ct-scale,1))!important}
   #ctBody > .tblgrid.ct-2x2 > .tbl .badge{font-size:calc(clamp(9.5px,1.3vw,12.5px) * var(--ho-ct-scale,1))!important;padding:2px 7px!important;line-height:1.4!important;white-space:nowrap!important}
-  #ctBody > .tblgrid.ct-2x2 > .tbl .lines{gap:3px!important;margin:auto 0!important}
-  #ctBody > .tblgrid.ct-2x2 > .tbl .ln{font-size:calc(clamp(14px,2vw,19px) * var(--ho-ct-scale,1))!important;line-height:1.5!important;gap:6px!important;align-items:baseline!important}
-  #ctBody > .tblgrid.ct-2x2 > .tbl .ln b{font-size:calc(clamp(15px,2.2vw,21px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;min-width:30px!important;text-align:right!important}
-  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .mcnt{font-size:calc(clamp(9.5px,1.3vw,12px) * var(--ho-ct-scale,1))!important}
-  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .amt{font-size:calc(clamp(13px,1.8vw,17px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;width:auto!important;min-width:0!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .lines{gap:4px!important;margin:auto 0!important}
+  /* 📐 메뉴 행(v21.11 · 사용자 빨간 펜 2026-12-26) — 고정 열 grid: 메뉴명(1fr) · N건(auto) · ×N(고정 폭, 왼쪽 정렬) · 단가(고정 폭, 우측 정렬)
+     ① 메뉴명 크게(clamp 17~23px · 전 14~19px) ② ×N 을 단가에서 떼어 메뉴명 쪽(가운데~왼쪽)으로 — 단가 열이 고정 폭이라
+     1,288,000 이 와도 ×N x·폭이 1px 도 안 흔들린다 ③ 개별 단가 진하고 크게(clamp 17~22px · 굵기 800 · var(--ink) · 전 13~17px 흐린 회색)
+     — 모든 크기는 기존 --ho-ct-scale(글자)·--ho-price-scale(금액) 배율에 그대로 연동 */
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln{--ct-ln-fs:calc(clamp(17px,2.5vw,23px) * var(--ho-ct-scale,1));--ct-qty-fs:calc(clamp(15px,2.2vw,21px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1));--ct-amt-fs:calc(clamp(17px,2.3vw,22px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1));display:grid!important;grid-template-columns:minmax(0,1fr) auto calc(var(--ct-ln-fs) * 3) calc(var(--ct-amt-fs) * 4.6)!important;align-items:baseline!important;column-gap:0!important;font-size:var(--ct-ln-fs)!important;line-height:1.5!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln.more{display:block!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .nm{grid-column:1;grid-row:1;padding-right:.35em}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .mcnt{grid-column:2;grid-row:1;margin-right:.4em;font-size:calc(clamp(10.5px,1.5vw,13px) * var(--ho-ct-scale,1))!important}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln b{grid-column:3;grid-row:1;justify-self:start;text-align:left!important;font-size:var(--ct-qty-fs)!important;min-width:0!important;white-space:nowrap}
+  #ctBody > .tblgrid.ct-2x2 > .tbl .ln .amt{grid-column:4;grid-row:1;justify-self:stretch;text-align:right;font-size:var(--ct-amt-fs)!important;font-weight:800!important;color:var(--ink)!important;width:auto!important;min-width:0!important;white-space:nowrap!important;font-variant-numeric:tabular-nums;line-height:1.3}
   #ctBody > .tblgrid.ct-2x2 > .tbl .sum{padding-top:7px!important;flex-wrap:nowrap!important;gap:2px 8px!important;align-items:baseline!important;margin-top:0!important}
   #ctBody > .tblgrid.ct-2x2 > .tbl .sum .c{font-size:calc(clamp(10.5px,1.4vw,13px) * var(--ho-ct-scale,1))!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;min-width:0!important;flex:0 1 auto!important}
   #ctBody > .tblgrid.ct-2x2 > .tbl .sum .a{font-size:calc(clamp(28px,4.4vw,42px) * var(--ho-ct-scale,1) * var(--ho-price-scale,1))!important;letter-spacing:-.04em!important;white-space:nowrap!important;flex:none!important;max-width:none!important;overflow:visible!important;text-overflow:clip!important}
@@ -3858,6 +3864,79 @@ html[data-ct-cols="5"] #ctBody > .tblgrid{grid-template-columns:repeat(5,minmax(
 body.ct-fine-preview .sheet-back{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.ct-fine-preview #sheet{opacity:.26;transition:opacity .12s ease}
 body.ct-fine-preview #ctFineLive{display:block;opacity:1}
+/* ═════════════ v21.11 · 🍳 주방 합계 크게 · 2×2 잘림 0 · 🖥️ 주방 화면 미세조정 + ⏱ 카운터 테이블 경과 색상(1시간마다) ═════════════
+   ① 주방 공통 변수(기기별 localStorage hos.kt*): --ho-kt-sum(합계 바 85~160%) --ho-kt-font(주문 글자 85~145%)
+      --ho-kt-gap(카드 간격 4~20px) --ho-kt-card(카드 크기 85~125%) · html[data-kt-cols]=auto|1|2|3
+   ② 태블릿 세로(≥600px) 주방은 화면 폭 가득 + 대기 카드 2×2(4분할) 자동 · 한 줄 주문 수(자동/1/2/3열)는 모드·폭과 무관하게 강제
+   ③ 지금 나가야 할 메뉴 합계 — 제목·총 개수·메뉴 칩·수량을 크고 굵게(배율 연동)
+   ④ 대기 카드 잘림 0 — tk-top·tk-table 줄바꿈, 배지 nowrap, 모든 칸 min-width:0, 확인 버튼 줄바꿈 허용
+   ⑤ ⏱ 카운터 테이블 경과 시간 색상 — body.ct-age-on 일 때만 1·2·3시간 이상 카드 틴트 + 왼쪽 띠 + 경과 배지 */
+:root{--ho-kt-sum:1;--ho-kt-font:1;--ho-kt-gap:8px;--ho-kt-card:1}
+/* ② 주방 태블릿 세로 ≥600px — 화면 폭 가득(화면 크기 1단계여도) + 2×2 자동 */
+@media (min-width:600px) and (orientation:portrait){
+  body.kitchen-mode:not(.guest-mode) main>.wrap,
+  body.kitchen-mode:not(.guest-mode) .appbar,
+  body.kitchen-mode:not(.guest-mode) .tabbar-inner,
+  body.kitchen-mode:not(.guest-mode) .updatebanner,
+  body.kitchen-mode:not(.guest-mode) .settlebar,
+  body.kitchen-mode:not(.guest-mode) .cartbar-inner{max-width:100%}
+  body.kitchen-mode:not(.guest-mode) #v-kitchen .tickets{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* 한 줄 주문 수 — 명시 선택(1/2/3열)은 모드·폭과 무관하게 강제(태블릿 세로 2×2 자동 규칙보다 우선) */
+html[data-kt-cols="1"] body.kitchen-mode #v-kitchen .tickets{grid-template-columns:minmax(0,1fr)!important}
+html[data-kt-cols="2"] body.kitchen-mode #v-kitchen .tickets{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html[data-kt-cols="3"] body.kitchen-mode #v-kitchen .tickets{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+@media (min-width:600px){
+  #v-kitchen .tickets{gap:var(--ho-kt-gap,8px)}
+  #v-kitchen .ticket{min-width:0;box-sizing:border-box}
+  /* ③ 지금 나가야 할 메뉴 합계 — 크고 굵게 */
+  #v-kitchen:not(.kds-big) .kds-sum{padding:calc(10px * var(--ho-kt-sum)) calc(14px * var(--ho-kt-sum));border-radius:16px;margin:0 0 8px;min-height:0}
+  #v-kitchen:not(.kds-big) .kds-sum .ks-head{gap:calc(8px * var(--ho-kt-sum));align-items:center}
+  #v-kitchen:not(.kds-big) .kds-sum .ks-head .ic{font-size:calc(20px * var(--ho-kt-sum));line-height:1}
+  #v-kitchen:not(.kds-big) .kds-sum .ks-head b{font-size:calc(17px * var(--ho-kt-sum));font-weight:900;letter-spacing:-.01em}
+  #v-kitchen:not(.kds-big) .kds-sum .ks-head .n{font-size:calc(16px * var(--ho-kt-sum));font-weight:900;color:var(--ink);font-family:var(--body);letter-spacing:-.01em}
+  #v-kitchen:not(.kds-big) .kds-sum .ks-list{gap:calc(7px * var(--ho-kt-sum));margin-top:calc(7px * var(--ho-kt-sum))}
+  #v-kitchen:not(.kds-big) .kms-chip{font-size:calc(20px * var(--ho-kt-sum));font-weight:900;line-height:1.25;padding:calc(4px * var(--ho-kt-sum)) calc(12px * var(--ho-kt-sum));gap:6px;border-width:1.5px}
+  #v-kitchen:not(.kds-big) .kms-chip em{font-size:calc(22px * var(--ho-kt-sum));font-weight:900}
+  /* ④ 대기 카드 — 잘림·가로 넘침 0 + 주문 글자 크기 배율 */
+  #v-kitchen:not(.kds-big) .ticket .tk-top{flex-wrap:wrap;row-gap:3px;gap:6px;padding:calc(6px * var(--ho-kt-card)) calc(10px * var(--ho-kt-card))}
+  #v-kitchen:not(.kds-big) .ticket .tk-seq{height:auto;min-height:calc(22px * var(--ho-kt-font));font-size:calc(11px * var(--ho-kt-font));padding:2px 8px;gap:4px}
+  #v-kitchen:not(.kds-big) .ticket .tk-seq b{font-size:calc(13.5px * var(--ho-kt-font))}
+  #v-kitchen:not(.kds-big) .ticket .tk-no{font-size:calc(13px * var(--ho-kt-font))}
+  #v-kitchen:not(.kds-big) .ticket .tk-when{font-size:calc(20px * var(--ho-kt-font));white-space:nowrap}
+  #v-kitchen:not(.kds-big) .ticket .tk-age{font-size:calc(17px * var(--ho-kt-font));padding:.12em .55em;margin-left:auto;line-height:1.35}
+  #v-kitchen:not(.kds-big) .ticket .tk-body{padding:calc(8px * var(--ho-kt-card)) calc(10px * var(--ho-kt-card));min-width:0}
+  #v-kitchen:not(.kds-big) .ticket .tk-table{flex-wrap:wrap;row-gap:4px;align-items:center;gap:6px 8px;min-width:0;margin-bottom:5px}
+  #v-kitchen:not(.kds-big) .ticket .tk-table .big{flex:none;font-size:calc(40px * var(--ho-kt-font));padding:.12em .34em .14em;border-radius:12px;line-height:1}
+  #v-kitchen:not(.kds-big) .ticket .tk-table .lab{flex:none;font-size:calc(11px * var(--ho-kt-font));padding-bottom:0}
+  #v-kitchen:not(.kds-big) .ticket .tk-src{flex:none;white-space:nowrap;font-size:calc(11px * var(--ho-kt-font));padding:2px 6px;margin-left:auto}
+  #v-kitchen:not(.kds-big) .ticket .tk-staff{flex:0 1 auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:normal;font-size:calc(12px * var(--ho-kt-font))!important;padding:2px 7px}
+  #v-kitchen:not(.kds-big) .ticket .tkl{font-size:calc(21px * var(--ho-kt-font));line-height:1.38;gap:8px;min-width:0;align-items:baseline}
+  #v-kitchen:not(.kds-big) .ticket .tkl .nm{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}
+  #v-kitchen:not(.kds-big) .ticket .tkl .q{flex:none;white-space:nowrap;font-size:calc(23px * var(--ho-kt-font));min-width:0}
+  #v-kitchen:not(.kds-big) .ticket .tk-foot{gap:6px;padding:0 calc(10px * var(--ho-kt-card)) calc(10px * var(--ho-kt-card));flex-wrap:wrap}
+  #v-kitchen:not(.kds-big) .ticket .tk-foot .fixbtn{height:max(42px, calc(44px * var(--ho-kt-card)));font-size:calc(14px * var(--ho-kt-font));padding:0 10px;flex:0 0 auto;margin-right:0;white-space:nowrap}
+  #v-kitchen:not(.kds-big) .ticket .confirm{height:max(42px, calc(44px * var(--ho-kt-card)));font-size:calc(15px * var(--ho-kt-font));flex:1 1 120px;min-width:0;padding:0 8px;gap:5px;white-space:nowrap}
+  #v-kitchen:not(.kds-big) .ticket .confirm svg{width:calc(18px * var(--ho-kt-font));height:calc(18px * var(--ho-kt-font));flex:none}
+}
+/* ⑤ ⏱ 카운터 테이블 경과 시간 색상 — 1시간(노랑) · 2시간(주황) · 3시간(빨강) 이상 */
+body.ct-age-on #ctBody > .tblgrid > .tbl.age-t1{background:linear-gradient(135deg,color-mix(in srgb,#f5b324 15%,var(--card)),var(--card));border-color:color-mix(in srgb,#f5b324 58%,var(--line));box-shadow:inset 6px 0 0 #e0a21b,var(--shadow)}
+body.ct-age-on #ctBody > .tblgrid > .tbl.age-t2{background:linear-gradient(135deg,color-mix(in srgb,#f07f2c 18%,var(--card)),var(--card));border-color:color-mix(in srgb,#f07f2c 58%,var(--line));box-shadow:inset 6px 0 0 #e2701f,var(--shadow)}
+body.ct-age-on #ctBody > .tblgrid > .tbl.age-t3{background:linear-gradient(135deg,color-mix(in srgb,#e2483a 19%,var(--card)),var(--card));border-color:color-mix(in srgb,#e2483a 62%,var(--line));box-shadow:inset 6px 0 0 #d23a2c,var(--shadow)}
+.tbl .age-badge{display:inline-flex;align-items:center;gap:3px;flex:none;white-space:nowrap;border-radius:999px;padding:2px 8px;font-family:var(--mono);font-size:calc(10.5px * var(--ho-ct-scale,1));font-weight:900;line-height:1.35;border:1px solid var(--line2);background:var(--card2);color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.tbl .age-badge.bt1{background:#fbeec4;color:#7a5200;border-color:#e5b93a}
+.tbl .age-badge.bt2{background:#fde0c6;color:#8a3b00;border-color:#ea9a55}
+.tbl .age-badge.bt3{background:#fbd3cd;color:#8f1f13;border-color:#e0766a}
+@media (prefers-color-scheme: dark){
+  .tbl .age-badge.bt1{background:#3a2f10;color:#f6d77a;border-color:#7a6420}
+  .tbl .age-badge.bt2{background:#3d2510;color:#f7b37a;border-color:#8a5222}
+  .tbl .age-badge.bt3{background:#421816;color:#f6a49b;border-color:#8f3a31}
+}
+/* 경과 배지가 .top 에 들어가므로 ON 일 때만 줄바꿈 허용(절대 잘리지 않게) */
+body.ct-age-on #ctBody > .tblgrid > .tbl .top{flex-wrap:wrap;row-gap:3px;min-width:0}
+body.ct-age-on #ctBody > .tblgrid.ct-2x2 > .tbl .top{flex-wrap:wrap!important;row-gap:3px!important}
+body.ct-age-on #ctBody > .tblgrid.ct-2x2 > .tbl .age-badge{font-size:calc(clamp(10px,1.35vw,12.5px) * var(--ho-ct-scale,1))}
+body.ct-age-on #ctBody > .tblgrid > .tbl .badge{margin-left:auto}
 </style>
 </head>
 <body>
@@ -10070,12 +10149,208 @@ function ctFineSectionHTML(){
     +'<p class="hint" style="margin:7px 0 0">이 기기(사람)에게만 저장됩니다 · 기존 화면 크기·버튼 크기 설정은 그대로 · 조절해도 설정 창 스크롤 위치가 그대로입니다.</p>'
     +'</div>';
 }
+/* ═════════════ v21.11 · 🖥️ 주방 화면 미세조정(기기별 localStorage hos.kt*)
+   사용자 요청(2026-12-25): "주방 화면인데 지금 나가야 할 메뉴의 합계를 조금 더 크게 글씨도 크게 이것도 나중에 조정할 수 있게"
+   · 저장(이 기기에만): hos.ktSumScale=85~160(%) · hos.ktFontScale=85~145(%) · hos.ktCols='auto'|'1'|'2'|'3' ·
+     hos.ktGap=4~20(px) · hos.ktCardScale=85~125(%)
+   · 적용: html/body data-kt-cols 와 CSS 변수 --ho-kt-sum · --ho-kt-font · --ho-kt-gap · --ho-kt-card.
+     CSS 값만 바꾸므로 설정 시트를 다시 그리지 않는다 → 스크롤 위치 고정(ΔscrollTop = 0).
+   · 기존 hos.ct*·hos.screenSize·hos.keepAwake 등 다른 값은 건드리지 않는다. */
+var KTF_KEY={sum:'hos.ktSumScale',font:'hos.ktFontScale',cols:'hos.ktCols',gap:'hos.ktGap',card:'hos.ktCardScale'};
+var KTF_DEF={sum:100,font:100,cols:'auto',gap:8,card:100};
+var KTF_LIM={sum:[85,160],font:[85,145],gap:[4,20],card:[85,125]};
+var KTF_COLS=['auto','1','2','3'];
+function ktfInt(v,lo,hi,def){ var n=parseInt(String(v==null?'':v),10); if(!isFinite(n)) n=def; if(n<lo) n=lo; if(n>hi) n=hi; return n; }
+function ktfGet(){
+  var out={sum:KTF_DEF.sum,font:KTF_DEF.font,cols:KTF_DEF.cols,gap:KTF_DEF.gap,card:KTF_DEF.card};
+  try{
+    var c=String(localStorage.getItem(KTF_KEY.cols)||'auto');
+    out.cols=(KTF_COLS.indexOf(c)>=0)?c:'auto';
+    out.sum=ktfInt(localStorage.getItem(KTF_KEY.sum),KTF_LIM.sum[0],KTF_LIM.sum[1],KTF_DEF.sum);
+    out.font=ktfInt(localStorage.getItem(KTF_KEY.font),KTF_LIM.font[0],KTF_LIM.font[1],KTF_DEF.font);
+    out.gap=ktfInt(localStorage.getItem(KTF_KEY.gap),KTF_LIM.gap[0],KTF_LIM.gap[1],KTF_DEF.gap);
+    out.card=ktfInt(localStorage.getItem(KTF_KEY.card),KTF_LIM.card[0],KTF_LIM.card[1],KTF_DEF.card);
+  }catch(e){}
+  return out;
+}
+function ktFineSummary(c){
+  c=c||ktfGet();
+  var cols=(c.cols==='auto')?'자동(태블릿 세로 2×2)':(c.cols+'열');
+  return '한 줄 '+cols+' · 합계 바 '+c.sum+'% · 주문 글자 '+c.font+'% · 간격 '+c.gap+'px · 카드 '+c.card+'%';
+}
+function ktFineGridApply(){
+  try{
+    var g=document.querySelector('#v-kitchen .tickets');
+    if(!g||!g.style) return;
+    var c=ktfGet();
+    if(c.cols==='1'||c.cols==='2'||c.cols==='3') g.style.setProperty('grid-template-columns','repeat('+c.cols+',minmax(0,1fr))','important');
+    else g.style.removeProperty('grid-template-columns');
+  }catch(e){}
+}
+function ktFineApply(){
+  var c=ktfGet();
+  try{
+    var els=[document.documentElement,document.body];
+    for(var i=0;i<els.length;i++){
+      var el=els[i]; if(!el) continue;
+      if(el.setAttribute) el.setAttribute('data-kt-cols',c.cols);
+      var s=el.style; if(s&&s.setProperty){
+        s.setProperty('--ho-kt-sum',String(c.sum/100));
+        s.setProperty('--ho-kt-font',String(c.font/100));
+        s.setProperty('--ho-kt-gap',c.gap+'px');
+        s.setProperty('--ho-kt-card',String(c.card/100));
+      }
+    }
+  }catch(e){}
+  try{ ktFineGridApply(); }catch(e2){}
+  return c;
+}
+function ktFinePaint(){
+  var c=ktfGet();
+  try{
+    var i,j;
+    var a=document.querySelectorAll('#sheetContent [data-act="ktcols"]');
+    for(i=0;i<a.length;i++){ var on=String(a[i].getAttribute('data-v'))===c.cols; if(a[i].classList) a[i].classList.toggle('on',on); a[i].setAttribute('aria-pressed',on?'true':'false'); }
+    var vals={sum:c.sum+'%',font:c.font+'%',cols:(c.cols==='auto')?'자동':(c.cols+'열'),gap:c.gap+'px',card:c.card+'%'};
+    Object.keys(vals).forEach(function(k){
+      var ls=document.querySelectorAll('#sheetContent [data-ctf-val="'+k+'"]');
+      for(var li=0;li<ls.length;li++) ls[li].textContent=vals[k];
+    });
+    Object.keys(KTF_LIM).forEach(function(k){
+      var rgs=document.querySelectorAll('#sheetContent [data-input="ktf_'+k+'"]');
+      for(var ri=0;ri<rgs.length;ri++){ try{ rgs[ri].value=String(c[k]); }catch(e3){} }
+    });
+    var sub=document.getElementById('ktFineSub'); if(sub) sub.textContent=ktFineSummary(c);
+  }catch(e){}
+  return c;
+}
+function ktFineSet(key,val){
+  if(ui.guest) return ktfGet();
+  try{
+    if(key==='cols'){ var cv=String(val); if(KTF_COLS.indexOf(cv)<0) return ktfGet(); localStorage.setItem(KTF_KEY.cols,cv); }
+    else if(KTF_LIM[key]){ var nv=ktfInt(val,KTF_LIM[key][0],KTF_LIM[key][1],KTF_DEF[key]); localStorage.setItem(KTF_KEY[key],String(nv)); }
+  }catch(e){}
+  ktFineApply(); ktFinePaint();
+  if(key==='cols'){ try{ ctPreviewPulse(900,ktPreviewLabel()); }catch(eP){} }
+  return ktfGet();
+}
+function ktFineReset(){
+  if(ui.guest) return;
+  try{ Object.keys(KTF_KEY).forEach(function(k){ localStorage.removeItem(KTF_KEY[k]); }); }catch(e){}
+  ktFineApply(); ktFinePaint();
+  try{ toast('🖥️ 주방 화면 미세조정을 기본값으로 되돌렸습니다','ok'); }catch(e){}
+}
+function ktPreviewLabel(){
+  try{
+    var b=document.querySelector('#sheetContent [data-act="ktcols"].on');
+    return '한 줄 주문 수'+(b?(' · '+String(b.textContent||'').trim()):'');
+  }catch(e){ return ''; }
+}
+function ktfSliderHTML(key,ic,label,desc,unit,min,max,step){
+  var c=ktfGet();
+  return '<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">'+ic+'</span><span class="ctf-tx"><b>'+label+'</b><span>'+desc+'</span></span><span class="ctf-val" data-ctf-val="'+key+'">'+c[key]+unit+'</span></div>'
+    +'<input class="ctf-range" type="range" data-input="ktf_'+key+'" min="'+min+'" max="'+max+'" step="'+step+'" value="'+c[key]+'" aria-label="'+label+'"></div>';
+}
+function ktFineSectionHTML(){
+  var c=ktfGet();
+  var colOpts=[['auto','자동'],['1','1열'],['2','2열'],['3','3열']];
+  return '<div class="ctf" id="ktFineBox">'
+    +'<div class="ctf-row"><div class="ctf-head"><span class="ctf-ic">▦</span><span class="ctf-tx"><b>한 줄 주문 수</b><span>자동 = 태블릿 세로 2×2(4분할) · 가로·폰은 화면에 맞춤</span></span><span class="ctf-val" data-ctf-val="cols">'+esc(c.cols==='auto'?'자동':(c.cols+'열'))+'</span></div>'
+    +'<div class="ctf-chips">'+colOpts.map(function(o){ return '<button type="button" class="ctf-chip'+(c.cols===o[0]?' on':'')+'" data-act="ktcols" data-v="'+o[0]+'" aria-pressed="'+(c.cols===o[0]?'true':'false')+'">'+o[1]+'</button>'; }).join('')+'</div></div>'
+    +ktfSliderHTML('sum','🍳','합계 바 크기','지금 나가야 할 메뉴 합계 제목·칩·수량·총 개수 배율(%)','%',85,160,5)
+    +ktfSliderHTML('font','🔤','주문 글자 크기','대기 카드의 메뉴명·수량·테이블 번호 배율(%)','%',85,145,5)
+    +ktfSliderHTML('gap','↔️','카드 간격','대기 카드 사이 여백(px)','px',4,20,1)
+    +ktfSliderHTML('card','🃏','카드 크기','카드 여백·버튼 높이 배율(%)','%',85,125,5)
+    +'<button type="button" class="ctf-reset" data-act="ktfreset">↺ 기본값으로 초기화</button>'
+    +'<p class="hint" style="margin:7px 0 0">이 기기(사람)에게만 저장됩니다 · 기존 화면 크기·버튼 크기 설정은 그대로 · 조절해도 설정 창 스크롤 위치가 그대로입니다.</p>'
+    +'</div>';
+}
+/* ═════════════ v21.11 · ⏱ 카운터 테이블 경과 시간 색상(1시간마다) — 기기별 localStorage hos.ctAgeColor(기본 OFF)
+   사용자 요청: "카운터에서 1시간마다 색깔을 좀 변하게 해서 이 테이블이 얼마나 오래 했는지 표시되게 해 주고 ... 대기 있을 때 ... 온오프로 해줘"
+   · 첫 주문(가장 이른 미결제 주문 createdAt) 기준 경과 분: 0~59 기본 · 60~119 1시간+(노랑) · 120~179 2시간+(주황) · 180+ 3시간+(빨강).
+   · ON 일 때만 body.ct-age-on — 카드 틴트·왼쪽 띠(.age-t1/2/3) + .top 에 경과 배지(.age-badge.bt1/2/3).
+   · 빈 테이블·정산 완료 테이블 제외(주문이 있는 카드만). 1분마다 refreshCounterAges() 가 배지·색만 제자리 갱신. */
+var CT_AGE_KEY='hos.ctAgeColor';
+function ctAgeColorOn(){ try{ return localStorage.getItem(CT_AGE_KEY)==='1'; }catch(e){ return false; } }
+function ctAgeColorApply(){
+  try{ var on=ctAgeColorOn(); if(document.body&&document.body.classList) document.body.classList.toggle('ct-age-on',on); }catch(e){}
+  return ctAgeColorOn();
+}
+function ctAgeTierOf(mins){ var m=Number(mins)||0; if(m>=180) return 3; if(m>=120) return 2; if(m>=60) return 1; return 0; }
+function ctAgeLabelOf(mins){
+  var m=Math.max(0,Math.floor(Number(mins)||0)), h=Math.floor(m/60), r=m%60;
+  if(!h) return m+'분';
+  return h+'시간'+(r?(' '+r+'분'):'');
+}
+function ctAgeInfoFrom(orders,extras){
+  var min=0;
+  function take(v){ var t=new Date(v||0).getTime()||0; if(t>0&&(!min||t<min)) min=t; }
+  (orders||[]).forEach(function(o){ take(orderStampOf(o)); });
+  (extras||[]).forEach(function(x){ take((x&&(x.addedAt||x.at))||''); });
+  if(!min) return null;
+  var mins=Math.max(0,Math.floor((Date.now()-min)/60000));
+  return {at:new Date(min).toISOString(), mins:mins, tier:ctAgeTierOf(mins), label:ctAgeLabelOf(mins)};
+}
+function ctAgeBadgeHTML(info){
+  if(!info) return '';
+  return '<span class="age-badge bt'+info.tier+'" data-age-at="'+esc(info.at)+'" title="첫 주문 '+hhmmss(new Date(info.at))+' · 경과 '+esc(info.label)+'">⏱ '+esc(info.label)+'</span>';
+}
+function ctAgeColorRowHTML(){
+  var on=ctAgeColorOn();
+  return '<button type="button" class="stgrow ka-row'+(on?' on':'')+'" data-act="ctagecolor" role="switch" aria-checked="'+(on?'true':'false')+'" aria-pressed="'+(on?'true':'false')+'" aria-label="테이블 경과 시간 색상 켜기/끄기 (1시간마다)">'
+    +'<span class="stgic">⏱</span>'
+    +'<span class="stgtx"><b>테이블 경과 시간 색상 (1시간마다)</b><span>'+(on?'켜짐 · 1시간·2시간·3시간 이상 테이블이 색으로 구분됩니다':'대기 있을 때 켜면 1시간·2시간·3시간 이상 테이블이 색으로 구분됩니다')+'</span></span>'
+    +'<span class="switch ka-sw'+(on?' on':'')+'" aria-hidden="true"></span></button>';
+}
+function ctAgeColorPaintRow(){
+  try{
+    var on=ctAgeColorOn();
+    var r=document.querySelector('#sheetContent [data-act="ctagecolor"]');
+    if(!r) return;
+    if(r.classList) r.classList.toggle('on',on);
+    r.setAttribute('aria-checked',on?'true':'false');
+    r.setAttribute('aria-pressed',on?'true':'false');
+    var sw=r.querySelector('.switch'); if(sw&&sw.classList) sw.classList.toggle('on',on);
+    var tx=r.querySelector('.stgtx span');
+    if(tx) tx.textContent=on?'켜짐 · 1시간·2시간·3시간 이상 테이블이 색으로 구분됩니다':'대기 있을 때 켜면 1시간·2시간·3시간 이상 테이블이 색으로 구분됩니다';
+  }catch(e){}
+}
+function toggleCtAgeColor(){
+  if(ui.guest) return;
+  var on=!ctAgeColorOn();
+  try{ localStorage.setItem(CT_AGE_KEY,on?'1':'0'); }catch(e){}
+  ctAgeColorApply();
+  ctAgeColorPaintRow();
+  if(ui.role==='counter'){ try{ renderCounter(); }catch(e2){} }
+  try{ toast(on?'⏱ 테이블 경과 시간 색상 켜짐 · 1시간(노랑)·2시간(주황)·3시간(빨강) 이상':'⏱ 테이블 경과 시간 색상 꺼짐', on?'ok':''); }catch(e3){}
+}
+/* 1분마다 경과 배지·색만 제자리 갱신(전체 다시 그리지 않음) — 카운터 테이블 탭 + ON 일 때만 */
+function refreshCounterAges(){
+  if(ui.guest||ui.role!=='counter'||!ctAgeColorOn()||ui.ctab!=='tables') return 0;
+  var cards=document.querySelectorAll('#ctBody > .tblgrid > .tbl[data-age-at]'), n=0;
+  for(var i=0;i<cards.length;i++){
+    var c=cards[i], at=c.getAttribute('data-age-at');
+    var t=new Date(at).getTime()||0; if(!t) continue;
+    var mins=Math.max(0,Math.floor((Date.now()-t)/60000));
+    var tier=ctAgeTierOf(mins), lab=ctAgeLabelOf(mins);
+    var prevT=c.getAttribute('data-age-tier'), prevL=c.getAttribute('data-age-lab');
+    if(prevT===String(tier)&&prevL===lab) continue;
+    n++;
+    c.setAttribute('data-age-tier',String(tier)); c.setAttribute('data-age-lab',lab);
+    if(c.classList){ c.classList.remove('age-t1'); c.classList.remove('age-t2'); c.classList.remove('age-t3'); if(tier>0) c.classList.add('age-t'+tier); }
+    var b=c.querySelector('.age-badge');
+    if(b){ b.className='age-badge bt'+tier; b.textContent='⏱ '+lab; }
+  }
+  return n;
+}
 /* ═════════════ v20.60 · 작은 화면 주방·카운터 ⚙️ 설정 시트 (서빙 화면과 같은 방식) ═════════════ */
 function kitchenSettingsSheetHTML(){
   var st=storeById(ui.kdsStore);
   var cur=(st&&st.kdsSound)||'voice_kitchen';
   var sndRows=_soundPickRowsHTML(cur,'kdsetsound','kds');
   var fDevice=stgFoldDetails('kds-device','🖥️ 화면·버튼·소리','화면 크기 5단계 · 버튼 크기 1~10단계 · 알림음 볼륨',deviceSettingsCardHTML('kds',true));
+  /* v21.11 · 🖥️ 주방 화면 미세조정 — 합계 바·주문 글자·한 줄 주문 수·간격·카드 크기(기기별 hos.kt*) */
+  var fFine=stgFoldDetails('kt-fine','🖥️ 주방 화면 미세조정','<span id="ktFineSub">'+esc(ktFineSummary())+'</span>',ktFineSectionHTML());
   var fScreen=stgFoldDetails('kds-screen','📺 화면 크기 · 주문 넣기','기본/큰 화면 · 카운터 없이 주문 넣기'
     ,'<div class="stglist">'
       +'<button class="stgrow'+(ui.kdsBig?' on':'')+'" data-act="kdsmode"><span class="stgic">🖥️</span><span class="stgtx"><b>화면 크기 · '+(ui.kdsBig?'큰 화면':'기본')+'</b><span>태블릿에서는 큰 화면, 휴대폰은 기본을 권장합니다</span></span><span class="stgck">'+(ui.kdsBig?'✓':'›')+'</span></button>'
@@ -10087,7 +10362,7 @@ function kitchenSettingsSheetHTML(){
     ,'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 주방 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fScreen+fSound+fStore+'</div>'
+    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fFine+fScreen+fSound+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 function counterSettingsSheetHTML(){
@@ -10115,7 +10390,7 @@ function counterSettingsSheetHTML(){
     ,'<div class="stglist"><div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fFine+fHall+fScreen+fSound+fSession+fStore+'</div>'
+    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+ctAgeColorRowHTML()+fDevice+fFine+fHall+fScreen+fSound+fSession+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 /* 알림음 선택 줄 — 주방은 실제 주방 알림음(SOUNDS), 카운터는 짧은 단음 4종 */
@@ -11716,6 +11991,7 @@ function paintCtMode(){
   try{ if(document.body&&document.body.classList) document.body.classList.toggle('ct-tb-mode', !ui.guest && ui.role==='counter' && tablet); }catch(e){}
   var btn=$('#ctModeBtn');
   if(btn){ btn.textContent=tablet?'태블릿 큰 화면':'폰 화면'; }
+  try{ ctAgeColorApply(); }catch(eA){}   /* v21.11 · ⏱ 테이블 경과 시간 색상 ON/OFF(body.ct-age-on) */
 }
 function setCtMode(mode){
   var st=storeById(ui.role==='admin'?ui.adminStore:ui.ctStore);
@@ -11888,6 +12164,12 @@ function counterTablesHTML(){
     var r=byT[t], pd=simple?null:pend[t];
     /* v20.61 · #9465 합석한 대표 테이블은 '1+2' 로 — 대표 테이블 카드에 합친 번호를 함께 보여 준다 */
     var tl=(r||pd)?mergedTableLabel(ui.ctStore,t):String(t);
+    /* v21.11 · ⏱ 테이블 경과 시간 색상(1시간마다) — ON 일 때만 첫 주문 기준 경과 배지·틴트 */
+    var ageOn=ctAgeColorOn();
+    var age=(ageOn&&(r||pd))?(r?ctAgeInfoFrom(r.d.orders,r.d.extras):ctAgeInfoFrom(pd.orders,null)):null;
+    var ageTier=(age&&age.tier>0)?(' age-t'+age.tier):'';
+    var ageAttr=age?(' data-age-at="'+esc(age.at)+'" data-age-tier="'+age.tier+'" data-age-lab="'+esc(age.label)+'"'):'';
+    var ageBadge=age?ctAgeBadgeHTML(age):'';
     if(!r&&!pd){
       return '<button class="tbl empty" data-act="tablesheet" data-v="'+t+'">'
         +'<div class="top"><span class="no"><small>TABLE</small>'+t+'</span><span class="badge">빈 테이블</span></div>'
@@ -11895,8 +12177,8 @@ function counterTablesHTML(){
     }
     if(!r&&pd){   /* 주방 확인 전 주문만 있는 테이블 — 대기 금액을 바로 보여 준다 (0원 항목도 표시) */
       var pmerged=byMenuOrder(mergedLinesOf(pd.lines),function(l){ return l.name; }), pshow=pmerged.slice(0,3), prest=pmerged.length-3;
-      return '<button class="tbl pend-wait" data-act="tablesheet" data-v="'+t+'"'+(isMergedTblLabel(tl)?' title="합석 '+esc(tl)+'"':'')+'>'
-        +'<div class="top"><span class="no"><small>TABLE</small>'+esc(tl)+'</span><span class="badge warn">주방 확인 전</span></div>'
+      return '<button class="tbl pend-wait'+ageTier+'" data-act="tablesheet" data-v="'+t+'"'+ageAttr+(isMergedTblLabel(tl)?' title="합석 '+esc(tl)+'"':'')+'>'
+        +'<div class="top"><span class="no"><small>TABLE</small>'+esc(tl)+'</span>'+ageBadge+'<span class="badge warn">주방 확인 전</span></div>'
         +'<div class="lines">'+pshow.map(function(l){
             return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+num(l.parts.length)+'건</span>':'')+'<b>×'+num(l.qty)+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
           }).join('')+(prest>0?'<div class="ln more">외 '+num(prest)+'개 항목</div>':'')+'</div>'
@@ -11908,8 +12190,8 @@ function counterTablesHTML(){
     var adjN=0; d.orders.forEach(function(o){ adjN+=(o.counterAdjLog||[]).length; });
     var chg=(d.extras.length||adjN);
     var blab=pd?'주방 확인 전':(adjN&&d.extras.length?'카운터 추가·조정':(adjN?'카운터 조정':(d.extras.length?'카운터 추가':'주방 접수')));
-    return '<button class="tbl" data-act="tablesheet" data-v="'+r.table+'"'+(isMergedTblLabel(tl)?' title="합석 '+esc(tl)+'"':'')+'>'
-      +'<div class="top"><span class="no merge'+(isMergedTblLabel(tl)?' on':'')+'"><small>TABLE</small>'+esc(tl)+'</span>'
+    return '<button class="tbl'+ageTier+'" data-act="tablesheet" data-v="'+r.table+'"'+ageAttr+(isMergedTblLabel(tl)?' title="합석 '+esc(tl)+'"':'')+'>'
+      +'<div class="top"><span class="no merge'+(isMergedTblLabel(tl)?' on':'')+'"><small>TABLE</small>'+esc(tl)+'</span>'+ageBadge
       +'<span class="badge '+(pd||chg?'warn':'ok')+'">'+blab+'</span></div>'
       +'<div class="lines">'+show.map(function(l){
           return '<div class="ln"><span class="nm">'+esc(l.name)+'</span>'+(l.parts.length>1?'<span class="mcnt">'+num(l.parts.length)+'건</span>':'')+'<b>×'+num(l.qty)+'</b><span class="amt">'+num(l.price*l.qty)+'</span></div>';
@@ -22650,6 +22932,10 @@ function handleClick(e){
   if(act==='ctcols'){ ctFineSet('cols',v); return; }
   if(act==='ctbtnscale'){ ctFineSet('btn',v); return; }
   if(act==='ctfreset'){ ctFineReset(); return; }
+  /* v21.11 · 🖥️ 주방 화면 미세조정(한 줄 주문 수 · 초기화) + ⏱ 카운터 테이블 경과 시간 색상 ON/OFF */
+  if(act==='ktcols'){ ktFineSet('cols',v); return; }
+  if(act==='ktfreset'){ ktFineReset(); return; }
+  if(act==='ctagecolor'){ toggleCtAgeColor(); return; }
   if(act==='kdsmode'){ toggleKdsMode(); if(sheetKind==='kitchensets') repaintSettingsSheet('kitchensets'); return; }
   if(act==='settables'){ applyTables(Number(v)); return; }
   if(act==='tablestep'){ applyTables(tablesWant(editStore().id)+Number(d)); return; }
@@ -23161,6 +23447,7 @@ function handleChange(e){
   if(el.dataset.input==='uibtnscale'){ if(guestAppNow()) return; uiBtnScaleSet(el.value); return; }
   if(el.dataset.input==='kdsvol'){ if(guestAppNow()) return; kitchenVolSet(el.value); return; }
   if(String(el.dataset.input||'').indexOf('ctf_')===0){ if(guestAppNow()||ui.guest) return; ctFineSet(String(el.dataset.input).slice(4),el.value); return; }
+  if(String(el.dataset.input||'').indexOf('ktf_')===0){ if(guestAppNow()||ui.guest) return; ktFineSet(String(el.dataset.input).slice(4),el.value); return; }
 }
 document.addEventListener('change',handleChange);
 
@@ -23186,6 +23473,7 @@ function handleInput(e){
   if(kind==='uibtnscale'){ if(guestAppNow()) return; uiBtnScaleSet(el.value); return; }
   if(kind==='kdsvol'){ if(guestAppNow()) return; kitchenVolSet(el.value); return; }
   if(String(kind||'').indexOf('ctf_')===0){ if(guestAppNow()||ui.guest) return; ctFineSet(String(kind).slice(4),el.value); return; }
+  if(String(kind||'').indexOf('ktf_')===0){ if(guestAppNow()||ui.guest) return; ktFineSet(String(kind).slice(4),el.value); return; }
   if(kind==='promo'){
     var st=editStore();
     st.promo=st.promo||{on:false,badge:'',title:'',text:'',pos:'top',videoUrl:''};
@@ -23537,12 +23825,14 @@ function boot(){
   try{ uiBtnScaleApply(uiBtnScaleGet()); }catch(e){}   /* v20.84 · 저장된 버튼 UI 크기(1~10) 즉시 적용 */
   try{ screenSizeApply(); }catch(e){}   /* v20.87 · 저장된 화면 크기(1~5단계) 즉시 적용 · 손님 QR은 1단계 고정 */
   try{ ctFineApply(); }catch(e){}   /* v21.09 · 저장된 카운터 화면 미세조정(열 수·카드·글자·금액·버튼) 즉시 적용 */
+  try{ ktFineApply(); }catch(e){}   /* v21.11 · 저장된 주방 화면 미세조정(합계 바·주문 글자·열 수·간격·카드) 즉시 적용 */
+  try{ ctAgeColorApply(); }catch(e){}   /* v21.11 · 저장된 ⏱ 테이블 경과 시간 색상 ON/OFF 즉시 적용 */
   var q=new URLSearchParams(location.search);
   /* v20.86 · boot 첫머리부터 손님 앱(?guest=1)을 인식 — 이 기기 백업 되살리기·백업 저장을 손님 모드에서 막는다 */
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.10', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.11', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -23628,6 +23918,8 @@ function boot(){
   /* v20.81 · 마감 +2시간 경과 미결제 알림 — 앱을 열어둔 상태에서도 30초마다 확인 */
   try{ setInterval(function(){ try{ bizAlertCheck(); }catch(e){} },30000); }catch(e){}
   setInterval(function(){ if(ui.role==='kitchen'&&!$('#sheetWrap').classList.contains('open')&&!typingNow()) renderKitchen(); },45000);
+  /* v21.11 · ⏱ 카운터 테이블 경과 시간 색·배지 — 1분마다 제자리 갱신(ON + 카운터 테이블 탭일 때만) */
+  try{ setInterval(function(){ try{ refreshCounterAges(); }catch(eAge){} }, 60000); }catch(eAgeI){}
   /* v20.70 · #10161 입력칸에서 포커스가 빠지면 미뤄 둔 배경 갱신을 그때 한 번 그린다 */
   try{ document.addEventListener('focusout',function(){ setTimeout(function(){ try{ if(!typingNow()) flushRenderPend(); }catch(e){} },80); }); }catch(e){}
   /* v21.10 · 화면 회전·크기 변경 때 테이블 2×2 꼭 채우기 높이를 다시 계산 */
@@ -23637,7 +23929,7 @@ function boot(){
     /* v21.00 · 🔕 '다른 탭'의 1분 자동 기기 백업 저장은 화면 자료가 아니다 — 예전에는 이 storage 이벤트마다
        시트를 닫아(closeSheet) ⚙️ 설정 팝업이 1분마다 깜박이며 닫혔다(크롬 탭 2개 이상).
        백업·기기 메타 키는 무시하고, 자료 키라도 시트가 열려 있으면 닫지 않고 SYNC.need 로 미룬다. */
-    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.|keepAwake|ctCols|ctGap|ctCardScale|ctFontScale|ctPriceScale|ctBtnScale)/.test(String(e.key))) return;
+    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.|keepAwake|ctCols|ctGap|ctCardScale|ctFontScale|ctPriceScale|ctBtnScale|ctAgeColor|ktSumScale|ktFontScale|ktCols|ktGap|ktCardScale)/.test(String(e.key))) return;
     /* v20.70 · #10161 입력 중이면 다른 탭의 변경 반영·시트 닫기를 미룬다(글자·포커스 유지) */
     if(typingNow()){ renderPend=true; return; }
     load();
