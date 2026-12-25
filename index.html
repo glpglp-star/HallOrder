@@ -3636,6 +3636,13 @@ body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:
   .subtabs button svg{width:13px;height:13px;flex:none}
   .subtabs button .cnt{padding:0 3px;font-size:9.5px}
 }
+/* ═════════════ v21.08 · 💡 화면 꺼짐 방지(Screen Wake Lock ON/OFF) — 카운터·주방 ⚙️ 설정 맨 위 한 줄 ═════════════
+   · 접힘 섹션 없이 바로 누르는 한 줄 카드(.stgrow) — 켜기/끄기 때 시트를 다시 그리지 않고 클래스·문구만 바꿔 스크롤이 1px 도 안 움직인다.
+   · 라벨은 줄바꿈 허용(좁은 폭에서도 '화면 꺼짐 방지 (카운터·주방)' 전체가 보인다) · 상태 문구는 한 줄(높이 고정 → 토글해도 줄 높이 그대로). */
+.ka-row{min-height:56px;text-align:left}
+.ka-row .stgtx b{white-space:normal;line-height:1.25}
+.ka-row .stgtx span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ka-row .ka-sw{margin-left:2px}
 </style>
 </head>
 <body>
@@ -9472,6 +9479,127 @@ function staffSettingsSheetHTML(){
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 function openStaffSettings(){ openSettingsSheet('staffsettings'); }
+/* ═════════════ v21.08 · 💡 화면 꺼짐 방지(Screen Wake Lock ON/OFF) — 카운터·주방 전용 · 기기별 설정
+   · 사용자 요청: "온오프 기능 하나 넣어줘. 카운터랑 주방만"
+   · 저장: localStorage hos.keepAwake ('1' = 켜짐, 그 밖에는 꺼짐) — 이 기기에만 저장 · 기본 OFF(개인 폰 배터리를 강제로 쓰지 않는다)
+   · 카운터(ui.role==='counter')·주방(ui.role==='kitchen') 이고 손님(ui.guest)이 아닐 때만 화면 잠금을 잡는다.
+     · 다른 화면(주문자·관리자)으로 바꾸거나 토글을 끄면 즉시 release() — 다른 화면에서는 절대 잡지 않는다.
+     · 화면이 다시 보이면(visibilitychange) 브라우저가 자동으로 푼 잠금을 다시 잡는다(MDN 권장).
+     · 미지원 브라우저·권한 거부(배터리 절약·비 HTTPS)는 예외 없이 처리하고 상태 문구로 알린다.
+   · 설정 줄은 카운터/주방 ⚙️ 설정 맨 위 한 곳(각각 같은 함수 keepAwakeRowHTML) · 토글 때 시트를 다시 그리지 않고
+     클래스·문구만 바꿔 스크롤이 튀지 않는다(ΔscrollTop = 0). */
+var KA_KEY='hos.keepAwake';
+var KA={sentinel:null,pending:false,err:''};
+function keepAwakeOn(){ try{ return localStorage.getItem(KA_KEY)==='1'; }catch(e){ return false; } }
+function keepAwakeSupported(){ try{ return !!(typeof navigator!=='undefined'&&navigator&&navigator.wakeLock&&typeof navigator.wakeLock.request==='function'); }catch(e){ return false; } }
+function keepAwakeModeOk(){ return !ui.guest&&(ui.role==='counter'||ui.role==='kitchen'); }
+function keepAwakeWanted(){ return keepAwakeOn()&&keepAwakeModeOk(); }
+function keepAwakeHeld(){ return !!(KA.sentinel&&!KA.sentinel.released); }
+function keepAwakeErrLabel(){
+  var e=String(KA.err||'');
+  if(e==='NotAllowedError') return '권한 거부';
+  if(e==='SecurityError') return '지원되지 않는 환경';
+  return '일시적 오류';
+}
+function keepAwakeStatus(){
+  if(!keepAwakeSupported()) return '이 브라우저는 미지원';
+  if(!keepAwakeOn()) return '꺼짐';
+  if(!keepAwakeModeOk()) return '켜짐 · 카운터·주방에서만 동작';
+  if(KA.err) return '켜짐 · 화면 유지 실패 · '+keepAwakeErrLabel();
+  if(keepAwakeHeld()) return '켜짐 · 화면 유지 중';
+  return '켜짐 · 화면 유지 준비 중';
+}
+function keepAwakePaintRow(){
+  try{
+    var rows=document.querySelectorAll('#sheetContent [data-act="keepawake"]')||[];
+    var on=keepAwakeOn(), st=keepAwakeStatus(), sup=keepAwakeSupported();
+    for(var i=0;i<rows.length;i++){
+      var r=rows[i];
+      if(r.classList){ r.classList.toggle('on',on); r.classList.toggle('off',!sup); }
+      r.setAttribute('aria-checked',on?'true':'false');
+      r.setAttribute('aria-pressed',on?'true':'false');
+      r.setAttribute('aria-disabled',sup?'false':'true');
+      var sw=r.querySelector('.switch'); if(sw&&sw.classList) sw.classList.toggle('on',on);
+      var tx=r.querySelector('.ka-stat'); if(tx) tx.textContent=st;
+    }
+  }catch(e){}
+}
+function keepAwakeRowHTML(){
+  if(!keepAwakeModeOk()) return '';
+  var on=keepAwakeOn(), sup=keepAwakeSupported();
+  return '<button type="button" class="stgrow ka-row'+(on?' on':'')+(sup?'':' off')+'" data-act="keepawake" role="switch" aria-checked="'+(on?'true':'false')+'" aria-pressed="'+(on?'true':'false')+'" aria-disabled="'+(sup?'false':'true')+'" aria-label="화면 꺼짐 방지 켜기/끄기 (카운터·주방)">'
+    +'<span class="stgic">💡</span>'
+    +'<span class="stgtx"><b>화면 꺼짐 방지 (카운터·주방)</b><span class="ka-stat">'+esc(keepAwakeStatus())+'</span></span>'
+    +'<span class="switch ka-sw'+(on?' on':'')+'" aria-hidden="true"></span></button>';
+}
+function keepAwakeAcquire(){
+  if(!keepAwakeSupported()||KA.pending||keepAwakeHeld()) return;
+  KA.pending=true; KA.err='';
+  try{
+    var pr=navigator.wakeLock.request('screen');
+    if(!pr||typeof pr.then!=='function'){ KA.pending=false; return; }
+    pr.then(function(s){
+      KA.pending=false;
+      if(!keepAwakeWanted()){   /* 요청이 끝나기 전에 모드가 바뀌었거나 꺼졌다 → 바로 해제 */
+        KA.sentinel=s;
+        keepAwakeRelease();
+        return;
+      }
+      KA.sentinel=s;
+      KA.err='';
+      try{
+        if(s&&typeof s.addEventListener==='function') s.addEventListener('release',function(){
+          if(KA.sentinel===s) KA.sentinel=null;
+          keepAwakePaintRow();
+        });
+      }catch(e){}
+      keepAwakePaintRow();
+    },function(err){
+      KA.pending=false;
+      KA.err=(err&&err.name)?String(err.name):'denied';
+      keepAwakePaintRow();
+    });
+  }catch(e){
+    KA.pending=false;
+    KA.err=(e&&e.name)?String(e.name):'blocked';
+    keepAwakePaintRow();
+  }
+}
+function keepAwakeRelease(){
+  var s=KA.sentinel; KA.sentinel=null;
+  if(s){
+    try{
+      if(typeof s.release==='function'){
+        var pr=s.release();
+        if(pr&&typeof pr.catch==='function') pr.catch(function(){});
+      }
+    }catch(e){}
+  }
+  keepAwakePaintRow();
+}
+function keepAwakeSync(){
+  try{
+    if(KA.sentinel&&KA.sentinel.released) KA.sentinel=null;   /* 브라우저가 화면 숨김 등으로 이미 푼 잠금 */
+    if(keepAwakeWanted()) keepAwakeAcquire();
+    else if(KA.sentinel||KA.pending) keepAwakeRelease();
+    keepAwakePaintRow();
+  }catch(e){}
+}
+function keepAwakeToggle(){
+  if(ui.guest) return;
+  if(!keepAwakeModeOk()){ toast('화면 꺼짐 방지는 카운터·주방에서만 동작합니다'); return; }
+  if(!keepAwakeSupported()){
+    toast('이 브라우저는 화면 꺼짐 방지를 지원하지 않습니다');
+    keepAwakePaintRow();
+    return;
+  }
+  var on=!keepAwakeOn();
+  try{ localStorage.setItem(KA_KEY,on?'1':'0'); }catch(e){}
+  KA.err='';
+  if(on){ toast('💡 화면 꺼짐 방지 켜짐 · 카운터·주방 화면이 꺼지지 않습니다','ok'); keepAwakeAcquire(); }
+  else{ toast('💡 화면 꺼짐 방지 꺼짐'); keepAwakeRelease(); }
+  keepAwakePaintRow();
+}
 /* ═════════════ v20.60 · 작은 화면 주방·카운터 ⚙️ 설정 시트 (서빙 화면과 같은 방식) ═════════════ */
 function kitchenSettingsSheetHTML(){
   var st=storeById(ui.kdsStore);
@@ -9489,7 +9617,7 @@ function kitchenSettingsSheetHTML(){
     ,'<div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 주방 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist stgfoldlist">'+fDevice+fScreen+fSound+fStore+'</div>'
+    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fScreen+fSound+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 function counterSettingsSheetHTML(){
@@ -9516,7 +9644,7 @@ function counterSettingsSheetHTML(){
     ,'<div class="stglist"><div class="stgrow off"><span class="stgic">🏪</span><span class="stgtx"><b>지점 · '+esc(st.short)+'</b><span>'+esc(storeCodeOf(st))+' · 지점 변경은 최종관리자에서만</span></span><span class="stglk">고정</span></div></div>');
   return '<div class="sheet-head"><div><h3>⚙️ 카운터 화면 설정</h3><div class="sub">'+esc(st.short)+' · '+esc(deviceModeLabel())+'</div></div>'
     +'<button class="x" data-act="closesheet" aria-label="닫기">'+XMARK+'</button></div>'
-    +'<div class="stglist stgfoldlist">'+fDevice+fHall+fScreen+fSound+fSession+fStore+'</div>'
+    +'<div class="stglist stgfoldlist">'+keepAwakeRowHTML()+fDevice+fHall+fScreen+fSound+fSession+fStore+'</div>'
     +'<div class="actions" style="margin-top:10px"><button class="btn block" data-act="closesheet">닫기</button></div>';
 }
 /* 알림음 선택 줄 — 주방은 실제 주방 알림음(SOUNDS), 카운터는 짧은 단음 4종 */
@@ -15682,7 +15810,7 @@ function bkDriveBodyHTML(){
   var tgs=[['drive','Google Drive'],['server','서버 로컬'],['device','📱 해당 기기']].map(function(x){
     return '<button data-act="backuptarget" data-v="'+x[0]+'" class="'+(tg===x[0]?'on':'')+'">'+x[1]+'</button>';
   }).join('');
-  var tgNote=tg==='drive'?'Google Drive(Apps Script)로 전송 · 아래 ☁️ 구글 드라이브 자동 백업에서 설정':(tg==='server'?'이 서버 backups/ 폴더':'매일 이 기기에 자동 저장 + 파일 저장');
+  var tgNote=tg==='drive'?'Google Drive(Apps Script)로 전송 · 아래 ☁️ 구글 드라이브 자동 백업에서 설정':(tg==='server'?'이 서버 backups/ 폴더':'📱 이 기기(앱 켜져 있을 때만) · ⚠️ 화면 꺼져 있으면 안 됨 · 꺼져 있어도 백업하려면 Google Drive/서버 선택');
   return '<div class="switchrow"><div class="txt"><b>매일 자동 백업</b>'
     +'<span>'+(on?'켜짐 · 매일 '+esc(sched.time)+' 에 '+(tg==='device'?'이 기기에':'DB 스냅샷을')+' 만들어 둡니다':'꺼짐 · 스위치를 켜면 매일 자동으로 백업합니다')+'</span></div>'
     +'<button class="switch'+(on?' on':'')+'" data-act="backuptoggle" aria-label="매일 자동 백업"></button></div>'
@@ -15698,7 +15826,8 @@ function bkDriveBodyHTML(){
     +'<span class="ic">☁️</span><span class="tx"><b>백업 위치 · Google Drive 연결 방법 보기</b><span>눌러서 구글 드라이브(Apps Script) 하는 방법 · 복사 버튼 · Code.gs</span></span><span class="go">'+(BK.guideOpen?'닫기 ▴':'방법 보기 ▾')+'</span></button>'
     +bkLocationGuideHTML()
     +'<p class="bkhint" style="margin-top:7px">📱 해당 기기 자동 백업 · 마지막 자동 백업 <b>'+esc(devLast&&devLast.at?bkWhen(devLast.at):'아직 없음')+'</b>'+(devLast&&devLast.name?(' · '+esc(devLast.name)):'')+'</p>'
-    +'<p class="bkhint">「해당 기기」를 고르고 매일 자동 백업을 켜 두면, 앱이 켜져 있을 때 지정한 시각이 지나면 하루 한 번 이 기기 저장본을 만들고 백업 파일(.json)도 자동으로 저장합니다.</p>';
+    +'<p class="bkhint" style="margin-top:7px;color:#b45309;font-weight:800">⚠️ 화면 꺼져 있으면 안 됨 · 꺼져 있어도 백업하려면 Google Drive/서버 선택</p>'
+    +'<p class="bkhint">「해당 기기」를 고르고 매일 자동 백업을 켜 두면, 앱이 켜져 있을 때 지정한 시각이 지나면 하루 한 번 이 기기 저장본을 만들고 백업 파일(.json)도 자동으로 저장합니다. 화면이 꺼져 있거나 앱이 닫혀 있으면 이 기기 자동 백업은 실행되지 않습니다.</p>';
 }
 function bkRestHTML(){
   if(guestAppNow()) return '';
@@ -16614,6 +16743,8 @@ function bkSetTarget(v){
   /* v20.88 · 백업 위치에서 Google Drive 를 누르면 구글 드라이브 연결 방법(가이드)을 바로 펼친다 */
   if(t==='drive') BK.guideOpen=true;
   bkSaveSchedule({target:t},'백업 위치 · '+bkTargetLabel(t));
+  /* v21.08 · 📱 해당 기기 자동 백업은 화면이 켜져 있을 때만 돈다 — 고를 때 바로 경고 */
+  if(t==='device'){ try{ toast('⚠️ 화면 꺼져 있으면 안 됨 · 꺼져 있어도 백업하려면 Google Drive/서버 선택'); }catch(e){} try{ bkPaint(); }catch(e){} }
   if(t==='drive'){ try{ bkPaint(); }catch(e){} setTimeout(bkScrollGuide,60); }
 }
 /* ═════════════════════ v20.24 · #7920 📱 해당 기기 자동 백업 (1일 1회 · 지정 시각이 지나면) ═════════════════════ */
@@ -20568,6 +20699,8 @@ function render(){
   try{ bizAlertCheck(); }catch(e){}
   /* v20.99 · 배경 다시 그리기 뒤 스크롤 위치 즉시 + 다음 프레임에 다시 고정(ΔscrollY = 0) */
   if(bgDraw&&sc0) scrollRestoreSoon(sc0);
+  /* v21.08 · 💡 화면 꺼짐 방지 — 카운터·주방 + 켜짐일 때만 잠금 유지, 다른 화면이면 즉시 해제 */
+  try{ keepAwakeSync(); }catch(e){}
 }
 function setRole(role){
   if(deviceLocked()&&!ui.guest&&role!==deviceRoleOf()){
@@ -22021,6 +22154,8 @@ function handleClick(e){
 
   /* v3 · 상용 고도화 */
   if(act==='hidesales'){ toggleSalesEye(); return; }
+  /* v21.08 · 💡 화면 꺼짐 방지 ON/OFF — 카운터·주방 전용 (기기별 저장 hos.keepAwake) */
+  if(act==='keepawake'){ keepAwakeToggle(); return; }
   /* v20.61 · #9427 카운터 손님 번호 — 뒷 4자리 ↔ 전체 번호 그 자리에서 토글 */
   if(act==='ordphone'){
     var pid=String(v||'');
@@ -22921,7 +23056,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.07', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.08', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
@@ -22994,7 +23129,7 @@ function boot(){
   /* v5 · 지금 화면의 메뉴·지점 설정을 앱(폰) 안 백업에도 한 번 맞춰 둔다 */
   try{ hoBackupSoon(); }catch(e){}
   try{ window.addEventListener('pagehide',function(){ try{ hoBackupNow(); }catch(e){} }); }catch(e){}
-  try{ document.addEventListener('visibilitychange',function(){ if(document.hidden){ try{ hoBackupNow(); }catch(e){} try{ syncKdsAgeTimer(); }catch(e){} } else { try{ bkDeviceAutoCheck(); }catch(e){} try{ syncKdsAgeTimer(); }catch(e){} } }); }catch(e){}
+  try{ document.addEventListener('visibilitychange',function(){ if(document.hidden){ try{ hoBackupNow(); }catch(e){} try{ syncKdsAgeTimer(); }catch(e){} } else { try{ bkDeviceAutoCheck(); }catch(e){} try{ syncKdsAgeTimer(); }catch(e){} try{ keepAwakeSync(); }catch(e){} } }); }catch(e){}
   tickClock();
   setInterval(tickClock,1000);
   setInterval(soundTick,3000);
@@ -23008,7 +23143,7 @@ function boot(){
     /* v21.00 · 🔕 '다른 탭'의 1분 자동 기기 백업 저장은 화면 자료가 아니다 — 예전에는 이 storage 이벤트마다
        시트를 닫아(closeSheet) ⚙️ 설정 팝업이 1분마다 깜박이며 닫혔다(크롬 탭 2개 이상).
        백업·기기 메타 키는 무시하고, 자료 키라도 시트가 열려 있으면 닫지 않고 SYNC.need 로 미룬다. */
-    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.)/.test(String(e.key))) return;
+    if(/^hos\.(deviceBackup|deviceBackupGood|deviceGuard|backup\.|seenVer|ui\.v1|fb\.|keepAwake)/.test(String(e.key))) return;
     /* v20.70 · #10161 입력 중이면 다른 탭의 변경 반영·시트 닫기를 미룬다(글자·포커스 유지) */
     if(typingNow()){ renderPend=true; return; }
     load();

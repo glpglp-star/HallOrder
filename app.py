@@ -42,7 +42,7 @@ import time
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from urllib.parse import urlsplit
 
 from flask import Flask, Response, g, jsonify, request, send_from_directory
@@ -2438,6 +2438,8 @@ LAST_GOOD_KEY = "backup_last_good"
 GUARD_KEY = "backup_guard"
 LAST_GOOD_FILE = "last-good.json"   # backups/ 폴더 안 전용 슬롯 — prune_backups 대상이 아니다
 DEFAULT_SCHEDULE = {"on": True, "time": "04:00", "target": "drive"}
+# v21.08 · 한국 시간(KST, UTC+9) — Render 는 UTC 로 돌기 때문에 자동 백업 시각 비교는 전부 KST 기준으로 한다
+KST = timezone(timedelta(hours=9))
 # v20.88 · 📦 모든 설정 백업 — 메뉴 음성 말투(별칭) · 화면 크기 · 버튼 크기 · 주방 볼륨 · 직원 메뉴판(비밀값 제외)
 APP_SETTINGS_KEY = "backup_app_settings"
 # v20.87 · ☁️ 구글 드라이브 자동 백업 — Apps Script 웹 앱 URL 로 백업 JSON 을 POST 전송(서버 중계 · CORS 우회)
@@ -2908,40 +2910,160 @@ def run_backup(reason="manual"):
 
 
 _last_auto_check = {"at": 0.0}
+_auto_backup_lock = threading.Lock()
+# v21.08 · 워커 여러 개(구니콘 2개)가 같은 자동 백업을 겹쳐 만들지 않게 DB 에 남기는 짧은 선점 표시
+AUTO_BACKUP_CLAIM_KEY = "backup_auto_claim"
+AUTO_BACKUP_CHECK_SEC = 60     # v21.08 · 요청이 없어도 서버가 스스로 확인하는 주기(초)
+AUTO_BACKUP_BOOT = {"started": False, "thread": None}
+
+
+def kst_now():
+    """v21.08 · 서버가 UTC(렌더)에서 돌아도 항상 한국 시간(KST, UTC+9) 기준 현재 시각."""
+    return datetime.now(KST)
+
+
+def _iso_kst_date(iso):
+    """v21.08 · ISO 시각 문자열을 KST 날짜 '%Y-%m-%d' 로 바꿉니다.
+
+    예: '2026-12-24T19:05:00+00:00'(UTC) → '2026-12-25'(KST). 시간대 표기가 없는 옛 기록은 KST 로 본다."""
+    s = str(iso or "").strip()
+    if not s:
+        return ""
+    try:
+        t = (s[:-1] + "+00:00") if s[-1:] in ("Z", "z") else s
+        d = datetime.fromisoformat(t)
+        if d.tzinfo is None:
+            d = d.replace(tzinfo=KST)
+        return d.astimezone(KST).strftime("%Y-%m-%d")
+    except Exception:
+        return s[:10]
+
+
+def _auto_backup_claim(c, hold_sec=300):
+    """v21.08 · 자동 백업 선점 표시를 DB 에 원자적으로 남긴다(다른 워커가 방금 잡았으면 False)."""
+    now = time.time()
+    try:
+        c.execute("BEGIN IMMEDIATE")
+        try:
+            raw = get_state(c, AUTO_BACKUP_CLAIM_KEY, "") or ""
+            try:
+                prev = float(raw or 0)
+            except (TypeError, ValueError):
+                prev = 0.0
+            if prev and (now - prev) < hold_sec:
+                c.rollback()
+                return False
+            set_state(c, AUTO_BACKUP_CLAIM_KEY, str(now))
+            c.commit()
+            return True
+        except Exception:
+            c.rollback()
+            raise
+    except Exception:
+        return False
+
+
+def _auto_backup_unclaim():
+    try:
+        c2 = db()
+        try:
+            init_db(c2)
+            c2.execute("BEGIN IMMEDIATE")
+            try:
+                set_state(c2, AUTO_BACKUP_CLAIM_KEY, "")
+                c2.commit()
+            except Exception:
+                c2.rollback()
+        finally:
+            c2.close()
+    except Exception:
+        pass
 
 
 def maybe_auto_backup():
-    """날짜가 바뀌고 지정 시각이 지났으면 1일 1회 자동 스냅샷(요청이 올 때 확인)."""
+    """날짜가 바뀌고 지정 시각이 지났으면 1일 1회 자동 스냅샷.
+
+    v21.08 · 시각 비교를 모두 한국 시간(KST, UTC+9) 으로 바꿨다 — 렌더가 UTC 로 돌아서
+    예전에는 04:00 를 UTC 04:00(한국 13:00)으로 비교해 9시간 늦게 돌았다.
+      · '오늘 이미 백업' 판정도 last.created_at_iso 를 KST 날짜로 바꿔서 비교한다(문자열 앞 10자 슬라이스 X).
+      · 요청(@app.before_request)뿐 아니라 백그라운드 스레드(auto_backup_loop)가 60초마다 확인한다.
+      · target=='device' 여도 구글 드라이브 자동 백업(gdriveOn + 올바른 gdriveUrl)이 켜져 있으면
+        서버가 KST 시각에 맞춰 드라이브로 한 부 보낸다(태블릿이 꺼져 있어도).
+    """
     now = time.time()
     if now - _last_auto_check["at"] < 60:
         return None
-    _last_auto_check["at"] = now
-    c = db()
+    if not _auto_backup_lock.acquire(blocking=False):
+        return None
     try:
-        init_db(c)
-        sched = backup_schedule(c)
-        if not sched["on"]:
-            return None
-        if sched.get("target") == "device":
-            return None  # 백업 대상이 '해당 기기'면 서버가 아니라 그 기기가 하루 한 번 자동 저장한다
-        today = datetime.now().strftime("%Y-%m-%d")
-        last = state_json(c, LAST_BACKUP_KEY, None) or {}
-        if str(last.get("created_at_iso") or "")[:10] == today:
-            return None  # 오늘은 이미 한 부 있다
+        _last_auto_check["at"] = now
+        c = db()
         try:
-            hh, mm = [int(x) for x in sched["time"].split(":")]
-        except (TypeError, ValueError):
-            hh, mm = 4, 0
-        t = datetime.now()
-        if (t.hour, t.minute) < (hh, mm):
-            return None  # 아직 오늘 백업 시각 전
-        guard = state_json(c, GUARD_KEY, None)
-        if isinstance(guard, dict) and guard.get("skipped") and (time.time() - float(guard.get("ts") or 0)) < 600:
-            return None  # v20.80 · 방금 빈 DB 보호로 건너뛰었다 — 10분에 한 번만 다시 확인
+            init_db(c)
+            sched = backup_schedule(c)
+            if not sched["on"]:
+                return None
+            gd_on_drive = bool(sched.get("gdriveOn")) and gdrive_url_ok(str(sched.get("gdriveUrl") or "").strip())
+            if sched.get("target") == "device" and not gd_on_drive:
+                return None  # 백업 대상이 '해당 기기'면 서버가 아니라 그 기기가 하루 한 번 자동 저장한다
+            t = kst_now()
+            today = t.strftime("%Y-%m-%d")
+            last = state_json(c, LAST_BACKUP_KEY, None) or {}
+            if _iso_kst_date(last.get("created_at_iso")) == today:
+                return None  # 오늘(KST)은 이미 한 부 있다
+            try:
+                hh, mm = [int(x) for x in sched["time"].split(":")]
+            except (TypeError, ValueError):
+                hh, mm = 4, 0
+            if (t.hour, t.minute) < (hh, mm):
+                return None  # 아직 오늘 백업 시각(KST) 전
+            guard = state_json(c, GUARD_KEY, None)
+            if isinstance(guard, dict) and guard.get("skipped") and (time.time() - float(guard.get("ts") or 0)) < 600:
+                return None  # v20.80 · 방금 빈 DB 보호로 건너뛰었다 — 10분에 한 번만 다시 확인
+            if not _auto_backup_claim(c):
+                return None  # 다른 워커(스레드)가 방금 시작했다
+        finally:
+            c.close()
+        try:
+            info, _ = run_backup("auto")
+            return info
+        finally:
+            _auto_backup_unclaim()
     finally:
-        c.close()
-    info, _ = run_backup("auto")
-    return info
+        _auto_backup_lock.release()
+
+
+def auto_backup_loop(interval=None):
+    """v21.08 · 요청이 없어도(매장 태블릿이 꺼져 있어도) 일정 간격으로 자동 백업 시각(KST)을 확인한다.
+    예외가 나도 이 스레드는 절대 죽지 않는다."""
+    try:
+        iv = float(interval if interval is not None else AUTO_BACKUP_CHECK_SEC)
+    except (TypeError, ValueError):
+        iv = 60.0
+    iv = max(0.05, iv)
+    while True:
+        time.sleep(iv)
+        try:
+            maybe_auto_backup()
+        except Exception as e:  # 자동 백업이 실패해도 서버는 그대로
+            try:
+                print("[auto-backup] 오류:", e)
+            except Exception:
+                pass
+
+
+def auto_backup_boot_thread():
+    """v21.08 · 앱이 뜰 때 한 번만 백그라운드 자동 백업 스레드를 띄운다(중복 시작 방지).
+    시험·개발에서는 HO_NO_BG_BACKUP=1 로 끌 수 있다."""
+    if AUTO_BACKUP_BOOT["started"]:
+        return None
+    if str(os.environ.get("HO_NO_BG_BACKUP") or "").strip().lower() in ("1", "true", "yes", "on"):
+        return None
+    AUTO_BACKUP_BOOT["started"] = True
+    th = threading.Thread(target=auto_backup_loop, name="auto-backup-bg", daemon=True)
+    th.start()
+    AUTO_BACKUP_BOOT["thread"] = th
+    return th
 
 
 @app.before_request
@@ -4340,6 +4462,10 @@ init_db()
 try:  # v20.78 · run_pc_db_server 로 켠 PC DB 서버는 시작하자마자 클라우드의 이 매장 자료를 가져온다
     pc_db_boot_thread()
 except Exception:  # pragma: no cover - 자동 가져오기가 실패해도 서버는 그대로 뜬다
+    pass
+try:  # v21.08 · 요청이 없어도 60초마다 자동 백업 시각(KST)을 확인하는 백그라운드 스레드 — 태블릿이 꺼져 있어도 서버가 돌린다
+    auto_backup_boot_thread()
+except Exception:  # pragma: no cover - 스레드 시작이 실패해도 서버는 그대로 뜬다
     pass
 
 if __name__ == "__main__":

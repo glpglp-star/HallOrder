@@ -924,3 +924,50 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - 카운터 탭: 360×780 · 360×880 · 390×950 · 412×1000 모두 가로 넘침 0(`scrollWidth ≤ clientWidth`) · 탭 6개 전부 화면 안 · 글자 잘림 없음(2줄)
   - 스크린샷: `_t2107_before.png`(v21.06) · `_t2107_after_flip.png` · `_t2107_after_flip_bottom.png` · `_t2107_after_s24.png` · `_t2107_after_tabs_360.png`
 - **버전** — appVer `v21.07`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2107.py`, untracked).
+
+## 39. 💡 v21.08 — 화면 꺼짐 방지 ON/OFF (카운터·주방)
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청**: "온오프 기능 하나 넣어줘. 카운터랑 주방만"
+- **동작 요약**
+  - 카운터·주방 화면에서만 쓰는 **기기별** ON/OFF 스위치다(`localStorage hos.keepAwake`, 기본 꺼짐 `'0'`/미저장 → 개인 폰 배터리를 강제로 쓰지 않는다). 매장 태블릿에서 한 번 켜 두면 새로고침·재실행 뒤에도 그대로 켜짐이다.
+  - 켜짐 + 지금 화면이 **카운터(`counter`) 또는 주방(`kitchen`)** 이고 손님(`ui.guest`)이 아닐 때만 `navigator.wakeLock.request('screen')` 으로 화면 잠금을 잡는다.
+  - **주문자(`orderer`)·최종관리자(`admin`)** 등 다른 화면으로 바꾸면 즉시 `release()` 로 푼다. 다른 화면에서 다시 카운터·주방으로 돌아오면 자동으로 다시 잡는다.
+  - 토글을 끄면 즉시 `release()` 하고 꺼짐을 이 기기에 저장한다.
+  - 화면이 숨겨졌다가 다시 보이면(`visibilitychange`, `visible`) 브라우저가 자동으로 푼 잠금을 다시 잡는다(MDN Screen Wake Lock 권장 방식).
+  - 브라우저가 `navigator.wakeLock` 미지원이거나 요청이 거부(배터리 절약·비 HTTPS 등)되면 예외 없이 상태 문구로만 알린다 — `이 브라우저는 미지원` / `켜짐 · 화면 유지 실패 · 권한 거부` 등.
+- **`index.html`**
+  - **설정 줄(중복 없음 · 접힘 없음)** — 카운터 ⚙️ 설정(`countersets`) · 주방 ⚙️ 설정(`kitchensets`) 시트 맨 위 **한 줄 카드**(`keepAwakeRowHTML()` · `data-act="keepawake"` · `role="switch"`). 서빙·관리자·손님 화면과 설정에는 넣지 않는다(`keepAwakeModeOk()` 가 아니면 빈 문자열).
+    - 라벨 `💡 화면 꺼짐 방지 (카운터·주방)` + 상태 문구(`꺼짐` · `켜짐 · 화면 유지 중` · `켜짐 · 화면 유지 준비 중` · `켜짐 · 화면 유지 실패 · 권한 거부` · `이 브라우저는 미지원` · `켜짐 · 카운터·주방에서만 동작`).
+    - 토글 때 시트를 다시 그리지 않고 `keepAwakePaintRow()` 가 그 줄의 클래스(`on`)·`aria-checked`·스위치·상태 문구만 바꾼다 → **스크롤 이동 0px** (`ΔscrollTop = 0`).
+  - **JS 블록 (v21.08)** — `KA_KEY`·`KA` 상태와 `keepAwakeOn/Supported/ModeOk/Wanted/Held/Status/RowHTML/Acquire/Release/Sync/Toggle/PaintRow` · `keepAwakeErrLabel()`.
+    - 요청이 도착하기 전에 모드가 바뀌거나 꺼지면 그 자리에서 `release()` 한다(`keepAwakeAcquire` then 절).
+    - 잠금 센티널의 `release` 이벤트로 `KA.sentinel` 을 비워, 브라우저가 자동 해제한 뒤에도 다시 잡을 수 있다.
+    - `render()` 끝에서 `keepAwakeSync()` — 역할 변경(`setRole`)·기기 전용 모드 강제·손님 모드 어느 경로로 바뀌어도 카운터·주방 + 켜짐일 때만 잡고 그 밖에는 푼다.
+    - `visibilitychange`(보임) 리스너에서 `keepAwakeSync()`.
+    - `handleClick` — `data-act="keepawake"` → `keepAwakeToggle()` (손님·카운터/주방 밖은 무시/안내).
+    - `storage` 리스너 무시 목록에 `keepAwake` 추가(다른 탭의 이 기기 설정 변경으로 화면을 다시 그리지 않는다).
+  - **CSS (v21.08)** — `.ka-row` 최소 높이 56px · `.ka-row .stgtx b{white-space:normal}`(좁은 폭에서도 라벨 전체 표시) · 상태 문구는 한 줄 고정(토글해도 줄 높이 그대로) · `.ka-row .ka-sw`.
+  - `appVer = 'v21.08'`.
+  - `auth.py` · `ho-auth-client.js` · `seed_data.py` · `render.yaml` 변경 없음 — v21.05 보안 · v21.06 로그인 팝업 · v21.07 Flip 레이아웃 그대로.
+- **서버 자동 백업 버그 수정 (`app.py` · 같은 v21.08 · 사용자 승인 `"어 진행해줘"`)**
+  - **① UTC ↔ KST 9시간 어긋남** — Render 는 UTC 로 돌아 `datetime.now()` 가 사용자가 정한 시각(예: `04:00`)을 UTC 04:00(한국 13:00)과 비교해 9시간 늦게 돌았다.
+    - `KST = timezone(timedelta(hours=9))` · `kst_now()` = `datetime.now(KST)` · `_iso_kst_date(iso)`(ISO 시각 → KST 날짜, `Z`/`+00:00`/`+09:00` 모두 처리 · 시간대 없는 옛 기록은 KST 로 봄).
+    - `maybe_auto_backup()` 의 `today`(`%Y-%m-%d`) 와 `(t.hour, t.minute)` 비교를 모두 KST 기준으로. '오늘 이미 백업' 판정은 `last.created_at_iso[:10]` 문자열 슬라이스 대신 `_iso_kst_date(last.created_at_iso) == today` 로 — UTC 전날 19:00(=KST 다음 날 04:00) 기록을 '어제'로 잘못 보던 것도 고친다.
+  - **② 요청이 있을 때만 돌던 것 → 백그라운드 스레드** — `auto_backup_loop(interval=None)` · `auto_backup_boot_thread()` · `AUTO_BACKUP_CHECK_SEC = 60` · `AUTO_BACKUP_BOOT`(중복 시작 방지) · 앱이 뜰 때(모듈 로드 끝) `auto-backup-bg` 데몬 스레드 시작.
+    - 60초마다 `maybe_auto_backup()` 을 확인한다 — 태블릿이 꺼져 있어 아무도 `/api/*` 를 부르지 않아도 KST 시각이 지나면 돈다. 예외는 잡아서 `[auto-backup] 오류:` 로그만 남기고 스레드는 계속 돈다. `HO_NO_BG_BACKUP=1` 이면 시작하지 않는다(시험·개발용).
+    - `@app.before_request` 훅은 그대로 둔다(이중 안전).
+    - 구니콘 2워커 동시 실행 대비 — `_auto_backup_lock`(프로세스 안) + `AUTO_BACKUP_CLAIM_KEY="backup_auto_claim"` DB 선점 표시(`_auto_backup_claim`/`_auto_backup_unclaim`, `BEGIN IMMEDIATE`, 300초 만료).
+  - **③ `target == 'device'` 경고** — 사용자 설정 `target` 은 바꾸지 않는다. 대신 구글 드라이브 자동 백업(`gdriveOn` + 올바른 `gdriveUrl`)이 켜져 있으면 `target=='device'` 여도 서버가 KST 시각에 맞춰 자동 백업(드라이브 전송 포함)을 돌린다(`gd_on_drive`).
+    - `index.html` 백업 설정 — `📱 해당 기기` 위치 설명 · 안내문에 **`⚠️ 화면 꺼져 있으면 안 됨 · 꺼져 있어도 백업하려면 Google Drive/서버 선택`** (굵은 경고 줄 + 본문) · `bkSetTarget('device')` 선택 때 같은 경고 토스트 · `bkDriveBodyHTML` 안내에 "화면이 꺼져 있거나 앱이 닫혀 있으면 이 기기 자동 백업은 실행되지 않습니다" 추가.
+- **검증** — `_t2108.py` 통과 (정적 구조 · Playwright 목 `navigator.wakeLock` 실브라우저 · Flask/모듈 자동 백업 단위):
+  - 서버: UTC `2026-12-24T19:05:00Z`(= KST `2026-12-25 04:05`) 스케줄 `04:00` → **실행** · UTC `2026-12-24T18:55:00Z`(= KST `03:55`) → **아직 안 함** · KST 오늘 `last.created_at_iso`(UTC 전날 19:05 기록 포함) → 중복 안 만듦 · KST 다른 날 → 실행 · `target=='device'`(+드라이브 꺼짐) → 안 함 · `target=='device'` + `gdriveOn`+올바른 URL → 서버가 자동 백업+드라이브 전송(스텁) · 선점 표시(`_auto_backup_claim`) 동시 진입 차단 · 백그라운드 스레드 1회만 시작·`HO_NO_BG_BACKUP=1` 시 없음·예외에도 안 죽음
+  - 기본 OFF → `request('screen')` 0회 · 카운터에서 토글 ON → `request('screen')` 1회 · 새로고침 뒤에도 켜짐 유지·자동 재요청 · **ΔscrollTop 0px**
+  - 카운터 → 주방: 잠금 유지(해제 없음) · 주문자/관리자로 전환 → `release()` · 다시 카운터/주방 → 재요청
+  - 토글 OFF → `release()` + 꺼짐 저장(새로고침 뒤에도 꺼짐)
+  - `visibilitychange` hidden → visible: 자동 해제 뒤 재요청
+  - 손님(`?guest=1`): 토글 없음 · `request` 0회
+  - 미지원 브라우저(`navigator.wakeLock === undefined`): `이 브라우저는 미지원` 문구 · 콘솔 오류 0
+  - v21.07 기능 회귀 확인 · 스크린샷 `_t2108_setting.png` · 사본 `/workspace/restaurant-order-saas/{index.html,README.md}` 바이트 동일
+- **버전** — appVer `v21.08`. 변경 파일 `index.html` · `README.md` · `app.py` (+ 테스트 `_t2108.py`, untracked).
