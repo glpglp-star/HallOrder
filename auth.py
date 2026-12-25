@@ -635,16 +635,72 @@ def _as_int(v, default=0):
         return default
 
 
-def _guest_order_ok(p, obj):
+# ──────────────────────────── v21.12 · 보안 패치 H-1 · H-2 ────────────────────────────
+#   H-1 저장형 XSS — 주문 id·no 가 직원 화면 HTML 로 그대로 들어간다 → 손님 주문은 안전한 패턴만 허용
+#   H-2 손님 IDOR — 남의 테이블 주문 id 로 덮어쓰기 → 기존 주문의 table·storeId 를 손님 세션 토큰과 대조
+ORDER_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+ORDER_NO_MAX = 999999
+
+
+def order_id_ok(v):
+    """v21.12 · 주문 id 허용 패턴 — 영문·숫자·하이픈·언더스코어 1~64자(따옴표·꺾쇠 등 HTML 문자 불가)."""
+    return bool(ORDER_ID_RE.match(str(v or "")))
+
+
+def order_no_int(v):
+    """v21.12 · 주문 no — 0 이상 정수(또는 숫자 문자열)만 허용해 int 로 돌려준다. 그 밖은 None."""
+    if v is None or v == "":
+        return 0
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        n = v
+    elif isinstance(v, float) and v.is_integer():
+        n = int(v)
+    elif isinstance(v, str) and v.strip().isdigit() and len(v.strip()) <= 6:
+        n = int(v.strip())
+    else:
+        return None
+    return n if 0 <= n <= ORDER_NO_MAX else None
+
+
+def _guest_order_err(p, obj, eid=None):
+    """v21.12 · 손님 주문 검사 — 문제가 있으면 (HTTP 상태, 메시지), 통과면 None.
+
+    · H-1 — id 는 안전한 패턴만(400) · no 는 정수만(400)
+    · H-2 — storeId·table 은 손님 세션 토큰과 같아야(403) · confirmedAt 은 손님이 정할 수 없다(403)"""
     if not isinstance(obj, dict):
-        return False
+        return (403, "이 테이블의 주문이 아닙니다")
+    oid = str(eid if eid is not None else (obj.get("id") or "")).strip()
+    if oid and not order_id_ok(oid):
+        return (400, "주문 id 형식이 올바르지 않습니다")
+    if order_no_int(obj.get("no")) is None:
+        return (400, "주문 번호(no)는 정수만 허용됩니다")
     if obj.get("confirmedAt"):
-        return False                      # 손님이 스스로 '확인됨'으로 만들 수 없다
+        return (403, "이 테이블의 주문이 아닙니다")      # 손님이 스스로 '확인됨'으로 만들 수 없다
     if p.get("s") and str(obj.get("storeId") or "") != str(p["s"]):
-        return False
+        return (403, "이 테이블의 주문이 아닙니다")
     if p.get("tb") is not None and _as_int(obj.get("table")) != _as_int(p["tb"]):
+        return (403, "이 테이블의 주문이 아닙니다")
+    return None
+
+
+def _guest_order_ok(p, obj):
+    """예전 이름 호환 — 손님 주문 검사 통과 여부(bool)."""
+    return _guest_order_err(p, obj) is None
+
+
+def _guest_owns_order(p, cur):
+    """v21.12 · H-2 — 기존 주문이 이 손님 세션(토큰)의 테이블·매장 것인가.
+
+    토큰에 매장(s)이나 테이블(tb)이 없으면 기존 주문을 덮어쓸 수 없다(False)."""
+    if not isinstance(cur, dict) or not isinstance(p, dict):
         return False
-    return True
+    if not p.get("s") or p.get("tb") is None:
+        return False
+    if str(cur.get("storeId") or "") != str(p["s"]):
+        return False
+    return _as_int(cur.get("table")) == _as_int(p["tb"])
 
 
 def _check_push(p):
@@ -665,8 +721,13 @@ def _check_push(p):
         op = str(ch.get("op") or "set").lower()
         deleting = op in ("del", "delete", "rm")
         if role == "guest":
-            if kind != "orders" or deleting or not _guest_order_ok(p, obj):
+            if kind != "orders" or deleting:
                 return _err("손님 화면에서는 이 요청을 보낼 수 없습니다", 403, auth="forbidden")
+            bad = _guest_order_err(p, obj, eid)      # v21.12 · H-1 id·no 패턴(400) · H-2 테이블·매장 대조(403)
+            if bad:
+                if bad[0] == 403:
+                    return _err(bad[1], bad[0], auth="forbidden")
+                return _err(bad[1], bad[0])
             continue
         if kind in ("stores", "menus"):
             return _err("매장·메뉴 변경은 관리자만 할 수 있습니다", 403, auth="forbidden")
@@ -743,8 +804,11 @@ def _guard():
         if path == "/api/order":
             d = _body()
             o = d.get("order") if isinstance(d.get("order"), dict) else d
-            if not _guest_order_ok(p, o):
-                return _err("이 테이블의 주문이 아닙니다", 403, auth="forbidden")
+            bad = _guest_order_err(p, o)             # v21.12 · H-1 id·no 패턴(400) · H-2 테이블·매장 대조(403)
+            if bad:
+                if bad[0] == 403:
+                    return _err(bad[1], bad[0], auth="forbidden")
+                return _err(bad[1], bad[0])
     if path == "/api/push":
         return _check_push(p)
     return None

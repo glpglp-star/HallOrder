@@ -615,17 +615,43 @@ def _is_guest_req():
         return False
 
 
-def _guest_meta_hide(rows):
-    """손님 응답에서 meta id='pins'(관리자·카운터 PIN)와 선결제 고객(kind:'prepaid' — 이름·연락처·잔액)을 뺀다.
+# v21.12 · M-1 — 손님 응답 화이트리스트(허용 목록)
+GUEST_META_PUBLIC_IDS = ("hqPromo", "promoLanding")      # 회사 홍보 — 공개 문구
+GUEST_META_SEQ_KEYS = ("id", "day", "seq")               # 매장 주문번호 진행값 레코드의 키 전부
+GUEST_LICENSE_PRIVATE_KEYS = ("ownerName", "ownerPhone", "depositName")
 
-    v20.96 · 손님 QR 은 매장·메뉴·주문만 보면 된다 — 선결제 고객 명단은 손님에게 내려가지 않는다."""
+
+def _guest_meta_hide(rows, store_ids=None):
+    """손님 응답 meta — v21.12 · M-1 부터 블랙리스트(pins·prepaid 제외) 대신 **화이트리스트**만 통과한다.
+
+    손님 화면에 꼭 필요한 공개 레코드만 내려보낸다:
+      · 매장 주문번호 진행값(meta id = 매장 id · {id,day,seq} 뿐인 레코드) — 손님 주문번호 표시에 필요
+      · 회사 홍보(hqPromo · promoLanding) — 공개 문구
+    hqAccounts(평문 PIN)·pinhint·devices·lockcfg·pins·prepaid·cadj·merge_* 등 민감 키는 전부 차단한다."""
+    ids = set(store_ids or ())
     out = []
     for r in rows:
-        if isinstance(r, dict):
-            if str(r.get("id") or "") == "pins":
-                continue
-            if str(r.get("kind") or "") == "prepaid":
-                continue
+        if not isinstance(r, dict):
+            continue
+        mid = str(r.get("id") or "")
+        if mid in GUEST_META_PUBLIC_IDS:
+            out.append(r)
+        elif mid in ids and set(r.keys()) <= set(GUEST_META_SEQ_KEYS):
+            out.append(r)
+    return out
+
+
+def _guest_store_hide(rows):
+    """v21.12 · M-1 — 손님 응답 매장의 license 에서 대표 이름·전화·입금자명 같은 개인·정산 정보를 지운다."""
+    out = []
+    for r in rows:
+        if isinstance(r, dict) and isinstance(r.get("license"), dict):
+            r = dict(r)
+            lic = dict(r["license"])
+            for k in GUEST_LICENSE_PRIVATE_KEYS:
+                if k in lic:
+                    lic[k] = ""
+            r["license"] = lic
         out.append(r)
     return out
 
@@ -636,6 +662,12 @@ def snapshot(c, since=None, guest=False):
     v20.87 · guest=True(손님 QR 요청)면 meta id='pins' 를 빼고 내려보낸다."""
     cur_rev = get_rev(c)
     out = {"rev": cur_rev}
+    guest_stores = set()
+    if guest:
+        try:
+            guest_stores = set(str(s.get("id") or "") for s in all_of(c, "stores"))
+        except Exception:   # pragma: no cover
+            guest_stores = set()
     if since is not None:
         try:
             if int(since) > cur_rev:
@@ -647,8 +679,10 @@ def snapshot(c, since=None, guest=False):
         out["seeded"] = seeded(c)
         for kind in KINDS:
             rows = out_rows(kind, all_of(c, kind))
+            if guest and kind == "stores":
+                rows = _guest_store_hide(rows)             # v21.12 · M-1
             if guest and kind == "meta":
-                rows = _guest_meta_hide(rows)
+                rows = _guest_meta_hide(rows, guest_stores)  # v21.12 · M-1 화이트리스트
             out[kind] = rows
         out["deleted"] = []
     else:
@@ -657,8 +691,10 @@ def snapshot(c, since=None, guest=False):
         for kind in KINDS:
             rows = out_rows(kind, [json.loads(r["json"]) for r in c.execute(
                 "SELECT json FROM entities WHERE kind=? AND rev>? ORDER BY id", (kind, since))])
+            if guest and kind == "stores":
+                rows = _guest_store_hide(rows)             # v21.12 · M-1
             if guest and kind == "meta":
-                rows = _guest_meta_hide(rows)
+                rows = _guest_meta_hide(rows, guest_stores)  # v21.12 · M-1 화이트리스트
             out[kind] = rows
         out["deleted"] = [{"kind": r["kind"], "id": r["id"]} for r in c.execute(
             "SELECT kind,id FROM tombstones WHERE rev>? ORDER BY kind,id", (since,))]
@@ -1601,7 +1637,9 @@ def api_lan_scan():
 # 쓰기 라우트 공통 실행기
 # ────────────────────────────────────────────────────────────
 def write(fn):
-    """BEGIN IMMEDIATE → rev +1 → fn(c, rev) → COMMIT. 실패하면 통째로 되돌린다."""
+    """BEGIN IMMEDIATE → rev +1 → fn(c, rev) → COMMIT. 실패하면 통째로 되돌린다.
+
+    v21.12 · fn 이 ApiError 를 던지면 롤백 뒤 그 상태(400/403 등)로 답한다(write_extra 와 동일)."""
     c = db()
     try:
         init_db(c)
@@ -1611,10 +1649,15 @@ def write(fn):
             saved = fn(c, rev) or []
             body_out = reply_dict(c, rev, saved)
             c.commit()
+        except ApiError:
+            c.rollback()
+            raise
         except Exception:
             c.rollback()
             raise
         return jsonify(body_out)
+    except ApiError as e:
+        return jsonify(ok=False, error=e.message), e.status
     finally:
         c.close()
 
@@ -1661,17 +1704,32 @@ def api_order():
     o = d.get("order") if isinstance(d.get("order"), dict) else d
     if not isinstance(o, dict) or not (o.get("storeId") or o.get("id")):
         return jsonify(ok=False, error="storeId 또는 order.id 가 필요합니다"), 400
+    # v21.12 · H-1·H-2 — 손님(guest) 요청은 id·no 패턴(400) + 기존 주문 소유(테이블·매장) 대조(403)
+    role = str(getattr(g, "ho_role", "") or "")
+    is_guest = role == "guest"
+    gp = getattr(g, "ho_payload", None) if is_guest else None
 
     def run(c, rev):
         oid = str(o.get("id") or "").strip()
         store_id = str(o.get("storeId") or "")
+        cur_ord = find(c, "orders", oid) if oid else None
+        if is_guest:
+            bad = ho_auth._guest_order_err(gp or {}, o)
+            if bad:
+                raise ApiError(bad[1], bad[0])
+            if isinstance(cur_ord, dict) and not ho_auth._guest_owns_order(gp or {}, cur_ord):
+                raise ApiError("이 테이블의 주문이 아닙니다", 403)   # H-2 · 남의 테이블 주문 덮어쓰기 차단
         if not oid:
             meta = next_no(c, store_id)
             put(c, "meta", store_id, meta, rev)
             no = o.get("no") or meta["seq"]
             oid = "ord_%s_%s" % (store_id, no)
+            if is_guest and not ho_auth.order_id_ok(oid):         # H-1 · 서버 발급 id 도 패턴 확인
+                raise ApiError("주문 id 형식이 올바르지 않습니다", 400)
         else:
             no = o.get("no")
+        if is_guest:
+            no = ho_auth.order_no_int(no)                         # H-1 · no 는 정수만(이미 검사됨)
         items = o.get("items") or []
         if not isinstance(items, list):
             items = []
@@ -1686,6 +1744,8 @@ def api_order():
             "confirmedAt": o.get("confirmedAt"),
             "source": o.get("source") or o.get("src") or "qr",
         }
+        if is_guest and isinstance(cur_ord, dict) and cur_ord.get("confirmedAt"):
+            rec["confirmedAt"] = cur_ord["confirmedAt"]           # 손님이 '주방 확인'을 되돌리지 못하게 보존
         for k in ("phone", "mergedFrom", "mergedFromTable", "mergedAt", "editedAt",
                   "counterAdjLog", "counterAdjCount", "counterAdjAmount", "counterAdjAt", "editLog",
                   # v20.61 · #9427 직원 이름·손님 기기 고유 ID 도 서버에 그대로 남긴다
@@ -2373,6 +2433,15 @@ def api_push():
                     obj = merge_meta(c, obj)
                 elif kind == "orders":
                     cur_ord = find(c, "orders", eid)
+                    if role == "guest":
+                        # v21.12 · H-1·H-2 — 손님 주문은 id·no 패턴 + 기존 주문 소유(테이블·매장) 대조
+                        bad = ho_auth._guest_order_err(payload if isinstance(payload, dict) else {}, obj, eid)
+                        if bad:
+                            raise ApiError(bad[1], bad[0])
+                        if isinstance(cur_ord, dict) and not ho_auth._guest_owns_order(payload or {}, cur_ord):
+                            raise ApiError("이 테이블의 주문이 아닙니다", 403)
+                        obj["no"] = ho_auth.order_no_int(obj.get("no"))       # H-1 · no 는 정수로
+                        obj["table"] = ho_auth._as_int(obj.get("table"))      # 손님 테이블 번호 정수 고정
                     if isinstance(cur_ord, dict) and cur_ord.get("confirmedAt") and not obj.get("confirmedAt"):
                         obj["confirmedAt"] = cur_ord["confirmedAt"]
                     obj = unique_order_no(c, obj, rev)

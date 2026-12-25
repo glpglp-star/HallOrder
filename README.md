@@ -1140,3 +1140,31 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - 긴 금액: `7,000 → 28,000 → 1,288,000 → 9,999,999` (×1→×4→×1→×15) 에서 `×1` x **0.00px 변화** (600 150.8 · 768 225.2) · 단가 오른쪽 끝 동일 · 겹침/잘림 0 · 4장 8줄 `×1` x 동일 · 같은 메뉴 2주문 `2건`(mcnt) 배치 겹침 0 · 미세조정 글자 120%+금액 130% → 메뉴명 23.04px · 단가 27.56px · `×1` 26.36px, 최대(135%/150%) 겹침·카드 넘침 0(메뉴명 말줄임 허용), ↺ 초기화 복귀 · ⏱ 경과 색상 ON 에서도 동일 + 배지 4개 · 모바일 360·412·가로 1280×800 은 v21.10 과 값 동일 (flex · 12px · 단가 흐린 회색).
   - 스크린샷 `_t2111_after_counter_age_v2.png` (768×1024 · 경과 색상 ON · 4개 테이블 2×2) · `_t2111_after_counter_600.png` (600×1024) (사본 `/workspace/hall-order-v2111-preview/`)
 - **버전** — appVer `v21.11`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2111.py`·`_t2111_card.py`, untracked). 사본 `restaurant-order-saas` 7파일 동일 유지.
+
+## 43. 🛡️ v21.12 — 보안 스캔 Top 3 패치: H-1 저장형 XSS · H-2 손님 IDOR · M-1 손님 meta 화이트리스트
+
+> 로컬 수정 + 자동 테스트(`_t2112.py`)까지. **커밋·푸시·배포 없음**(사용자 승인 전 · `render.yaml` `autoDeploy: true`).
+
+- **배경** — `work/hallorder-security-scan-2026-12-26.md` 정적 보안 스캔의 🔴High 2건 · 🟠Medium 1건. 사용자 승인(2026-12-26): "HallOrder 보안 스캔 Top 3(H-1 저장형 XSS, H-2 손님 IDOR, M-1 손님 meta 화이트리스트)를 로컬 v21.12로 패치·테스트해서 결재판으로 보여 줘! (푸시 금지)".
+- **`auth.py` — H-1 · H-2 손님 주문 검증**
+  - `ORDER_ID_RE = ^[A-Za-z0-9_-]{1,64}$` · `order_id_ok(v)` · `order_no_int(v)`(0 이상 정수 · 숫자 문자열은 int · 최대 999999 · 그 밖은 None).
+  - `_guest_order_err(p, obj, eid=None)` → 문제 있으면 `(HTTP 상태, 메시지)`, 통과면 `None`. id 패턴 위반 `400` · no 비정수 `400` · `confirmedAt` 스스로 설정 `403` · storeId·table 이 토큰과 다르면 `403`. 기존 `_guest_order_ok` 은 이 함수의 bool 래퍼로 유지.
+  - `_guest_owns_order(p, cur)` — 기존 주문이 손님 토큰의 매장(`s`)·테이블(`tb`) 것인가(둘 다 없으면 False → 기존 주문 덮어쓰기 불가).
+  - `_guard` 의 손님 `POST /api/order` 와 `_check_push` 손님 분기가 `_guest_order_err` 를 사용(400/403 구분).
+- **`app.py`**
+  - **H-1 · H-2** — `api_order`·`api_push` 손님(`g.ho_role == 'guest'`) 주문 저장 시: id·no 패턴 검사(`400`) · 기존 주문 소유 대조(`403`, `ApiError`) · `no`·`table` 정수 고정 · 같은 테이블 기존 주문의 `confirmedAt`(주방 확인)은 보존.
+  - `write(fn)` 이 `ApiError` 를 받아 롤백 후 `e.status`(400/403 등)로 응답(`write_extra` 와 동일) — `api_order`·`api_push` 검증 실패 응답용.
+  - **M-1** — `_guest_meta_hide(rows, store_ids=None)` 를 **화이트리스트**로 전환: `hqPromo`·`promoLanding`(공개 홍보) + 매장 주문번호 진행값(meta id = 매장 id · 키가 `{id, day, seq}` 뿐)만 통과. `hqAccounts`(평문 PIN)·`pinhint`·`devices`·`lockcfg`·`pins`·`prepaid`·`cadj`·`merge_*` 전부 차단. `snapshot(guest=True)` 가 full/since 양쪽에서 `_guest_meta_hide(rows, guest_stores)` 사용.
+  - **M-1** — `_guest_store_hide(rows)`: 손님 응답 `stores[].license` 의 `ownerName`·`ownerPhone`·`depositName` 을 빈 값으로(상태·만료일은 유지).
+- **`index.html`**
+  - **H-1 클라 이스케이프** — 주문 `id`/`no` 가 HTML 로 들어가던 곳 전부 `esc()`: `data-id`·`data-v`(주방 티켓 수정·확인, 나간 주문 카드, 더보기 행, 카운터 대기 카드·상세/정산 시트·오더 수정, 손님 주문 내역, 홀 카드, 서빙 수정 카드, aria-label) → `esc(o.id)` · `esc(pad(o.no))`(21곳) · `esc(o.no||1)` · 토스트 `esc(pad(no))`·`esc(pad(sc0.no))`·`esc(mres)`.
+  - **손님 주문 sync 복구** — `svrHook` 에서 손님 화면은 어떤 `meta` 레코드도 `/api/push` 로 올리지 않는다(`if(info.kind==='meta'&&guestAppNow()) return;`). 그동안 손님 주문 시 `nextNo()` 가 만든 `meta|매장` 이 배치에 섞여 손님 push 전체가 403 → 주문이 서버에 안 올라가던 문제(로컬 재현 확인)를 M-1 화이트리스트와 함께 해소. 주문번호는 서버(`next_no`·`unique_order_no`)가 관리한다.
+  - `appVer = 'v21.12'`.
+- **검증** — `_t2112.py` 통과 56/56 (정적 8 · 서버 23 · 실브라우저 24 · 사본 1)
+  - **H-1** — 손님 id·no XSS 페이로드 6건(`":"><img onerror>` id · `1"><b>` no · `ord/bad` · `<svg onload>` 등) 전부 **400** · DB 오염 0건. 독성 주문(id·no·메뉴명·메모에 `<img src=x onerror>`)을 관리자가 DB 에 넣은 상태의 실브라우저: 주방 티켓·나간 주문 카드 · 카운터 테이블 카드·상세(정산) 시트 · 손님 주문 내역 — `img[src=x]` 0 · `window.__xss` 없음 · `data-id`/`data-v` 원문 그대로 · `#7<img...>` 리터럴 표시 · 오류 0.
+  - **H-2** — 손님(테이블 3 · s1)이 `ord_s1_10`(테이블 1) · `ord_s1_9`(테이블 4) · `ord_s2_2`(매장 s2) 덮어쓰기 → **403** · 피해 주문 그대로(테이블·확인·항목 3개). 자기 테이블 `ord_s1_11` 덮어쓰기 200 이지만 `confirmedAt`(주방 확인) 보존. 정상 새 주문(`/api/order` 서버 id `ord_s1_30` · `/api/push` `ord_guestnew01`) 200 · no·table 정수 저장 · 손님 meta push·주문 삭제는 403 유지.
+  - **M-1** — 손님 `/api/load`·`/api/sync`·`/api/push` 응답의 meta = `hqPromo` + 매장 seq(`s1`·`s2`·`s3` · `{id,day,seq}`) 뿐 · `hqAccounts`·`pinhint`·`devices`·`lockcfg`·`pins`·`prepaid`·`cadj`·`merge_s1` 0건 · 민감 문구(PIN·힌트·기기명·선결제명·대표 연락처) 응답 본문 검색 0. 손님 `stores[].license` `ownerName`·`ownerPhone`·`depositName` 빈 값 · 관리자 응답은 그대로. 브라우저 손님 화면 S.meta/localStorage 도 화이트리스트만.
+  - **손님 QR 주문 복구** — 브라우저 손님(테이블 3) 주문 → `queue = [orders|ord_*]` 만 → `/api/push` 200 → 서버에 테이블 3 · source qr · no 정수 저장(이전엔 `meta|s1` 이 섞여 403 → 저장 실패였음) → 주방 티켓 표시→확인(`confirmedAt` 반영) → 카운터 테이블 3 카드·상세 시트 표시.
+  - **회귀** — `test_auth.py` 70/70 · `_t2104.py` 79/1(실패 = A1 버전 문자열 v21.05 고정) · `_t2105.py` 66/3(A6 버전 · A9 diff 줄수 · A10 HEAD — 모두 v21.05 고정값) · `_t2106.py` 36/3(A5 버전 · A7·A8 git) · `_t2111.py` 61/6(A1 버전 · A6 git · B1·C2×3 = HEAD 가 v21.11 로 옮겨져 'before' 기준이 바뀐 것) · `_t2108.py` 65/4(A1 버전 · A11 git · A3·A4 는 v21.11 HEAD 에서도 실패하는 기존 불일치 — v21.09+ 설정 줄·storage 정규식 변경).
+  - **참고** — 손님 화면 `license.depositName` 은 서버가 빈 값으로 내려도 클라이언트 `licDefault` 가 매장 이름으로 채운다(공개 매장명 · 민감값 아님).
+- **버전** — appVer `v21.12`. 변경 파일 `index.html` · `app.py` · `auth.py` · `README.md` (+ 테스트 `_t2112.py`, untracked). 사본 `restaurant-order-saas` 7파일 동일 유지.
