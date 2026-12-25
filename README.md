@@ -892,3 +892,35 @@ Render 무료 서버가 재시작·배포로 비어도, **항상 백업해 두�
   - 관리자가 기기를 **해제(revoke)** 하거나 **권한을 바꾸면** → 다음 배경 요청의 401 로 **클릭 없이 바로** 로그인 창.
 - **검증** — `_t2106.py` 통과 39/39(정적 8항목 · 하네스 브라우저 15항목 · 실서버+실제 index.html 16항목 — 최초 로그인 자동 팝업, 만료/401 required 억제 + pendingMsg, 모드변경 클릭 시 로그인 창, 살아 있는 세션에서 PIN 시트 유지, 실제 revoked/role_changed 즉시 팝업, 손님 그대로).
 - **버전** — appVer `v21.06`. `app.py` · `auth.py` · `seed_data.py` · `render.yaml` 변경 없음(`ho-auth-client.js` · `index.html` · `README.md` 변경).
+
+## 38. 📱 v21.07 — 갤럭시 Z 플립 테이블 상세: 하단 여백 제거 · 합계(계산) 바 바닥 고정 · 메뉴 추가해도 화면 고정 · 카운터 탭 잘림 수정
+
+> 로컬 수정 + 자동 테스트까지. **커밋·푸시·배포는 사용자 확인 뒤에만**(`render.yaml` `autoDeploy: true`).
+
+- **사용자 요청**: "플립은 하단여백이 많다 그리고 합계 계산누르는게 살짝위에있고 메뉴 추가 누르면 화면음직여" (갤럭시 Z 플립 사진·영상 첨부)
+  + 추가 지적(카운터 메인 사진): 상단 탭 줄에서 오른쪽 `외상·선결제` 가 화면 끝에서 잘려 보임
+- **원인** (플립 3버튼 내비게이션 · `env(safe-area-inset-bottom)` ≈ 48px 기준)
+  1. `.sheet` padding-bottom(6px+safe) 과 `.settlebar` padding-bottom(4px+safe) 이 겹쳐 `금액 나누기 · 계산 · 확인` 버튼 아래 빈칸이 100px 넘게 남았다.
+  2. sticky 합계바(`bottom:0`)가 시트 padding-bottom(6px+safe = 54px) 만큼 떠서 바닥에 붙지 않았다 → 그 틈으로 메뉴 타일·`↔ 다른 테이블로 옮기기`·`🧾 빌지 미리보기` 가 비쳐 보임("합계 계산 누르는 게 살짝 위에").
+  3. 메뉴 타일(`data-act="xaddmenu"`)을 누르면 `renderTableSheet()` 가 시트를 다시 그리는데, '주문 항목 합산' 목록과 '카운터 추가' 목록에 새 줄이 생기면 그 높이(새 항목 1개당 ≈ 47~64px)만큼 아래 메뉴 타일이 통째로 밀려 보던 화면이 움직였다.
+  4. 카운터 상단 탭 6개(테이블·대기주문·계산완료·외상·선결제·매출·메뉴)가 `.subtabs{overflow-x:auto}` 한 줄 가로 스크롤(`flex:0 0 auto`)이라 좁은 폭(360~412px)에서 오른쪽 `외상·선결제` 가 화면 밖으로 잘렸다.
+- **`index.html`**
+  - **CSS (v21.07 블록 · `@media (max-width:767px)`)**
+    - `.sheet{max-height:90dvh}` · `.sheet.sheet-table{max-height:94dvh}` — 주소창이 떠 있어도 위가 잘리지 않고 화면 높이를 쓴다(플립 360×880 → 시트 827px).
+    - `.sheet.sheet-table.has-tblbar{padding-bottom:0}` · 같은 경우 `.settlebar.tblbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}` — 하단 세이프에어리어 여백은 합계바 한 곳에서만 준다(합계바가 시트 바닥에 바짝 붙고 아래로 내용이 비치지 않는다).
+    - `.sheet.sheet-table .settlebar.tblbar{margin-top:8px;padding-top:8px}` · `.sb-top{margin-bottom:5px}` · `.paychips{margin-bottom:6px}` — 합계바를 10px 남짓 슬림하게.
+    - `.sheet-wrap.open ~ .toastwrap{bottom:calc(160px + env(safe-area-inset-bottom,0px))}` — 시트가 열려 있는 동안 토스트가 합계바(계산·확인)를 가리키지 않고 합계바 위에 뜬다.
+    - `.subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible;padding:3px}` · `.subtabs button{flex:none;width:100%;min-width:0;height:32px;padding:0 4px;font-size:11.5px;gap:3px;white-space:nowrap}` · 아이콘 13px · 배지 9.5px — 카운터 탭 6개가 3열 2줄로 압축돼 가로 넘침 0(1줄: 테이블·대기주문·계산완료 / 2줄: 외상·선결제·매출·메뉴).
+  - **JS**
+    - `tableSheetMode(isTable)` — `#sheet` 에 `sheet-table` · `has-tblbar`(합계바 `.settlebar.tblbar` 가 있을 때만) 클래스를 동기화한다. `openSheet()` · `closeSheet()` · `renderTableSheet()` 가 부른다.
+    - `tableSheetAnchor(sc, el)` · `tableSheetAnchorShift(anc, el)` — 다시 그리기 전 화면에 보이는 기준 요소(1순위: 메뉴 타일 `.xtile[data-act="xaddmenu"]`, 2순위: 화면에 하나뿐인 `data-act`+`data-v`)의 화면 위치를 기억하고, 다시 그린 뒤 그 요소가 같은 자리에 오도록 `#sheet.scrollTop` 을 높이 변화만큼 보정한다.
+    - `renderTableSheet()` — 스크롤 복원 뒤 기준 요소 보정. 메뉴 추가(새 항목·기존 항목 모두)를 중간 스크롤에서 반복해도 누른 타일이 0~1px 안에서 제자리에 있다.
+    - `appVer = 'v21.07'`.
+  - `app.py` · `auth.py` · `ho-auth-client.js` · `seed_data.py` · `render.yaml` 변경 없음 — v21.05 보안 규칙 · v21.06 로그인 팝업 조건 그대로.
+- **검증** — `_t2107.py` 통과 75/75 (정적 10항목 · 실브라우저 5뷰포트 × 9항목 · 카운터 탭 4폭 × 3항목 · 전/후 비교 4항목 · HOAuth 1항목 · 사본 동일 1항목)
+  - 뷰포트: 플립 360×880 · 412×1000 · 390×950 (`safe-area 48px` 에뮬레이션) · 갤럭시 S24 360×780 (`24px`) · 일반 390×844 (`0px`)
+  - 합계바 ↔ 시트 바닥 간격 0px(전 구간) · 바 아래로 내용 비침 없음 · 버튼 아래 여백은 `6px + safe` 한 번만
+  - 메뉴 추가 4회(새 항목 2 · 기존 항목 2) — 누른 타일 위치 변화 ≤ 0.5px (v21.06 비교본은 +63.5px 밀림)
+  - 카운터 탭: 360×780 · 360×880 · 390×950 · 412×1000 모두 가로 넘침 0(`scrollWidth ≤ clientWidth`) · 탭 6개 전부 화면 안 · 글자 잘림 없음(2줄)
+  - 스크린샷: `_t2107_before.png`(v21.06) · `_t2107_after_flip.png` · `_t2107_after_flip_bottom.png` · `_t2107_after_s24.png` · `_t2107_after_tabs_360.png`
+- **버전** — appVer `v21.07`. 변경 파일 `index.html` · `README.md` (+ 테스트 `_t2107.py`, untracked).

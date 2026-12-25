@@ -3615,6 +3615,27 @@ body,#v-orderer,#v-kitchen,#v-counter,#v-admin{overflow-anchor:none}
    v17 규칙(body.admin-mode #v-admin .viewhead{display:none!important}) 때문에 실제 브라우저에서
    🔍 설정 찾기 버튼이 숨겨져 있었음. 기기 전용 모드(body.device-locked)에서는 예전처럼 숨긴다. */
 body.admin-mode:not(.guest-mode):not(.device-locked) #v-admin .viewhead{display:flex!important}
+/* ═════════════ v21.07 · 플립(세로로 긴 화면) 테이블 상세 — 하단 여백 제거 · 합계바 바닥 고정 · 메뉴 추가해도 화면 고정 ═════════════
+   ① 하단 세이프에어리어(3버튼 내비게이션 ~48px) 여백을 합계바 한 곳에서만 준다.
+      예전에는 시트 padding-bottom(6px+safe) 과 합계바 padding-bottom(4px+safe) 이 겹쳐 버튼 아래 빈칸이 100px 넘게 남았고,
+      sticky 합계바가 시트 바닥에서 safe 만큼 떠서 그 틈으로 아래 버튼(다른 테이블로 옮기기·빌지)이 비쳐 보였다.
+   ② 테이블 상세 시트는 dvh 로 화면에 맞춰 조금 더 펼친다(주소창이 떠 있어도 위가 잘리지 않는다).
+   ③ 테이블 시트가 열려 있는 동안 토스트는 합계바 위로 — 계산·확인 버튼을 가리지 않는다. */
+@media (max-width:767px){
+  .sheet{max-height:90vh;max-height:90dvh}
+  .sheet.sheet-table{max-height:94vh;max-height:94dvh}
+  .sheet.sheet-table.has-tblbar{padding-bottom:0}
+  .sheet.sheet-table.has-tblbar .settlebar.tblbar{padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}
+  .sheet.sheet-table .settlebar.tblbar{margin-top:8px;padding-top:8px}
+  .sheet.sheet-table .settlebar.tblbar .sb-top{margin-bottom:5px}
+  .sheet.sheet-table .settlebar.tblbar .paychips{margin-bottom:6px}
+  .sheet-wrap.open ~ .toastwrap{bottom:calc(160px + env(safe-area-inset-bottom,0px))}
+  /* v21.07 · 카운터 상단 탭(테이블·대기주문·계산완료·외상·선결제·매출·메뉴)이 좁은 폭(360~412px)에서 오른쪽이 잘리던 것 → 3열 2줄 압축 배치로 가로 넘침 0 */
+  .subtabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;overflow:visible;padding:3px}
+  .subtabs button{flex:none;width:100%;min-width:0;height:32px;padding:0 4px;font-size:11.5px;gap:3px;white-space:nowrap}
+  .subtabs button svg{width:13px;height:13px;flex:none}
+  .subtabs button .cnt{padding:0 3px;font-size:9.5px}
+}
 </style>
 </head>
 <body>
@@ -6820,14 +6841,25 @@ function openSheet(html,kind){
   $('#sheetContent').innerHTML=html;
   $('#sheetWrap').classList.add('open');
   document.body.style.overflow='hidden';
+  /* v21.07 · 테이블 상세 시트 표시 — 하단 여백·합계바 바닥 고정 CSS(.sheet.sheet-table.has-tblbar)가 이 클래스에만 적용된다 */
+  try{ tableSheetMode(kind==='table'); }catch(eTs){}
   $('#sheet').scrollTop=keep;
   var cc2=$('#sheetContent'); if(cc2) cc2.scrollTop=keep;
+}
+/* v21.07 · #sheet 에 sheet-table / has-tblbar 클래스 동기화 — 표시 중인 시트가 테이블 상세이고 합계바(.settlebar.tblbar)가 있을 때만 */
+function tableSheetMode(isTable){
+  var sh=$('#sheet'); if(!sh||!sh.classList) return;
+  var hasBar=false;
+  try{ hasBar=!!(isTable&&document.querySelector('#sheetContent > .settlebar.tblbar')); }catch(e0){ hasBar=false; }
+  sh.classList.toggle('sheet-table',!!isTable);
+  sh.classList.toggle('has-tblbar',hasBar);
 }
 function closeSheet(){
   try{ if(typeof clearSuccessAuto==='function') clearSuccessAuto(); }catch(e){}
   $('#sheetWrap').classList.remove('open');
   document.body.style.overflow='';
   sheetKind=null;
+  try{ tableSheetMode(false); }catch(eTc){}
   /* v10 · 시트가 열린 동안 서버에서 온 변경이 있었으면 닫을 때 한 번 그린다 */
   if(typeof SYNC!=='undefined'&&SYNC.need){ SYNC.need=false; try{ bgRender(); }catch(e){ render(); } }   /* v20.99 · 닫을 때 다시 그려도 스크롤 위치 유지 */
 }
@@ -12038,11 +12070,64 @@ function renderTableSheet(){
   /* #8385 · 실제 스크롤은 #sheet 가 갖고 있다 — 두 곳 모두 읽고 되돌린다(맨 위로 튀는 것 방지) */
   var sc=$('#sheet'), top=(sc&&sc.scrollTop)||0;
   if(!top) top=el.scrollTop||0;
+  /* v21.07 · 메뉴 추가로 '주문 항목 합산' 이 한 줄 늘면 그 높이만큼 스크롤을 같이 내려 — 누르고 있던 메뉴 타일이 화면에서 움직이지 않는다 */
+  var anc=null;
+  try{ anc=tableSheetAnchor(sc, el); }catch(eAn){ anc=null; }
   el.innerHTML=tableSheetHTML();
+  try{ tableSheetMode(true); }catch(eTm){}
   if(sc) sc.scrollTop=top;
   el.scrollTop=top;
+  try{
+    if(anc&&sc){
+      var dA=tableSheetAnchorShift(anc, el);
+      if(dA){
+        var maxS=Math.max(0,(Number(sc.scrollHeight)||0)-(Number(sc.clientHeight)||0));
+        var want=Math.max(0,Math.min(maxS,Math.round(top+dA)));
+        sc.scrollTop=want; el.scrollTop=want;
+      }
+    }
+  }catch(eAs){}
   /* 시트 뒤 카운터 테이블 탭(집계·카드 금액)도 바로 갱신 */
   if(ui.role==='counter'){ try{ renderCounter(); }catch(e){} }
+}
+/* ═════════════ v21.07 · 메뉴 추가해도 화면 고정 — 다시 그리기 전 '화면에 보이는 기준 요소'(메뉴 타일)의 위치를 기억했다가,
+   합산 목록이 늘어난 만큼 스크롤을 같이 내려 그 요소를 제자리에 둔다(스크롤 튐 대신 보던 타일 고정). */
+function tableSheetAnchor(sc, el){
+  if(!sc||!el||!el.querySelectorAll) return null;
+  var sr=sc.getBoundingClientRect();
+  var head=el.querySelector('.sheet-head');
+  var headH=(head&&head.offsetHeight)||56;
+  var bar=el.querySelector('.settlebar.tblbar');
+  var hiBar=bar?bar.getBoundingClientRect().top:sr.bottom;
+  var lo=sr.top+headH+2, hi=Math.min(sr.bottom,hiBar)-2;
+  if(hi<=lo+8) return null;
+  /* 1순위 : 카운터 추가의 메뉴 타일(.xtile, data-v = 메뉴 id → 화면에 하나뿐) */
+  var tiles=el.querySelectorAll('.xtile[data-act="xaddmenu"]');
+  for(var i=0;i<tiles.length;i++){
+    var r=tiles[i].getBoundingClientRect();
+    if(r.bottom>lo+6 && r.top<hi-6){
+      return { sel:'.xtile[data-act="xaddmenu"][data-v="'+tiles[i].getAttribute('data-v')+'"]', top:r.top };
+    }
+  }
+  /* 2순위 : 화면에 보이는 합산 줄 — (data-act, data-v) 가 이 화면에 하나뿐인 것만 */
+  var any=el.querySelectorAll('[data-act][data-v]');
+  for(var j=0;j<any.length;j++){
+    var n=any[j], rr=n.getBoundingClientRect();
+    if(rr.top<lo || rr.top>=hi) continue;
+    var act=n.getAttribute('data-act')||'', v=n.getAttribute('data-v')||'';
+    if(!act||v==='') continue;
+    if(el.querySelectorAll('[data-act="'+act+'"][data-v="'+v+'"]').length!==1) continue;
+    return { sel:'[data-act="'+act+'"][data-v="'+v+'"]', top:rr.top };
+  }
+  return null;
+}
+function tableSheetAnchorShift(anc, el){
+  if(!anc||!el) return 0;
+  var n=null;
+  try{ n=el.querySelector(anc.sel); }catch(e0){ n=null; }
+  if(!n) return 0;
+  var d=n.getBoundingClientRect().top-anc.top;
+  return Math.abs(d)>=1?Math.round(d):0;
 }
 /* v9 · 같은 테이블에 같은 메뉴·같은 단가가 이미 있으면 새 줄을 만들지 않고 기존 줄의 수량만 더한다
    (메뉴 전체 펼치기에서 같은 메뉴를 여러 번 눌러도 목록은 한 줄 · 수량만 올라간다) */
@@ -22836,7 +22921,7 @@ function boot(){
   if(q.get('guest')) ui.guest=true;
   /* v20.56 · 업데이트/최초 진입 시 무조건 서빙 직원 모드로 시작, 상단 '모드변경'으로 관리자·카운터·주방 전환 */
   try{
-    var appVer='v21.06', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
+    var appVer='v21.07', isTestHost=(location.protocol==='file:'||location.hostname==='127.0.0.1'||location.hostname==='localhost');
     if(!isTestHost&&!q.get('guest')&&!q.get('table')&&!q.get('role')&&localStorage.getItem('hos.seenVer')!==appVer){
       localStorage.setItem('hos.seenVer',appVer);
       ui.deviceMode='staff'; ui.role='orderer'; saveUI();
